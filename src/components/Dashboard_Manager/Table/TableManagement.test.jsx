@@ -1,5 +1,6 @@
 import React from "react";
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -7,7 +8,7 @@ import {
   within,
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthContext } from "@/context/AuthContext";
 import TableManagement from "./TableManagement.jsx";
 
@@ -182,7 +183,65 @@ beforeEach(() => {
   setDefaultData();
 });
 
+afterEach(() => vi.useRealTimers());
+
 describe("TableManagement operations UI", () => {
+  it("prioritizes arrivals and cleaning within the selected floor, independently of table search", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-01T11:30:00Z"));
+    const [first, second] = tableManagementState.tables;
+    const row = (code, changes) => ({ ...first, id: code, code, ...changes });
+    tableManagementState.tables = [
+      row("A1", { nextReservationAt: "2026-12-01T12:01:00Z" }),
+      row("A2", { nextReservationAt: "2026-12-01T11:54:00Z" }),
+      row("A3", { status: "cleaning" }),
+      row("A4", { status: "cleaning", nextReservationAt: "2026-12-01T11:40:00Z" }),
+      row("A5", { nextReservationAt: "2026-12-01T11:20:00Z", reservationGraceEndsAt: "2026-12-01T11:35:00Z" }),
+      row("A6", { nextReservationAt: "2026-12-01T11:10:00Z", reservationGraceEndsAt: "2026-12-01T11:25:00Z", reservationPhase: "waiting" }),
+      { ...second, status: "cleaning" },
+    ];
+    renderTableManagement();
+
+    const getQueue = () => within(screen.getByRole("region", { name: "Ưu tiên xử lý" }));
+    const queue = getQueue();
+    const rowCodes = () => getQueue().getAllByRole("listitem").map((item) => item.querySelector("strong").textContent);
+    expect(rowCodes()).toEqual(["A5", "A4", "A3", "VIP-02"]);
+    expect(queue.getByRole("button", { name: /A5.*Đã đến giờ hẹn.*Giữ đến/ }).querySelectorAll("time")).toHaveLength(2);
+    expect(queue.getByRole("button", { name: /A4.*Cần dọn.*Hẹn/ })).toBeInTheDocument();
+
+    fireEvent.click(queue.getByRole("button", { name: "Xem tất cả 5 bàn" }));
+    expect(rowCodes()).toEqual(["A5", "A4", "A3", "VIP-02", "A2"]);
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "VIP-02" } });
+    expect(rowCodes()).toEqual(["A5", "A4", "A3", "VIP-02", "A2"]);
+
+    const floors = within(screen.getByRole("navigation", { name: "Danh sách tầng" }));
+    fireEvent.click(floors.getByRole("button", { name: /Sân thượng/ }));
+    expect(rowCodes()).toEqual(["VIP-02"]);
+    fireEvent.click(getQueue().getByRole("button", { name: /VIP-02.*Cần dọn/ }));
+    expect(tableActionsModalState.lastTable.id).toBe(second.id);
+  });
+
+  it("updates the queue as a reservation enters the window, arrives and passes its grace period", () => {
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+    vi.setSystemTime(new Date("2026-12-01T11:29:45Z"));
+    tableManagementState.tables[0] = {
+      ...tableManagementState.tables[0],
+      nextReservationAt: "2026-12-01T12:00:00Z",
+      reservationGraceEndsAt: "2026-12-01T12:15:00Z",
+      reservationPhase: "upcoming",
+    };
+    renderTableManagement();
+    const queue = within(screen.getByRole("region", { name: "Ưu tiên xử lý" }));
+    expect(queue.getByText("Hiện không có bàn cần ưu tiên.")).toBeInTheDocument();
+
+    act(() => vi.advanceTimersByTime(15_000));
+    expect(queue.getByRole("button", { name: /A1.*Sắp đến giờ đặt/ })).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(30 * 60_000));
+    expect(queue.getByRole("button", { name: /A1.*Đã đến giờ hẹn/ })).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(15 * 60_000 + 15_000));
+    expect(queue.getByText("Hiện không có bàn cần ưu tiên.")).toBeInTheDocument();
+  });
+
   it("shows independent service and booking status at saved floor positions", () => {
     const arrival = "2026-12-01T11:30:00.000Z";
     const [first, second] = tableManagementState.tables;

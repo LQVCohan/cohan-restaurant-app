@@ -1,0 +1,124 @@
+.tm-priority {
+  display: grid;
+  gap: 12px;
+  margin-block: 0 18px;
+  padding: 12px clamp(12px, 2vw, 18px);
+  border: 1px solid var(--manager-border, #d0ddd6);
+  border-radius: 18px;
+  background: var(--manager-surface, #f9fcfa);
+  color: var(--manager-text, #24312c);
+
+  &__header,
+  &__title,
+  &__identity,
+  &__detail {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+  }
+
+  &__header { justify-content: space-between; }
+  &__title { flex-wrap: nowrap; }
+  &__title > svg { flex: none; color: var(--manager-accent, #2f7d68); }
+
+  &__title h2 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 800;
+  }
+
+  &__title p,
+  &__empty {
+    margin: 0;
+    color: var(--manager-muted, #53645c);
+    font-size: 0.8125rem;
+  }
+
+  &__list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__item,
+  &__toggle {
+    min-height: 44px;
+    border: 1px solid var(--manager-border, #d0ddd6);
+    border-radius: 12px;
+    background: var(--manager-surface-soft, #f1f7f3);
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+
+    &:hover { background: var(--manager-surface-muted, #e8f1ec); }
+
+    &:focus-visible {
+      outline: 2px solid var(--manager-accent, #2f7d68);
+      outline-offset: 2px;
+    }
+  }
+
+  &__toggle {
+    padding-inline: 12px;
+    font-size: 0.8125rem;
+    font-weight: 700;
+  }
+
+  &__item {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: 100%;
+    padding: 8px;
+    text-align: start;
+  }
+
+  &__icon {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    color: var(--manager-accent, #2f7d68);
+    background: var(--manager-accent-soft, #e5f0eb);
+  }
+
+  [data-tone="waiting"] &__icon {
+    color: var(--manager-danger, #b54747);
+    background: var(--manager-danger-soft, #fae9e7);
+  }
+
+  [data-tone="cleaning"] &__icon {
+    color: var(--manager-warning, #a66a18);
+    background: var(--manager-warning-soft, #fff3da);
+  }
+
+  &__identity,
+  &__detail {
+    gap: 2px 8px;
+    overflow-wrap: anywhere;
+  }
+
+  &__identity { font-size: 0.875rem; }
+
+  &__detail,
+  &__identity > span,
+  &__arrow {
+    color: var(--manager-muted, #53645c);
+    font-size: 0.8125rem;
+  }
+
+  &__detail > span:first-child {
+    color: var(--manager-text, #24312c);
+    font-weight: 700;
+  }
+
+  &__detail time { font-variant-numeric: tabular-nums; }
+}

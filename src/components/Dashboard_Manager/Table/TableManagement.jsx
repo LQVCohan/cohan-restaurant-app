@@ -8,6 +8,7 @@ import useTableManagement from "@/hooks/useTableManagement";
 import useFloorManagement from "@/hooks/useFloorManagement";
 import { useRestaurant } from "@/hooks/useRestaurant";
 import TableActionsLiteModal from "./TableActionsLiteModal";
+import TablePriorityQueue from "./TablePriorityQueue";
 import TableStatusMap from "./TableStatusMap";
 import { loadTableVrImage } from "@/utils/vrStorage";
 import useModalDraft from "@/hooks/useModalDraft";
@@ -131,6 +132,8 @@ const TableManagement = () => {
         position: table.position || null,
         nextReservationAt: table.nextReservationAt,
         reservationPhase: table.reservationPhase,
+        reservationGraceEndsAt: table.reservationGraceEndsAt,
+        reservationStatus: table.reservationStatus,
       })),
     [tablesRaw],
   );
@@ -663,6 +666,18 @@ const TableManagement = () => {
           onClick: handleOpenAddTableModal,
         }}
       />
+
+      {!tableLoadError && !isLoadingTables && tablesMapped.length > 0 && (
+        <TablePriorityQueue
+          key={`${restaurantId}:${currentFloor}`}
+          tables={isAllFloorsSelected
+            ? tablesMapped
+            : filterTablesByFloor(tablesMapped, currentFloor)}
+          floorLabel={selectedFloorName}
+          getFloorName={getFloorName}
+          onOpenTable={handleOpenTableDetail}
+        />
+      )}
 
       <div className="tm-layout">
         <aside className="tm-sidebar" aria-label="Chọn tầng và lọc bàn">
