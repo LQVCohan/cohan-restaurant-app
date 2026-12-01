@@ -775,3 +775,28 @@ $navy-line: rgba(226, 232, 240, 0.14);
     outline-offset: -2px;
   }
 }
+
+.oc-card.mode-focus {
+  .oc-detail-link {
+    color: var(--kitchen-text, #f8fafc);
+  }
+
+  button.oc-item-row {
+    width: 100%;
+    min-height: 44px;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  :is(.oc-detail-link, .oc-item-row, .oc-btn):focus-visible {
+    outline: 2px solid var(--kitchen-text, #f8fafc);
+    outline-offset: -2px;
+  }
+}
+
+.oc-order-action-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--kitchen-muted, #cbd5e1);
+  font-size: 0.8125rem;
+}

@@ -52,9 +52,10 @@ vi.mock("@/hooks/useSocketOrder", () => ({
 }));
 
 vi.mock("./components/OrderCard", () => ({
-  default: ({ order, isOverdue, isRemoteStaffPending }) => (
+  default: ({ order, isOverdue, isRemoteStaffPending, onViewOrder }) => (
     <article>
       <span>{order.orderCode}</span>
+      <button type="button" onClick={onViewOrder}>Mở đơn {order.orderCode}</button>
       {isOverdue && <span>Chờ lâu</span>}
       {isRemoteStaffPending && <span>Đơn từ xa</span>}
       {(order.items || []).map((item) => (
@@ -64,7 +65,7 @@ vi.mock("./components/OrderCard", () => ({
   ),
 }));
 vi.mock("./components/OrderModal", () => ({
-  default: () => <div>Order modal</div>,
+  default: ({ order }) => <div><span>Order modal</span><span>{order.items?.map(({ name }) => name).join(", ")}</span></div>,
 }));
 vi.mock("./components/ItemModal", () => ({
   default: () => <div>Item modal</div>,
@@ -326,7 +327,9 @@ describe("OrderManagement kitchen display", () => {
     fireEvent.click(
       screen.getByRole("button", { name: /tổng hợp, 2 món cần xử lý/i }),
     );
-    fireEvent.click(screen.getByRole("button", { name: /đang chuẩn bị/i }));
+    fireEvent.change(screen.getByLabelText("Trạng thái món"), {
+      target: { value: "preparing" },
+    });
 
     expect(screen.getAllByText("Bún bò").length).toBeGreaterThan(0);
     expect(screen.queryByText("Cà phê sữa")).not.toBeInTheDocument();
@@ -334,10 +337,42 @@ describe("OrderManagement kitchen display", () => {
     fireEvent.click(
       screen.getByRole("button", { name: /quầy bar, 1 món cần xử lý/i }),
     );
-    fireEvent.click(screen.getByRole("button", { name: /chờ xác nhận/i }));
+    fireEvent.change(screen.getByLabelText("Trạng thái món"), {
+      target: { value: "pending" },
+    });
 
     expect(screen.getAllByText("Cà phê sữa").length).toBeGreaterThan(0);
     expect(screen.queryByText("Bún bò")).not.toBeInTheDocument();
+  });
+
+  it("keeps the kitchen queue independent and opens the full order from a station", () => {
+    apolloState.edges = [mixedStationOrder];
+    renderOrderManagement();
+
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "không khớp" } });
+    fireEvent.change(screen.getByLabelText("Loại đơn"), { target: { value: "delivery" } });
+    fireEvent.change(screen.getByLabelText("Trạng thái đơn"), { target: { value: "remote_staff_pending" } });
+    fireEvent.click(screen.getByRole("button", { name: /chế độ bếp/i }));
+
+    const exit = screen.getByRole("button", { name: "Thoát Bếp" });
+    expect(exit).toHaveFocus();
+    expect(screen.getByLabelText("Trạng thái món")).toHaveValue("");
+    expect(screen.getAllByText("Bún bò").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Cà phê sữa")).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Trạng thái món"), { target: { value: "preparing" } });
+    fireEvent.click(exit);
+    expect(screen.getByRole("button", { name: /chế độ bếp/i })).toHaveFocus();
+    expect(screen.getByRole("searchbox")).toHaveValue("không khớp");
+    expect(screen.getByLabelText("Loại đơn")).toHaveValue("delivery");
+    expect(screen.getByLabelText("Trạng thái đơn")).toHaveValue("remote_staff_pending");
+
+    fireEvent.click(screen.getByRole("button", { name: /chế độ bếp/i }));
+    expect(screen.getByLabelText("Trạng thái món")).toHaveValue("preparing");
+    fireEvent.click(screen.getByRole("button", { name: /^Mở đơn /i }));
+    expect(screen.getByText("Bún bò, Cà phê sữa")).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.getByRole("heading", { name: /màn hình bếp/i })).toBeInTheDocument();
   });
 
   it("exits focus mode with Escape and restores body overflow", () => {

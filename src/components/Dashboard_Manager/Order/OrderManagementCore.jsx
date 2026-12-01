@@ -363,7 +363,7 @@ const DishSummaryPanel = ({
   onClearHighlight,
   size = "m",
 }) => {
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => globalThis.matchMedia?.("(max-width: 720px), (max-height: 520px)")?.matches ?? false);
 
   if (!dishes || dishes.length === 0) return null;
   const hasHighlight = !!activeKey;
@@ -384,6 +384,7 @@ const DishSummaryPanel = ({
           type="button"
           onClick={() => setCollapsed(!collapsed)}
           className="om-summary__toggle"
+          aria-expanded={!collapsed}
         >
           <ChefHat size={18} />
           <span>Tóm tắt món cần làm ({dishes.length})</span>
@@ -427,6 +428,7 @@ const DishSummaryPanel = ({
                 key={dish.key}
                 type="button"
                 onClick={() => onDishClick(dish)}
+                aria-pressed={isActive}
                 className={`om-chip om-chip--${size} ${
                   isActive ? "om-chip--active" : ""
                 }`}
@@ -551,6 +553,11 @@ const OrderManagement = () => {
   const [sortBy, setSortBy] = useState("oldest");
 
   const [focusMode, setFocusMode] = useState(false);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [kitchenStatusFilter, setKitchenStatusFilter] = useState("");
+  const kitchenToggleRef = useRef(null);
+  const kitchenExitRef = useRef(null);
+  const wasInKitchenRef = useRef(false);
   const [now, setNow] = useState(Date.now);
   const priorityHeadingRef = useRef(null);
   const [stationMode, setStationMode] = useState("kitchen");
@@ -742,7 +749,7 @@ const OrderManagement = () => {
   useEffect(() => {
     setHighlightDishKey(null);
     setHighlightedOrderIds([]);
-  }, [stationMode]);
+  }, [stationMode, kitchenStatusFilter, focusMode]);
 
   useSocketOrder(selectedRestaurantId, {
     onAny: (evt) => {
@@ -796,7 +803,23 @@ const OrderManagement = () => {
   }, [focusMode]);
 
   useEffect(() => {
+    if (focusMode) kitchenExitRef.current?.focus({ preventScroll: true });
+    if (!focusMode && wasInKitchenRef.current) kitchenToggleRef.current?.focus({ preventScroll: true });
+    wasInKitchenRef.current = focusMode;
+  }, [focusMode]);
+
+  const orderDialogOpen = Boolean(selectedOrder || selectedItem || rejectDialog.open ||
+    showHistory || isSettingsOpen || showNewOrderModal || showFutureOrders);
+
+  useEffect(() => {
     const onKey = (e) => {
+      // A dialog can close synchronously before the same key event reaches window.
+      const startedInDialog = e.target instanceof Element && e.target.closest('[role="dialog"]');
+      if (orderDialogOpen || startedInDialog || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.key === "Escape" && focusMode) {
+        setFocusMode(false);
+        return;
+      }
       const tagName = (e.target?.tagName || "").toLowerCase();
 
       if (
@@ -806,16 +829,11 @@ const OrderManagement = () => {
         return;
       }
 
-      if (e.key === "Escape" && focusMode) {
-        setFocusMode(false);
-        return;
-      }
-
-      if (e.key.toLowerCase() === "f") setFocusMode((s) => !s);
+      if (!e.repeat && e.key.toLowerCase() === "f") setFocusMode((s) => !s);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [focusMode]);
+  }, [focusMode, orderDialogOpen]);
 
   const activeOrders = useMemo(
     () =>
@@ -875,13 +893,13 @@ const OrderManagement = () => {
   }, []);
 
   const filteredOrders = useMemo(() => {
+    if (focusMode) return activeOrders;
     const raw = searchTerm || "";
     const q = normalizeText(raw);
     const endsWithSpace = /\s$/.test(raw);
     const singleToken = q && !q.includes(" ");
 
     const matchesStatus = (order) => {
-      if (focusMode && statusFilter !== "remote_staff_pending") return true;
       if (statusFilter === "remote_staff_pending") {
         return isRemoteStaffPendingOrder(order);
       }
@@ -963,13 +981,13 @@ const OrderManagement = () => {
     const sorted = [...filteredOrders].sort((a, b) => {
       const ta = a.createdAt ? new Date(a.createdAt).getTime() : 0;
       const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-      if (ta !== tb) return sortBy === "newest" ? tb - ta : ta - tb;
+      if (ta !== tb) return !focusMode && sortBy === "newest" ? tb - ta : ta - tb;
       return String(a.orderCode || a.id || "").localeCompare(
         String(b.orderCode || b.id || ""),
       );
     });
     return sorted;
-  }, [filteredOrders, sortBy]);
+  }, [filteredOrders, focusMode, sortBy]);
 
   const batchIndexByOrderId = useMemo(() => {
     const map = new Map();
@@ -1009,11 +1027,11 @@ const OrderManagement = () => {
       orderedFilteredOrders
         .map((order) => {
           const matchesFocusItemStatus = (item) => {
-            if (!statusFilter) return true;
-            if (statusFilter === "remote_staff_pending") {
+            if (!kitchenStatusFilter) return true;
+            if (kitchenStatusFilter === "remote_staff_pending") {
               return isRemoteStaffPendingOrder(order);
             }
-            return normalizeStatus(item?.status) === statusFilter;
+            return normalizeStatus(item?.status) === kitchenStatusFilter;
           };
           const items = focusMode
             ? (order.items || []).filter(
@@ -1037,7 +1055,7 @@ const OrderManagement = () => {
       batchIndexByOrderId,
       focusMode,
       stationMode,
-      statusFilter,
+      kitchenStatusFilter,
       isRemoteStaffPendingOrder,
     ],
   );
@@ -1194,6 +1212,7 @@ const OrderManagement = () => {
   const hasOrderFilters = Boolean(
     searchTerm || statusFilter || tableFilter || dateFrom || dateTo || sortBy !== "oldest",
   );
+  const hasAdditionalFilters = Boolean(tableFilter || dateFrom || dateTo || sortBy !== "oldest");
   const showOrderCounts = Boolean(
     selectedRestaurantId &&
       orderQueryVariables?.restaurantId === selectedRestaurantId &&
@@ -1284,7 +1303,7 @@ const OrderManagement = () => {
 
   const handleUpdateItemStatus = useCallback(
     (orderId, itemKey, nextStatus) => {
-      const order = displayOrders.find(
+      const order = activeOrders.find(
         (item) => item.id === orderId || item.actionOrderId === orderId,
       );
       const targetOrderId =
@@ -1306,7 +1325,7 @@ const OrderManagement = () => {
       });
     },
     [
-      displayOrders,
+      activeOrders,
       mergeSelectedOrderMetadata,
       refetchOrders,
       selectedRestaurantId,
@@ -1570,7 +1589,7 @@ const OrderManagement = () => {
                   disabled={!selectedRestaurantId}>
                   <CalendarClock size={16} aria-hidden="true" /> Đơn đặt trước
                 </button>
-                <button type="button" className="om-control-action" onClick={() => setFocusMode(true)}>
+                <button type="button" className="om-control-action" ref={kitchenToggleRef} onClick={() => setFocusMode(true)}>
                   <ChefHat size={16} aria-hidden="true" /> Chế độ Bếp
                 </button>
               </div>
@@ -1605,38 +1624,47 @@ const OrderManagement = () => {
                   <option value="remote_staff_pending">Đơn từ xa chờ xác nhận</option>
                 </select>
               </label>
-              <label>
-                Loại đơn
-                <select value={tableFilter} onChange={(e) => setTableFilter(e.target.value)}>
-                  <option value="">Tất cả loại</option>
-                  <option value="dine_in">Tại bàn</option>
-                  <option value="takeaway">Mang về</option>
-                  <option value="delivery">Giao hàng</option>
-                </select>
-              </label>
-              <label>
-                Sắp xếp đơn hàng
-                <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
-                  <option value="oldest">Cũ nhất trước</option>
-                  <option value="newest">Mới nhất trước</option>
-                </select>
-              </label>
-            </div>
-
-            <div className="om-order-controls__row om-order-controls__secondary">
-              <details className="om-order-controls__dates">
-                <summary>Ngày tạo{(dateFrom || dateTo) && " · Đang lọc"}</summary>
-                <div>
-                  <label>
-                    Từ ngày
-                    <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
-                  </label>
-                  <label>
-                    Đến ngày
-                    <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
-                  </label>
-                </div>
-              </details>
+              <button
+                type="button"
+                className="om-control-action om-order-controls__more"
+                aria-expanded={mobileFiltersOpen}
+                aria-controls="om-order-extra-filters"
+                onClick={() => setMobileFiltersOpen((open) => !open)}
+              >
+                {mobileFiltersOpen ? "Thu gọn bộ lọc" : "Lọc thêm"}
+                {hasAdditionalFilters && " · Đang áp dụng"}
+              </button>
+              <div id="om-order-extra-filters" className={`om-order-controls__extras ${mobileFiltersOpen ? "is-open" : ""}`}>
+                <label>
+                  Loại đơn
+                  <select value={tableFilter} onChange={(e) => setTableFilter(e.target.value)}>
+                    <option value="">Tất cả loại</option>
+                    <option value="dine_in">Tại bàn</option>
+                    <option value="takeaway">Mang về</option>
+                    <option value="delivery">Giao hàng</option>
+                  </select>
+                </label>
+                <label>
+                  Sắp xếp đơn hàng
+                  <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+                    <option value="oldest">Cũ nhất trước</option>
+                    <option value="newest">Mới nhất trước</option>
+                  </select>
+                </label>
+                <details className="om-order-controls__dates">
+                  <summary>Ngày tạo{(dateFrom || dateTo) && " · Đang lọc"}</summary>
+                  <div>
+                    <label>
+                      Từ ngày
+                      <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
+                    </label>
+                    <label>
+                      Đến ngày
+                      <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
+                    </label>
+                  </div>
+                </details>
+              </div>
               <button type="button" className="om-control-action" onClick={clearOrderFilters} disabled={!hasOrderFilters}>
                 Xóa bộ lọc
               </button>
@@ -1698,21 +1726,18 @@ const OrderManagement = () => {
                 <span>•</span>
                 <span>{displayOrders.length.toLocaleString("vi-VN")} đơn</span>
                 <span>•</span>
-                <span>
-                  {sortBy === "oldest"
-                    ? "Ưu tiên đơn cũ nhất trước"
-                    : "Ưu tiên đơn mới nhất trước"}
-                </span>
+                <span>Cũ nhất trước</span>
               </div>
             </div>
             <div className="om-header__actions">
               <button
                 type="button"
                 onClick={() => setFocusMode(false)}
+                ref={kitchenExitRef}
                 className="om-btn-focus om-btn-focus--active"
               >
                 <Minimize2 size={18} />
-                <span>Thoát màn hình chế biến</span>
+                <span>Thoát Bếp</span>
               </button>
             </div>
           </header>
@@ -1747,58 +1772,22 @@ const OrderManagement = () => {
                     );
                   })}
                 </div>
-                <div className="om-filter-group">
-                  <div className="om-field om-field--kitchen-status">
-                    <span className="om-field__label">Trạng thái món</span>
-                    <div
-                      className="om-status-segmented"
-                      role="group"
-                      aria-label="Trạng thái món"
-                    >
-                      {KITCHEN_STATUS_FILTER_OPTIONS.map((option) => (
-                        <button
-                          key={option.value || "all"}
-                          type="button"
-                          className={`om-status-segmented__btn ${
-                            statusFilter === option.value
-                              ? "om-status-segmented__btn--active"
-                              : ""
-                          }`}
-                          onClick={() => setStatusFilter(option.value)}
-                          aria-pressed={statusFilter === option.value}
-                        >
-                          {option.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div className="om-toolbar__actions">
-                <div className="om-size-control om-size-control--segmented">
-                  <span>Cỡ thẻ:</span>
-                  <div
-                    className="om-size-segmented"
-                    role="group"
-                    aria-label="Cỡ thẻ món"
-                  >
-                    {CHIP_SIZE_OPTIONS.map((option) => (
-                      <button
-                        key={option.value}
-                        type="button"
-                        className={`om-size-segmented__btn ${
-                          chipSize === option.value
-                            ? "om-size-segmented__btn--active"
-                            : ""
-                        }`}
-                        onClick={() => setChipSize(option.value)}
-                        aria-pressed={chipSize === option.value}
-                      >
-                        {option.label}
-                      </button>
+                <label className="om-kitchen-field">
+                  Trạng thái món
+                  <select value={kitchenStatusFilter} onChange={(e) => setKitchenStatusFilter(e.target.value)}>
+                    {KITCHEN_STATUS_FILTER_OPTIONS.map(({ value, label }) => (
+                      <option key={value} value={value}>{label}</option>
                     ))}
-                  </div>
-                </div>
+                  </select>
+                </label>
+                <label className="om-kitchen-field">
+                  Cỡ thẻ
+                  <select value={chipSize} onChange={(e) => setChipSize(e.target.value)}>
+                    {CHIP_SIZE_OPTIONS.map(({ value, label }) => (
+                      <option key={value} value={value}>{label}</option>
+                    ))}
+                  </select>
+                </label>
               </div>
             </div>
           </section>
@@ -1909,7 +1898,10 @@ const OrderManagement = () => {
                     }}
                     onRejectOrder={handleRejectOrder}
                     isRemoteStaffPending={isRemoteStaffPendingOrder(order)}
-                    onViewOrder={() => setSelectedOrder(order)}
+                    onViewOrder={() => {
+                      const fullOrder = focusMode && activeOrders.find((entry) => entry.id === order.id);
+                      setSelectedOrder(fullOrder ? { ...order, items: fullOrder.items } : order);
+                    }}
                     onViewItem={(data) => setSelectedItem(data)}
                     isFocusMode={focusMode}
                     onQuickItemDone={handleUpdateItemStatus}

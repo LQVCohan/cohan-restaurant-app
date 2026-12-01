@@ -248,13 +248,6 @@ const OrderCard = ({
   const alertColor = getTimeStatusColor(timeStatus, normalizedColors);
   const shouldUseTimeAlertColor = !isClosedOrderStatus(order?.currentStatus);
 
-  const handleCardKeyDown = (e) => {
-    if (e.target === e.currentTarget && ["Enter", " "].includes(e.key)) {
-      e.preventDefault();
-      onViewOrder?.(order);
-    }
-  };
-
   const handleAction = async (e, status) => {
     e.stopPropagation();
     if (isActionLoading || !onUpdateStatus) return;
@@ -420,6 +413,22 @@ const OrderCard = ({
     }
   };
 
+  const actions = renderActions();
+  const detailButton = (
+    <button
+      type="button"
+      className="oc-detail-link"
+      aria-label={`Mở chi tiết đơn ${orderDisplayCode}`}
+      onClick={(e) => {
+        e.stopPropagation();
+        onViewOrder?.(order);
+      }}
+    >
+      <span>{orderDisplayCode}</span>
+      <ChevronRight size={16} aria-hidden="true" />
+    </button>
+  );
+
   return (
     <div
       className={`oc-card ${
@@ -431,12 +440,6 @@ const OrderCard = ({
           : undefined
       }
       onClick={() => onViewOrder?.(order)}
-      {...(isFocusMode && {
-        onKeyDown: handleCardKeyDown,
-        role: "button",
-        tabIndex: 0,
-        "aria-label": `Mở chi tiết đơn ${orderDisplayCode}`,
-      })}
     >
       <div className="oc-status-strip"></div>
 
@@ -452,7 +455,7 @@ const OrderCard = ({
                 {orderLocationLabel}
               </div>
 
-              <span className="oc-order-code">{orderDisplayCode}</span>
+              {detailButton}
 
               <span
                 className={`oc-status-pill oc-status-pill--${order?.currentStatus || "unknown"}`}
@@ -490,18 +493,7 @@ const OrderCard = ({
       ) : (
         <div className="oc-header oc-header--summary">
           <div className="oc-identity">
-            <button
-              type="button"
-              className="oc-detail-link"
-              aria-label={`Mở chi tiết đơn ${orderDisplayCode}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                onViewOrder?.(order);
-              }}
-            >
-              <span>{orderDisplayCode}</span>
-              <ChevronRight size={16} aria-hidden="true" />
-            </button>
+            {detailButton}
             <div className="oc-identity__meta">
               <span className={`oc-table-tag ${order?.orderType === "takeaway" ? "takeaway" : ""}`}>
                 {getOrderTypeLabel(order?.orderType)}
@@ -583,7 +575,7 @@ const OrderCard = ({
         <div className="oc-items-wrapper custom-scrollbar">
           {visibleItems.map((item, idx) => {
             const isDone = ["ready", "served"].includes(item.status);
-            const ItemControl = !isFocusMode && onViewItem ? "button" : "div";
+            const ItemControl = onViewItem ? "button" : "div";
             return (
               <ItemControl
                 key={idx}
@@ -628,7 +620,10 @@ const OrderCard = ({
             {formatCurrency(order?.totals?.grandTotal)}
           </span>
         </div>
-        <div className="oc-footer-actions">{renderActions()}</div>
+        <div className="oc-footer-actions">
+          {isFocusMode && actions && <span className="oc-order-action-label">Thao tác toàn đơn</span>}
+          {actions}
+        </div>
       </div>
     </div>
   );

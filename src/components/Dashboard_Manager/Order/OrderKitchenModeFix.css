@@ -16,8 +16,6 @@
   --kitchen-warning-soft: rgba(213, 154, 71, 0.18);
   --kitchen-danger: #d66b63;
   --kitchen-danger-soft: rgba(214, 107, 99, 0.17);
-  --om-kitchen-header-height: 68px;
-  --om-kitchen-toolbar-height: 64px;
 
   color: var(--kitchen-text);
   background:
@@ -49,7 +47,9 @@
 }
 
 .om-container--focus .om-header {
-  min-height: var(--om-kitchen-header-height) !important;
+  position: relative;
+  flex: none;
+  min-height: 0 !important;
   padding: 10px 20px !important;
   border-bottom-color: var(--kitchen-border) !important;
   background: rgba(8, 19, 31, 0.94) !important;
@@ -79,7 +79,7 @@
 }
 
 .om-container--focus .om-btn-focus {
-  min-height: 42px !important;
+  min-height: 44px !important;
   border-color: var(--kitchen-border) !important;
   background: var(--kitchen-card-soft) !important;
   color: var(--kitchen-text) !important;
@@ -91,8 +91,9 @@
 }
 
 .om-container--focus .om-toolbar--focus {
-  top: var(--om-kitchen-header-height) !important;
-  min-height: var(--om-kitchen-toolbar-height) !important;
+  position: relative;
+  top: auto;
+  min-height: 0 !important;
   padding: 9px 20px !important;
   border-bottom-color: var(--kitchen-border) !important;
   background: rgba(10, 24, 38, 0.95) !important;
@@ -104,9 +105,38 @@
 }
 
 .om-container--focus .om-toolbar--focus .om-toolbar__filters {
-  align-items: center;
-  overflow-x: auto;
-  scrollbar-width: thin;
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(130px, 220px) minmax(85px, 130px);
+  align-items: end;
+  gap: 8px 12px;
+}
+
+.om-kitchen-field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  color: var(--kitchen-muted);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.om-kitchen-field select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding-inline: 8px;
+  border: 1px solid var(--kitchen-border);
+  border-radius: 10px;
+  background: var(--kitchen-panel);
+  color: var(--kitchen-text);
+  color-scheme: dark;
+  font: inherit;
+  font-size: 1rem;
+}
+
+.om-container--focus :is(.om-kitchen-field select, .om-btn-focus, .om-summary__toggle, .om-chip):focus-visible {
+  outline: 2px solid var(--kitchen-text);
+  outline-offset: -3px;
 }
 
 .om-container--focus .om-toolbar--focus .om-field__label,
@@ -131,7 +161,7 @@
   justify-content: center;
   gap: 8px;
   min-width: 86px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 11px;
   border: 1px solid transparent;
   border-radius: 10px;
@@ -180,35 +210,10 @@
   outline-offset: 3px;
 }
 
-.om-container--focus .om-status-segmented,
-.om-container--focus .om-size-segmented {
-  border-color: var(--kitchen-border) !important;
-  background: rgba(15, 29, 45, 0.92) !important;
-}
-
-.om-container--focus .om-status-segmented__btn,
-.om-container--focus .om-size-segmented__btn {
-  min-height: 36px !important;
-  color: var(--kitchen-muted) !important;
-}
-
-.om-container--focus .om-status-segmented__btn:hover,
-.om-container--focus .om-size-segmented__btn:hover {
-  background: var(--kitchen-sage-soft) !important;
-  color: var(--kitchen-text) !important;
-}
-
-.om-container--focus .om-status-segmented__btn--active,
-.om-container--focus .om-status-segmented__btn[aria-pressed="true"],
-.om-container--focus .om-size-segmented__btn--active,
-.om-container--focus .om-size-segmented__btn[aria-pressed="true"] {
-  background: var(--kitchen-sage-strong) !important;
-  color: #fff !important;
-  box-shadow: 0 8px 18px color-mix(in srgb, var(--kitchen-sage-strong) 34%, transparent) !important;
-}
-
 .om-container--focus .om-summary {
-  top: calc(var(--om-kitchen-header-height) + var(--om-kitchen-toolbar-height)) !important;
+  position: relative;
+  top: auto;
+  flex: none;
   border-bottom-color: var(--kitchen-border) !important;
   background: rgba(9, 22, 36, 0.96) !important;
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.2) !important;
@@ -229,6 +234,7 @@
   border-color: var(--kitchen-border) !important;
   background: var(--kitchen-card) !important;
   color: var(--kitchen-text) !important;
+  min-height: 44px;
 }
 
 .om-container--focus .om-chip:hover,
@@ -278,7 +284,7 @@
 
 .om-container--focus .om-grid,
 .om-container--focus .om-skeleton-grid {
-  grid-template-columns: repeat(auto-fit, minmax(420px, 500px)) !important;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)) !important;
   justify-content: start;
   gap: 22px !important;
 }
@@ -289,7 +295,7 @@
 }
 
 .om-container--focus .oc-card.mode-focus {
-  min-height: 480px !important;
+  min-height: 0 !important;
   border-color: var(--kitchen-border) !important;
   border-radius: 22px !important;
   background:
@@ -418,56 +424,63 @@
   color: #ffd3cf !important;
 }
 
-@media (max-width: 1180px) {
-  .om-container--focus .om-toolbar--focus .om-toolbar__inner {
-    align-items: stretch;
-  }
-
-  .om-container--focus .om-toolbar--focus .om-toolbar__filters {
-    padding-bottom: 3px;
-  }
-
-  .om-container--focus .om-grid,
-  .om-container--focus .om-skeleton-grid {
-    grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)) !important;
-  }
-}
-
 @media (max-width: 720px) {
-  .om-container--focus {
-    --om-kitchen-header-height: 108px;
-    --om-kitchen-toolbar-height: 72px;
+  .om-container--focus .om-header {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    padding-inline: 12px !important;
   }
 
-  .om-container--focus .om-header {
-    align-items: flex-start;
-    flex-wrap: wrap;
+  .om-container--focus .om-header__actions,
+  .om-container--focus .om-btn-focus {
+    width: auto;
+    flex: none;
+  }
+
+  .om-container--focus .om-btn-focus {
+    padding-inline: 9px;
   }
 
   .om-container--focus .om-header__focus-title h1 {
-    font-size: 1.25rem !important;
+    font-size: 1.125rem !important;
   }
 
   .om-container--focus .om-toolbar--focus {
     padding-inline: 12px !important;
   }
 
+  .om-container--focus .om-toolbar--focus .om-toolbar__filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .om-container--focus .om-station-switcher {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
   .om-container--focus .om-station-switcher__btn {
-    min-width: 78px;
-    min-height: 44px;
+    min-width: 0;
+    gap: 4px;
+    padding-inline: 4px;
   }
 
   .om-container--focus .om-content {
-    padding: 16px !important;
+    padding: 12px !important;
+  }
+}
+
+/* Short screens scroll the whole workspace so controls cannot crowd out items. */
+@media (max-height: 520px) {
+  body.order-kitchen-active .om-container--focus .om-wrapper {
+    overflow-y: auto;
   }
 
-  .om-container--focus .om-grid,
-  .om-container--focus .om-skeleton-grid {
-    grid-template-columns: 1fr !important;
-  }
-
-  .om-container--focus .oc-card.mode-focus {
-    min-height: 430px !important;
+  body.order-kitchen-active .om-container--focus .om-content {
+    flex: none;
+    overflow: visible !important;
   }
 }
 
