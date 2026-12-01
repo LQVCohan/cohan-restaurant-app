@@ -58,7 +58,9 @@ const table = {
   bookingPerks: [],
 };
 
-const renderModal = ({ tableOverrides = {}, actionOverrides = {}, onUpdated = vi.fn() } = {}) => {
+const renderModal = ({
+  tableOverrides = {}, actionOverrides = {}, onUpdated = vi.fn(), onClose = vi.fn(), onOpenActiveOrders,
+} = {}) => {
   const currentTable = { ...table, ...tableOverrides };
 
   return render(
@@ -66,6 +68,7 @@ const renderModal = ({ tableOverrides = {}, actionOverrides = {}, onUpdated = vi
       open
       table={currentTable}
       restaurantId={restaurantId}
+      onOpenActiveOrders={onOpenActiveOrders}
       floors={[{ id: "floor-1", level: 1, name: "Tầng 1" }]}
       tables={[
         currentTable,
@@ -105,7 +108,7 @@ const renderModal = ({ tableOverrides = {}, actionOverrides = {}, onUpdated = vi
         ...actionOverrides,
       }}
       onUpdated={onUpdated}
-      onClose={vi.fn()}
+      onClose={onClose}
     />,
   );
 };
@@ -125,6 +128,16 @@ describe("TableActionsLiteModal", () => {
       ok: true,
       json: async () => ({ suggestion: "Nên ghép với bàn A2." }),
     });
+  });
+
+  it("closes table details before opening the active order lookup", () => {
+    const onClose = vi.fn();
+    const onOpenActiveOrders = vi.fn(() => expect(onClose).toHaveBeenCalledOnce());
+    renderModal({ tableOverrides: { status: "occupied" }, onClose, onOpenActiveOrders });
+
+    fireEvent.click(screen.getByRole("button", { name: "Đơn đang phục vụ" }));
+
+    expect(onOpenActiveOrders).toHaveBeenCalledOnce();
   });
 
   it("hides internal coordinates and requests scoped, authenticated suggestions", async () => {

@@ -8,6 +8,7 @@ import useTableManagement from "@/hooks/useTableManagement";
 import useFloorManagement from "@/hooks/useFloorManagement";
 import { useRestaurant } from "@/hooks/useRestaurant";
 import TableActionsLiteModal from "./TableActionsLiteModal";
+import TableActiveOrdersDialog from "./TableActiveOrdersDialog";
 import TablePriorityQueue from "./TablePriorityQueue";
 import TableStatusMap from "./TableStatusMap";
 import { loadTableVrImage } from "@/utils/vrStorage";
@@ -58,7 +59,7 @@ const resolveTableDuplicateMessage = (error, fallbackCode = "") => {
   return "";
 };
 
-const TableManagement = () => {
+const TableManagement = ({ canViewOrders = false }) => {
   const navigate = useNavigate();
   const { showNotification } = useNotification();
   const { restaurants } = useContext(AuthContext);
@@ -67,8 +68,11 @@ const TableManagement = () => {
 
   useEffect(() => {
     if (!selectedRestaurantId && restaurantList.length > 0) {
+      const savedRestaurantId = window.localStorage.getItem("manager.selectedRestaurantId");
+      const initialRestaurant = restaurantList.find(({ id, restaurantId }) =>
+        String(id ?? restaurantId) === savedRestaurantId) || restaurantList[0];
       setSelectedRestaurantId(
-        String(restaurantList[0].id ?? restaurantList[0].restaurantId),
+        String(initialRestaurant.id ?? initialRestaurant.restaurantId),
       );
     }
   }, [restaurantList, selectedRestaurantId]);
@@ -148,6 +152,7 @@ const TableManagement = () => {
 
   const [showLiteModal, setShowLiteModal] = useState(false);
   const [liteTable, setLiteTable] = useState(null);
+  const [orderLookup, setOrderLookup] = useState(null);
   const [showAddTableModal, setShowAddTableModal] = useState(false);
   const [showFloorModal, setShowFloorModal] = useState(false);
   const [showVrModal, setShowVrModal] = useState(false);
@@ -446,6 +451,11 @@ const TableManagement = () => {
     setShowLiteModal(true);
   };
 
+  const canOpenActiveOrders = (table) => canViewOrders && restaurantId &&
+    ["occupied", "payment_pending"].includes(table?.status);
+
+  const handleOpenActiveOrders = (table) => setOrderLookup({ table, restaurantId });
+
   const handleTable360Action = (tableRow) => {
     const rawTable = getRawTableById(tablesRaw, tableRow.id) || tableRow;
     const panoramaUrl = String(rawTable?.vrUrl || tableRow?.vrUrl || "").trim();
@@ -614,7 +624,10 @@ const TableManagement = () => {
         subtitle="Theo dõi trạng thái, sơ đồ tầng và không gian 360° quanh từng bàn."
         icon="🍽️"
         selectedRestaurant={selectedRestaurantId}
-        onRestaurantChange={setSelectedRestaurantId}
+        onRestaurantChange={(nextRestaurantId) => {
+          setOrderLookup(null);
+          setSelectedRestaurantId(nextRestaurantId);
+        }}
         restaurantList={restaurantList.map((item) => ({
           id: String(item.id),
           name: item.name,
@@ -961,6 +974,16 @@ const TableManagement = () => {
                     </div>
 
                     <div className="card-actions">
+                      {canOpenActiveOrders(table) && (
+                        <button
+                          type="button"
+                          className="tm-active-order-button"
+                          aria-label={`Xem đơn đang phục vụ của bàn ${table.number || "chưa có mã"}`}
+                          onClick={() => handleOpenActiveOrders(table)}
+                        >
+                          Đơn đang phục vụ
+                        </button>
+                      )}
                       <button
                         type="button"
                         className={`btn-mini btn-mini--360 ${
@@ -1040,6 +1063,8 @@ const TableManagement = () => {
           open={showLiteModal}
           table={latestLiteTable}
           restaurantId={restaurantId}
+          onOpenActiveOrders={canOpenActiveOrders(latestLiteTable)
+            ? () => handleOpenActiveOrders(latestLiteTable) : undefined}
           floors={floorsRaw}
           tables={tablesRaw}
           actions={{
@@ -1058,6 +1083,14 @@ const TableManagement = () => {
             setShowLiteModal(false);
             setLiteTable(null);
           }}
+        />
+      )}
+
+      {canViewOrders && orderLookup && orderLookup.restaurantId === restaurantId && (
+        <TableActiveOrdersDialog
+          table={orderLookup.table}
+          restaurantId={orderLookup.restaurantId}
+          onClose={() => setOrderLookup(null)}
         />
       )}
 

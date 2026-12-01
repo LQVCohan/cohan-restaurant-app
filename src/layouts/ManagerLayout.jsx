@@ -338,7 +338,7 @@ const ManagerLayout = () => {
       window.removeEventListener("hashchange", syncFromHash);
       window.removeEventListener("popstate", syncFromHash);
     };
-  }, []);
+  }, [location.key]);
 
   useEffect(() => {
     if (!validPages.has(currentPage)) return;
@@ -451,7 +451,7 @@ const ManagerLayout = () => {
     switch (currentPage) {
       case "dashboard": return <Dashboard canOpenInventory={allowedPages.has("inventory")} />;
       case "brands": return <BrandManagement />;
-      case "tables": return <TableManagement onOpenTableSettings={allowedPages.has(TABLE_SETTINGS_ACTION) ? openTableSettings : undefined} />;
+      case "tables": return <TableManagement canViewOrders={allowedPages.has("orders")} onOpenTableSettings={allowedPages.has(TABLE_SETTINGS_ACTION) ? openTableSettings : undefined} />;
       case "table-qr": return <TableQrManagementPage />;
       case "orders": return <OrderManagement />;
       case "menu": return <MenuManagement />;

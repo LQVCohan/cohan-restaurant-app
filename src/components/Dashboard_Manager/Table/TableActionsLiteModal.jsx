@@ -160,6 +160,7 @@ export default function TableActionsLiteModal({
   onClose,
   onUpdated,
   restaurantId,
+  onOpenActiveOrders,
 
   // floors: Array<{id, level, name?}>
   floors = [],
@@ -988,6 +989,20 @@ export default function TableActionsLiteModal({
               </div>
             )}
           </div>
+
+          {onOpenActiveOrders && (
+            <button
+              type="button"
+              className="tm-active-order-button talite-active-order-button"
+              disabled={isVrSaving}
+              onClick={() => requestCloseWithDraft(() => {
+                onClose?.();
+                onOpenActiveOrders();
+              })}
+            >
+              Đơn đang phục vụ
+            </button>
+          )}
 
           {/* 1) Cơ bản */}
           <div className="talite-group">
