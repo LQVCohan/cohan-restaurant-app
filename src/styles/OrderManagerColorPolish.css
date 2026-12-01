@@ -202,25 +202,15 @@
   border-color: #a94835 !important;
 }
 
+/* Settings colors mark the age without controlling label contrast. */
+.oc-card .oc-time-badge.oc-time-badge--custom {
+  box-shadow: inset 3px 0 var(--oc-time-color);
+}
+
 .oc-card:not(.mode-focus) .oc-time-badge.oc-time-badge--custom {
-  color: var(--oc-time-color, #0f5d56) !important;
-  background: var(--oc-time-bg, #edf7f4) !important;
-  border-color: var(--oc-time-border, rgba(15, 93, 86, 0.16)) !important;
-}
-
-.oc-card:not(.mode-focus) .oc-time-badge.oc-time-badge--custom.danger,
-.oc-card:not(.mode-focus) .oc-time-badge.oc-time-badge--custom.critical,
-.oc-card.mode-focus .oc-time-badge.oc-time-badge--custom.danger,
-.oc-card.mode-focus .oc-time-badge.oc-time-badge--custom.critical {
-  color: var(--oc-time-contrast, #fffdf8) !important;
-  background: var(--oc-time-solid, #bd5b43) !important;
-  border-color: var(--oc-time-solid, #bd5b43) !important;
-}
-
-.oc-card.mode-focus .oc-time-badge.oc-time-badge--custom {
-  color: var(--oc-time-color, #e2e8f0) !important;
-  background: var(--oc-time-bg, rgba(255, 255, 255, 0.08)) !important;
-  border-color: var(--oc-time-border, rgba(226, 232, 240, 0.14)) !important;
+  color: var(--manager-text, #24312c) !important;
+  background: var(--manager-surface-muted, #e8f1ec) !important;
+  border-color: var(--manager-border, #b0c6bc) !important;
 }
 
 .oc-card:not(.mode-focus) .oc-item-row,

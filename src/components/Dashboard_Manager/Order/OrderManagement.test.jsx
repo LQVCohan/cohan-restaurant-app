@@ -4,33 +4,34 @@ import { useState } from "react";
 import OrderManagement, { RejectOrderDialog } from "./OrderManagement";
 import { AuthContext } from "@/context/AuthContext";
 
-const apolloState = vi.hoisted(() => ({ edges: [] }));
+const apolloState = vi.hoisted(() => ({ edges: [], loading: false, error: null, hasData: true }));
+const loadOrdersMock = vi.hoisted(() => vi.fn(async () => ({})));
+const printMock = vi.hoisted(() => vi.fn());
 const fetchOrderByIdMock = vi.hoisted(() => vi.fn());
 const showNotificationMock = vi.hoisted(() => vi.fn());
 
 vi.mock("@apollo/client", () => ({
   gql: (strings) => strings.join(""),
-  useLazyQuery: () => [
-    vi.fn(() => Promise.resolve()),
-    {
-      data: {
+  useQuery: (operation, options) => operation.includes("query OrdersByRestaurantNow") ? {
+      refetch: loadOrdersMock,
+      data: apolloState.hasData ? {
         ordersByRestaurantNow: {
           edges: apolloState.edges,
           pageInfo: { endCursor: null, hasNextPage: false },
         },
-      },
+      } : undefined,
+      loading: apolloState.loading,
+      error: apolloState.error,
+      variables: options.variables,
+    } : {
+      data: { myBrands: [] },
       loading: false,
       error: null,
-      variables: { restaurantId: "restaurant-1" },
+      refetch: vi.fn(),
     },
-  ],
-  useMutation: () => [vi.fn(() => Promise.resolve({ data: {} }))],
-  useQuery: () => ({
-    data: { myBrands: [] },
-    loading: false,
-    error: null,
-    refetch: vi.fn(),
-  }),
+  useMutation: (operation) => [operation.includes("mutation CreateTemporaryBillPrintJob")
+    ? printMock
+    : vi.fn(() => Promise.resolve({ data: {} }))],
 }));
 
 vi.mock("../../../hooks/useOrderManagement", () => ({
@@ -65,7 +66,13 @@ vi.mock("./components/OrderCard", () => ({
   ),
 }));
 vi.mock("./components/OrderModal", () => ({
-  default: ({ order }) => <div><span>Order modal</span><span>{order.items?.map(({ name }) => name).join(", ")}</span></div>,
+  default: ({ order, onCreateTemporaryBill }) => (
+    <div>
+      <span>Order modal</span>
+      <span>{order.items?.map(({ name }) => name).join(", ")}</span>
+      <button type="button" onClick={() => onCreateTemporaryBill(order)}>In tạm tính</button>
+    </div>
+  ),
 }));
 vi.mock("./components/ItemModal", () => ({
   default: () => <div>Item modal</div>,
@@ -141,11 +148,11 @@ const RejectDialogHarness = ({ onConfirm = vi.fn() }) => {
   );
 };
 
-const renderOrderManagement = () =>
+const renderOrderManagement = (restaurants = [{ id: "restaurant-1", name: "Cohan Test" }]) =>
   render(
     <AuthContext.Provider
       value={{
-        restaurants: [{ id: "restaurant-1", name: "Cohan Test" }],
+        restaurants,
         user: { id: "manager-1", role: { name: "Manager" } },
       }}
     >
@@ -154,7 +161,9 @@ const renderOrderManagement = () =>
   );
 
 afterEach(() => {
-  apolloState.edges = [];
+  Object.assign(apolloState, { edges: [], loading: false, error: null, hasData: true });
+  loadOrdersMock.mockClear();
+  printMock.mockReset();
   fetchOrderByIdMock.mockReset();
   showNotificationMock.mockReset();
   document.body.style.overflow = "";
@@ -180,6 +189,71 @@ describe("RejectOrderDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: /xác nhận từ chối/i }));
 
     expect(onConfirm).toHaveBeenCalledWith("Món đã hết");
+  });
+});
+
+describe("OrderManagement list states and feedback", () => {
+  it("distinguishes branch absence, loading and no matching orders", () => {
+    const view = renderOrderManagement([]);
+    expect(screen.getByText("Không có chi nhánh khả dụng")).toBeInTheDocument();
+    view.unmount();
+
+    Object.assign(apolloState, { loading: true, hasData: false });
+    const loading = renderOrderManagement();
+    expect(screen.getByText("Đang tải đơn hàng…")).toBeInTheDocument();
+    expect(screen.queryByText("Chưa có đơn đang xử lý")).not.toBeInTheDocument();
+    loading.unmount();
+
+    Object.assign(apolloState, { loading: false, hasData: true });
+    const empty = renderOrderManagement();
+    expect(screen.getByText("Chưa có đơn đang xử lý")).toBeInTheDocument();
+    empty.unmount();
+
+    apolloState.edges = [mixedStationOrder];
+    renderOrderManagement();
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "không khớp" } });
+    expect(screen.getByText("Không có đơn khớp bộ lọc")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Xem tất cả đơn" }));
+    expect(screen.getByText("ORD-2026-0001")).toBeInTheDocument();
+  });
+
+  it("retains loaded rows during refresh and handles read failures without leaking server details", () => {
+    Object.assign(apolloState, { edges: [mixedStationOrder], loading: true });
+    const refreshing = renderOrderManagement();
+    expect(screen.getByText("ORD-2026-0001")).toBeInTheDocument();
+    expect(screen.getByText("Đang cập nhật…")).toBeInTheDocument();
+    refreshing.unmount();
+
+    Object.assign(apolloState, { loading: false, error: new Error("resolver details") });
+    const failed = renderOrderManagement();
+    expect(screen.getByRole("alert")).toHaveTextContent("Không tải được đơn hàng");
+    expect(screen.queryByText("resolver details")).not.toBeInTheDocument();
+    const calls = loadOrdersMock.mock.calls.length;
+    fireEvent.click(screen.getByRole("button", { name: "Thử tải lại" }));
+    expect(loadOrdersMock).toHaveBeenCalledTimes(calls + 1);
+    failed.unmount();
+
+    apolloState.error = { graphQLErrors: [{ extensions: { code: "FORBIDDEN" } }] };
+    renderOrderManagement();
+    expect(screen.getByRole("alert")).toHaveTextContent("Bạn không có quyền");
+    expect(screen.queryByRole("button", { name: "Thử tải lại" })).not.toBeInTheDocument();
+  });
+
+  it("uses the print payload result to report failure and success", async () => {
+    apolloState.edges = [mixedStationOrder];
+    printMock
+      .mockResolvedValueOnce({ data: { createTemporaryBillPrintJob: { ok: false, message: "Chưa cấu hình máy in thu ngân." } } })
+      .mockResolvedValueOnce({ data: { createTemporaryBillPrintJob: { ok: true } } });
+    renderOrderManagement();
+    fireEvent.click(screen.getByRole("button", { name: /^Mở đơn /i }));
+    const print = screen.getByRole("button", { name: "In tạm tính" });
+
+    fireEvent.click(print);
+    await waitFor(() => expect(showNotificationMock).toHaveBeenCalledWith("Chưa cấu hình máy in thu ngân.", "error"));
+    expect(showNotificationMock).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(print);
+    await waitFor(() => expect(showNotificationMock).toHaveBeenLastCalledWith("Đã gửi lệnh in tạm tính", "success"));
   });
 });
 

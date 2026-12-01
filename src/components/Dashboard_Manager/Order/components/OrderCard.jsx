@@ -99,9 +99,6 @@ const normalizeTimeColors = (colors) => ({
   critical: sanitizeColor(colors?.critical, DEFAULT_TIME_COLORS.critical),
 });
 
-const withAlpha = (hex, alphaHex = "22") =>
-  /^#[0-9a-f]{6}$/i.test(hex) ? `${hex}${alphaHex}` : hex;
-
 const getTimeStatus = (minutes, thresholds) => {
   if (minutes >= thresholds.critical) return "critical";
   if (minutes >= thresholds.danger) return "danger";
@@ -123,7 +120,6 @@ const isClosedOrderStatus = (status) =>
 const TimeBadge = ({ minutes, thresholds, colors, compact = false }) => {
   const statusClass = getTimeStatus(minutes, thresholds);
   const statusColor = getTimeStatusColor(statusClass, colors);
-  const isStrongStatus = ["danger", "critical"].includes(statusClass);
   const visualClass = statusClass === "ok" ? "fresh" : statusClass;
 
   return (
@@ -131,10 +127,6 @@ const TimeBadge = ({ minutes, thresholds, colors, compact = false }) => {
       className={`oc-time-badge ${visualClass} oc-time-badge--custom`}
       style={{
         "--oc-time-color": statusColor,
-        "--oc-time-bg": withAlpha(statusColor, "18"),
-        "--oc-time-border": withAlpha(statusColor, "55"),
-        "--oc-time-solid": statusColor,
-        "--oc-time-contrast": isStrongStatus ? "#fffdf8" : statusColor,
       }}
       title={`Ngưỡng: cảnh báo ${thresholds.warn}p, nguy hiểm ${thresholds.danger}p, khẩn cấp ${thresholds.critical}p`}
     >
@@ -264,8 +256,9 @@ const OrderCard = ({
     const status = normalizeStatus(order?.currentStatus);
     if (isActionLoading) {
       return (
-        <div className="oc-loading-bar">
-          <div className="bar"></div>
+        <div className="oc-loading-bar" role="status">
+          <span>Đang cập nhật đơn…</span>
+          <div className="bar" aria-hidden="true" />
         </div>
       );
     }

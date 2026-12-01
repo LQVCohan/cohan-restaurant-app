@@ -8,7 +8,9 @@ import React, {
 } from "react";
 import {
   ChefHat,
-  CheckCircle,
+  Inbox,
+  Loader2,
+  Store,
   AlertTriangle,
   ArrowDown,
   Minimize2,
@@ -18,7 +20,7 @@ import {
   CalendarClock,
   Settings,
 } from "lucide-react";
-import { gql, useLazyQuery, useMutation } from "@apollo/client";
+import { gql, useQuery, useMutation } from "@apollo/client";
 
 import OrderCard from "./components/OrderCard";
 import OrderModal from "./components/OrderModal";
@@ -33,10 +35,26 @@ import { useNotification } from "@/hooks/useNotification";
 import useSocketOrder from "@/hooks/useSocketOrder";
 import useManagerRestaurantSelection, { getRestaurantId } from "@/hooks/useManagerRestaurantSelection";
 
+import { isForbiddenError, isUnauthenticatedError } from "@/utils/graphqlErrorUtils";
+import { toUserFacingErrorMessage } from "@/utils/userFacingError";
 import { minutesSince, normalizeTimeThresholds } from "./orderWaitTime";
 import "./OrderManagement.scss";
 
 /* ---------------- GQL ---------------- */
+const ORDER_STATUS_FEEDBACK = {
+  preparing: "Đã chuyển đơn sang chế biến",
+  ready: "Đã báo món sẵn sàng",
+  served: "Đã xác nhận trả món",
+  cancelled: "Đã hủy đơn",
+};
+
+const orderActionError = (error, fallback) =>
+  isForbiddenError(error)
+    ? "Bạn không có quyền thực hiện thao tác này."
+    : isUnauthenticatedError(error)
+      ? "Phiên đăng nhập đã hết. Hãy đăng nhập lại."
+      : toUserFacingErrorMessage(error, fallback);
+
 const ORDERS_BY_RESTAURANT_NOW = gql`
   query OrdersByRestaurantNow($restaurantId: ID!, $limit: Int, $cursor: ID) {
     ordersByRestaurantNow(
@@ -467,13 +485,14 @@ export const RejectOrderDialog = ({
         type="button"
         className="om-reject-dialog__backdrop"
         onClick={onCancel}
+        disabled={loading}
         aria-label="Đóng hộp thoại từ chối đơn"
       />
       <form
         className="om-reject-dialog__panel"
         onSubmit={(event) => {
           event.preventDefault();
-          onConfirm?.();
+          if (!loading) onConfirm?.();
         }}
       >
         <div className="om-reject-dialog__header">
@@ -493,6 +512,7 @@ export const RejectOrderDialog = ({
             onChange={(event) => onReasonChange?.(event.target.value)}
             placeholder="Ví dụ: Món đã hết, khách đặt sai chi nhánh..."
             rows={4}
+            readOnly={loading}
             autoFocus
             aria-invalid={Boolean(error)}
             aria-describedby={error ? "om-reject-dialog-error" : undefined}
@@ -500,7 +520,7 @@ export const RejectOrderDialog = ({
         </label>
 
         {error && (
-          <p id="om-reject-dialog-error" className="om-reject-dialog__error">
+          <p id="om-reject-dialog-error" className="om-reject-dialog__error" role="alert">
             {error}
           </p>
         )}
@@ -510,6 +530,7 @@ export const RejectOrderDialog = ({
             type="button"
             className="om-reject-dialog__cancel"
             onClick={onCancel}
+            disabled={loading}
           >
             Hủy
           </button>
@@ -569,13 +590,22 @@ const OrderManagement = () => {
   };
   const {
     restaurantOptions: restaurantList,
+    restaurantsLoading,
+    error: restaurantsError,
+    refetch: refetchRestaurants,
     selectedRestaurantId,
     setSelectedRestaurantId,
   } = useManagerRestaurantSelection();
-  const [
-    loadOrders,
-    { data: ordersData, loading: ordersLoading, error: ordersError, variables: orderQueryVariables },
-  ] = useLazyQuery(ORDERS_BY_RESTAURANT_NOW, {
+  const {
+    data: ordersData,
+    loading: ordersLoading,
+    error: ordersError,
+    variables: orderQueryVariables,
+    refetch: refreshOrders,
+  } = useQuery(ORDERS_BY_RESTAURANT_NOW, {
+    variables: { restaurantId: selectedRestaurantId, limit: 100 },
+    skip: !selectedRestaurantId,
+    fetchPolicy: "network-only",
     notifyOnNetworkStatusChange: true,
   });
   const [mutUpdateOrderStatus] = useMutation(UPDATE_ORDER_STATUS);
@@ -721,14 +751,12 @@ const OrderManagement = () => {
   }, []);
 
   const refetchOrders = useCallback(
-    (fetchPolicy = "network-only") => {
+    () => {
       if (!selectedRestaurantId) return Promise.resolve();
-      return loadOrders({
-        variables: { restaurantId: selectedRestaurantId, limit: 100 },
-        fetchPolicy,
-      });
+      // Apollo reports read failures through ordersError, separately from the mutation result.
+      return refreshOrders().catch(() => undefined);
     },
-    [loadOrders, selectedRestaurantId],
+    [refreshOrders, selectedRestaurantId],
   );
 
   const orders = useMemo(() => {
@@ -779,10 +807,6 @@ const OrderManagement = () => {
       showNotification(`Khách cần hỗ trợ (${label})${reason}`, "warning");
     },
   });
-
-  useEffect(() => {
-    void refetchOrders();
-  }, [refetchOrders]);
 
   useEffect(() => {
     document.body.classList.toggle("order-kitchen-active", focusMode);
@@ -1213,13 +1237,19 @@ const OrderManagement = () => {
     searchTerm || statusFilter || tableFilter || dateFrom || dateTo || sortBy !== "oldest",
   );
   const hasAdditionalFilters = Boolean(tableFilter || dateFrom || dateTo || sortBy !== "oldest");
-  const showOrderCounts = Boolean(
-    selectedRestaurantId &&
-      orderQueryVariables?.restaurantId === selectedRestaurantId &&
-      ordersData &&
-      !ordersLoading &&
-      !ordersError,
+  const hasCurrentScope = Boolean(
+    selectedRestaurantId && orderQueryVariables?.restaurantId === selectedRestaurantId,
   );
+  const loadError = selectedRestaurantId
+    ? hasCurrentScope && !ordersLoading && ordersError
+    : !restaurantsLoading && restaurantsError;
+  const showOrderCounts = Boolean(hasCurrentScope && ordersData?.ordersByRestaurantNow && !loadError);
+  const orderListLoading = selectedRestaurantId
+    ? !loadError && !showOrderCounts
+    : restaurantsLoading;
+  const orderListRefreshing = showOrderCounts && ordersLoading;
+  const canRetry = loadError && !isForbiddenError(loadError) && !isUnauthenticatedError(loadError);
+  const emptyFilter = focusMode ? kitchenStatusFilter : hasOrderFilters && activeOrders.length > 0;
   const clearOrderFilters = () => {
     setSearchTerm("");
     setStatusFilter("");
@@ -1265,6 +1295,7 @@ const OrderManagement = () => {
           },
         });
         const updated = data?.updateOrderStatus;
+        if (!updated) throw new Error("Không thể cập nhật đơn hàng. Vui lòng thử lại.");
         setSelectedOrder((prev) => {
           if (!prev) return prev;
           if (
@@ -1286,10 +1317,10 @@ const OrderManagement = () => {
             prev.includes(hiddenId) ? prev : [...prev, hiddenId],
           );
         }
+        showNotification(ORDER_STATUS_FEEDBACK[status] || "Đã cập nhật đơn hàng", "success");
         await refetchOrders();
       } catch (err) {
-        console.error(err);
-        showNotification(err?.message || "Lỗi cập nhật", "error");
+        showNotification(orderActionError(err, "Không thể cập nhật đơn hàng. Vui lòng thử lại."), "error");
       }
     },
     [
@@ -1408,7 +1439,7 @@ const OrderManagement = () => {
 
     setRejectDialog((prev) => ({ ...prev, loading: true, error: "" }));
     try {
-      await mutRejectIncomingOrder({
+      const { data } = await mutRejectIncomingOrder({
         variables: {
           input: {
             id: targetOrderId,
@@ -1417,14 +1448,15 @@ const OrderManagement = () => {
           },
         },
       });
-      await refetchOrders();
-      showNotification("Đã từ chối đơn từ xa", "warning");
+      if (!data?.rejectIncomingOrder?.order) throw new Error("Không thể từ chối đơn. Vui lòng thử lại.");
+      showNotification("Đã từ chối đơn từ xa", "success");
       handleCloseRejectDialog();
+      await refetchOrders();
     } catch (err) {
       setRejectDialog((prev) => ({
         ...prev,
         loading: false,
-        error: err?.message || "Không thể từ chối đơn. Vui lòng thử lại.",
+        error: orderActionError(err, "Không thể từ chối đơn. Vui lòng thử lại."),
       }));
     }
   }, [
@@ -1444,31 +1476,46 @@ const OrderManagement = () => {
         (item) => item.id === orderId || item.actionOrderId === orderId,
       );
       const targetOrderId = resolveKitchenActionOrderId(order, orderId);
-      await mutConfirmIncomingOrder({
-        variables: {
-          input: { id: targetOrderId, restaurantId: selectedRestaurantId },
-        },
-      });
-      await refetchOrders();
+      if (!targetOrderId || !selectedRestaurantId) return;
+      try {
+        const { data } = await mutConfirmIncomingOrder({
+          variables: {
+            input: { id: targetOrderId, restaurantId: selectedRestaurantId },
+          },
+        });
+        if (!data?.confirmIncomingOrder?.order) throw new Error("Không thể xác nhận đơn từ xa. Vui lòng thử lại.");
+        showNotification("Đã xác nhận đơn từ xa", "success");
+        await refetchOrders();
+      } catch (error) {
+        showNotification(orderActionError(error, "Không thể xác nhận đơn từ xa. Vui lòng thử lại."), "error");
+      }
     },
-    [
-      displayOrders,
-      mutConfirmIncomingOrder,
-      refetchOrders,
-      selectedRestaurantId,
-    ],
+    [displayOrders, mutConfirmIncomingOrder, refetchOrders, selectedRestaurantId, showNotification],
   );
 
   const handleCreateTemporaryBill = useCallback(
     async (order) => {
       const targetOrderId = resolveKitchenActionOrderId(order, order?.id);
       if (!targetOrderId || !selectedRestaurantId) return;
-      await mutCreateTempBillJob({
-        variables: {
-          input: { orderId: targetOrderId, restaurantId: selectedRestaurantId },
-        },
-      });
-      showNotification("Đã tạo print job in tạm tính.", "success");
+      const fallback = "Không thể gửi lệnh in tạm tính. Vui lòng thử lại.";
+      try {
+        const { data } = await mutCreateTempBillJob({
+          variables: {
+            input: { orderId: targetOrderId, restaurantId: selectedRestaurantId },
+          },
+        });
+        const result = data?.createTemporaryBillPrintJob;
+        if (result?.ok !== true) {
+          showNotification(toUserFacingErrorMessage(result?.message, fallback), "error");
+          return;
+        }
+        showNotification("Đã gửi lệnh in tạm tính", "success");
+      } catch (error) {
+        const message = error?.message === "Only confirmed orders can be printed"
+          ? "Chỉ in tạm tính cho đơn đã xác nhận."
+          : orderActionError(error, fallback);
+        showNotification(message, "error");
+      }
     },
     [mutCreateTempBillJob, selectedRestaurantId, showNotification],
   );
@@ -1722,11 +1769,15 @@ const OrderManagement = () => {
                 <h1>{activeStationMeta.title}</h1>
               </div>
               <div className="om-header__meta" aria-live="polite">
-                <span>{focusItemCount.toLocaleString("vi-VN")} món</span>
-                <span>•</span>
-                <span>{displayOrders.length.toLocaleString("vi-VN")} đơn</span>
-                <span>•</span>
-                <span>Cũ nhất trước</span>
+                {showOrderCounts ? (
+                  <>
+                    <span>{focusItemCount.toLocaleString("vi-VN")} món</span>
+                    <span>•</span>
+                    <span>{displayOrders.length.toLocaleString("vi-VN")} đơn</span>
+                    <span>•</span>
+                    <span>Cũ nhất trước</span>
+                  </>
+                ) : <span>{orderListLoading ? "Đang tải dữ liệu…" : "Chưa có dữ liệu"}</span>}
               </div>
             </div>
             <div className="om-header__actions">
@@ -1754,7 +1805,7 @@ const OrderManagement = () => {
                 >
                   {PREP_STATION_OPTIONS.map((option) => {
                     const isActive = stationMode === option.value;
-                    const count = stationQueueCounts[option.value] || 0;
+                    const count = showOrderCounts ? stationQueueCounts[option.value] : null;
                     return (
                       <button
                         key={option.value}
@@ -1763,11 +1814,11 @@ const OrderManagement = () => {
                           isActive ? "om-station-switcher__btn--active" : ""
                         }`}
                         aria-pressed={isActive}
-                        aria-label={`${option.label}, ${count} món cần xử lý`}
+                        aria-label={count === null ? option.label : `${option.label}, ${count} món cần xử lý`}
                         onClick={() => setStationMode(option.value)}
                       >
                         <span>{option.shortLabel}</span>
-                        <strong>{count}</strong>
+                        {count !== null && <strong>{count}</strong>}
                       </button>
                     );
                   })}
@@ -1793,7 +1844,7 @@ const OrderManagement = () => {
           </section>
         )}
 
-        {focusMode && dishSummaries.length > 0 && (
+        {focusMode && showOrderCounts && dishSummaries.length > 0 && (
           <DishSummaryPanel
             dishes={dishSummaries}
             activeKey={highlightDishKey}
@@ -1806,56 +1857,85 @@ const OrderManagement = () => {
         <section
           className="om-content"
           aria-label={focusMode ? "Danh sách món theo khu vực" : "Danh sách đơn hàng"}
-          aria-live="polite"
         >
-          {ordersLoading ? (
-            <div
-              className="om-skeleton-grid"
-              aria-label="Đang tải dữ liệu đơn hàng"
-            >
-              {Array.from({ length: 6 }).map((_, index) => (
-                <article className="om-skeleton-card" key={index}>
-                  <div className="om-skeleton-card__top" />
-                  <div className="om-skeleton-card__line om-skeleton-card__line--wide" />
-                  <div className="om-skeleton-card__line" />
-                  <div className="om-skeleton-card__items">
-                    <span />
-                    <span />
-                    <span />
-                  </div>
-                </article>
-              ))}
-            </div>
-          ) : ordersError ? (
+          {orderListRefreshing && (
+            <p className="om-list-status" role="status">
+              <Loader2 size={16} aria-hidden="true" /> Đang cập nhật…
+            </p>
+          )}
+          {orderListLoading ? (
+            <>
+              <p className="om-list-status" role="status">
+                <Loader2 size={16} aria-hidden="true" />
+                {selectedRestaurantId ? "Đang tải đơn hàng…" : "Đang tải chi nhánh…"}
+              </p>
+              <div className="om-skeleton-grid" aria-hidden="true">
+                {Array.from({ length: 3 }).map((_, index) => (
+                  <article className="om-skeleton-card" key={index}>
+                    <div className="om-skeleton-card__top" />
+                    <div className="om-skeleton-card__line om-skeleton-card__line--wide" />
+                    <div className="om-skeleton-card__line" />
+                  </article>
+                ))}
+              </div>
+            </>
+          ) : loadError ? (
             <div className="om-state om-state--error" role="alert">
-              <AlertTriangle size={48} />
-              <h3>Không tải được đơn hàng</h3>
-              <p>{ordersError.message}</p>
-              {selectedRestaurantId && (
+              <div className="om-state__icon-bg"><AlertTriangle size={24} aria-hidden="true" /></div>
+              <h3>{selectedRestaurantId ? "Không tải được đơn hàng" : "Không tải được chi nhánh"}</h3>
+              <p>
+                {isForbiddenError(loadError)
+                  ? "Bạn không có quyền truy cập dữ liệu này."
+                  : isUnauthenticatedError(loadError)
+                    ? "Phiên đăng nhập đã hết. Hãy đăng nhập lại."
+                    : "Vui lòng thử tải lại."}
+              </p>
+              {canRetry && (
                 <button
                   type="button"
-                  className="om-state__retry"
-                  onClick={() => void refetchOrders()}
+                  className="om-state__action"
+                  onClick={() => {
+                    if (selectedRestaurantId) void refetchOrders();
+                    else void refetchRestaurants?.().catch(() => undefined);
+                  }}
                 >
                   Thử tải lại
                 </button>
               )}
             </div>
+          ) : !selectedRestaurantId ? (
+            <div className="om-state">
+              <div className="om-state__icon-bg"><Store size={24} aria-hidden="true" /></div>
+              <h3>{restaurantList.length ? "Chưa chọn chi nhánh" : "Không có chi nhánh khả dụng"}</h3>
+              <p>{restaurantList.length ? "Chọn chi nhánh để xem đơn hàng." : "Hãy kiểm tra phạm vi quản lý của tài khoản."}</p>
+              {restaurantList.length > 0 && focusMode && (
+                <button type="button" className="om-state__action" onClick={() => setFocusMode(false)}>
+                  Về trang Đơn hàng
+                </button>
+              )}
+            </div>
           ) : displayOrders.length === 0 ? (
             <div className="om-state om-state--empty">
-              <div className="om-state__icon-bg">
-                <CheckCircle size={40} />
-              </div>
+              <div className="om-state__icon-bg"><Inbox size={24} aria-hidden="true" /></div>
               <h3>
-                {focusMode
-                  ? activeStationMeta.emptyTitle
-                  : "Chưa có đơn hàng trong bộ lọc hiện tại."}
+                {emptyFilter
+                  ? focusMode ? "Không có món khớp bộ lọc" : "Không có đơn khớp bộ lọc"
+                  : focusMode ? activeStationMeta.emptyTitle : "Chưa có đơn đang xử lý"}
               </h3>
               <p>
-                {focusMode
-                  ? activeStationMeta.emptyCopy
-                  : "Điều chỉnh bộ lọc hoặc chờ đơn mới được đồng bộ realtime."}
+                {emptyFilter
+                  ? "Hãy đổi hoặc xóa bộ lọc để xem thêm."
+                  : focusMode ? activeStationMeta.emptyCopy : "Đơn mới của chi nhánh sẽ tự xuất hiện tại đây."}
               </p>
+              {emptyFilter && (
+                <button
+                  type="button"
+                  className="om-state__action"
+                  onClick={focusMode ? () => setKitchenStatusFilter("") : clearOrderFilters}
+                >
+                  {focusMode ? "Xóa bộ lọc món" : "Xem tất cả đơn"}
+                </button>
+              )}
             </div>
           ) : (
             <div className="om-grid">

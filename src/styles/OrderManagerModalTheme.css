@@ -373,3 +373,109 @@
     animation: none !important;
   }
 }
+
+/* The main order detail is portaled outside the manager layout. */
+.om-overlay .om-modal-box {
+  --order-ink: var(--manager-text, #24312c);
+  --order-muted: var(--manager-muted, #607069);
+  --order-line: var(--manager-border, #d0ddd6);
+  --order-detail-surface: var(--manager-surface, #f9fcfa);
+  --order-detail-soft: var(--manager-surface-soft, #f1f7f3);
+  --order-detail-input: var(--manager-surface-muted, #e8f1ec);
+  --order-detail-primary: var(--manager-primary, #536c61);
+  --order-detail-primary-hover: var(--manager-primary-hover, #40584e);
+  --order-detail-on-primary: #fff;
+  --order-detail-warning: var(--manager-warning-soft, #fff3da);
+  --order-detail-danger: var(--manager-danger-soft, #fae9e7);
+  --order-detail-success: var(--manager-success-soft, #e5f3ed);
+  background: var(--order-detail-surface) !important;
+  color: var(--order-ink);
+  box-shadow: var(--manager-shadow-strong, var(--order-shadow)) !important;
+}
+
+body.manager-dark-mode .om-overlay .om-modal-box {
+  --order-detail-on-primary: var(--manager-bg-base);
+}
+
+.om-overlay .om-modal-box :is(
+  .om-header, .om-footer, .om-body, .om-actionDialog, .om-actionDialog__header,
+  .om-actionDialog__body, .om-actionDialog__actions, .info-card, .itemCard,
+  .total-summary, .om-progress, .orderTrackingQrCard, .om-detail-disclosure,
+  .itemCard__workflow, .om-actionDialog__field :is(input, select, textarea)
+) {
+  border-color: var(--order-line) !important;
+  background: var(--order-detail-soft) !important;
+  color: var(--order-ink);
+}
+
+.om-overlay .om-modal-box :is(.om-progress__text, .om-progress__text b, .section-header .text-link-btn) {
+  color: var(--order-ink) !important;
+}
+
+.om-overlay .om-modal-box :is(.status-badge.pending, .status-badge.preparing, .order-note-box, .discount-meta-card) {
+  border-color: var(--order-line) !important;
+  background: var(--order-detail-warning) !important;
+  color: var(--order-ink) !important;
+}
+
+.om-overlay .om-modal-box :is(.status-badge.confirmed, .status-badge.ready, .status-badge.served, .status-badge.completed) {
+  border-color: var(--order-line) !important;
+  background: var(--order-detail-success) !important;
+  color: var(--order-ink) !important;
+}
+
+.om-overlay .om-modal-box :is(.status-badge.cancelled, .status-badge.failed, .om-actionDialog__error, .om-actionDialog__button--danger) {
+  border-color: var(--order-line) !important;
+  background: var(--order-detail-danger) !important;
+  color: var(--order-ink) !important;
+}
+
+.om-overlay .om-modal-box :is(.om-btn.primary, .om-actionDialog__button--primary) {
+  border-color: var(--order-detail-primary) !important;
+  background: var(--order-detail-primary) !important;
+  color: var(--order-detail-on-primary) !important;
+  box-shadow: none !important;
+}
+
+.om-overlay .om-modal-box :is(.om-btn.primary, .om-actionDialog__button--primary):hover:not(:disabled) {
+  background: var(--order-detail-primary-hover) !important;
+}
+
+.om-overlay .om-modal-box :is(.om-btn.primary, .om-actionDialog__button--primary):disabled {
+  opacity: 0.75;
+  cursor: wait;
+}
+
+.om-overlay .om-modal-box :is(.om-btn.ghost, .om-actionDialog__button--secondary) {
+  border-color: var(--order-line) !important;
+  background: var(--order-detail-input) !important;
+  color: var(--order-ink) !important;
+}
+
+.om-overlay .om-modal-box :is(
+  .itemCard__workflowHead, .itemCard__steps li, .itemCard__comboItems, .itemCard__saving,
+  .itemCard__note, .itemCard__price small, .orderTrackingQrCard p, .om-actionDialog__field
+) {
+  color: var(--order-muted);
+}
+
+.om-overlay .om-modal-box :is(.orderTrackingQrCard h4, .itemCard__steps .is-current, .itemCard__steps .is-done, .itemCard__price, .discount-meta-title) {
+  color: var(--order-ink);
+}
+
+.om-overlay .om-modal-box :is(.orderTrackingQrCard button, .itemCard__workflowHead strong, .itemCard__meta .metaTag, .discount-meta-tag) {
+  background: var(--order-detail-input);
+  color: var(--order-ink);
+}
+
+.om-overlay .om-modal-box .itemCard__workflowHead strong.is-red {
+  background: var(--order-detail-danger);
+}
+
+.om-overlay .om-modal-box .itemCard__steps li > span {
+  background: var(--order-detail-input);
+}
+
+.om-overlay .om-modal-box .itemCard__steps :is(.is-current, .is-done) > span {
+  background: var(--order-detail-primary);
+}

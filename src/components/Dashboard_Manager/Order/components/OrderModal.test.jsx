@@ -35,7 +35,7 @@ describe("OrderModal return reason preset builder", () => {
 });
 
 describe("OrderModal order summary", () => {
-  it("shows delivery details without a registered account and focuses the close control", () => {
+  it("shows delivery details and disables printing while a request is pending", async () => {
     const order = {
       id: "delivery-1",
       orderCode: "DELIVERY-01",
@@ -47,7 +47,8 @@ describe("OrderModal order summary", () => {
       totals: { grandTotal: 79000 },
       statusTimeline: [{ status: "pending", note: "Order created" }],
     };
-    const onPrint = vi.fn();
+    let finishPrinting;
+    const onPrint = vi.fn(() => new Promise((resolve) => { finishPrinting = resolve; }));
     render(<OrderModal order={order} onCreateTemporaryBill={onPrint} />);
 
     expect(screen.getByRole("button", { name: "Đóng chi tiết đơn hàng" })).toHaveFocus();
@@ -61,6 +62,9 @@ describe("OrderModal order summary", () => {
     expect(screen.getByText("Lịch sử xử lý").closest("details")).not.toHaveAttribute("open");
     fireEvent.click(screen.getByRole("button", { name: "In phiếu tạm tính" }));
     expect(onPrint).toHaveBeenCalledExactlyOnceWith(order);
+    expect(screen.getByRole("button", { name: "Đang gửi lệnh in…" })).toBeDisabled();
+    finishPrinting();
+    await waitFor(() => expect(screen.getByRole("button", { name: "In phiếu tạm tính" })).toBeEnabled());
   });
 });
 

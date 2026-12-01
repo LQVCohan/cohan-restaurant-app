@@ -396,6 +396,7 @@ const OrderModal = ({
   onReviewItemReturn,
 }) => {
   const [savingMap, setSavingMap] = useState({});
+  const [printingBill, setPrintingBill] = useState(false);
   const completingRef = useRef(false);
   const closeButtonRef = useRef(null);
   const modalRef = useRef(null);
@@ -928,8 +929,21 @@ const OrderModal = ({
             <strong>{formatCurrency(totals.grandTotal)}</strong>
           </div>
           {onCreateTemporaryBill && (
-            <button type="button" className="om-btn primary" onClick={() => onCreateTemporaryBill(order)}>
-              <Printer size={18} aria-hidden="true" /> In phiếu tạm tính
+            <button
+              type="button"
+              className="om-btn primary"
+              disabled={printingBill}
+              onClick={async () => {
+                setPrintingBill(true);
+                try {
+                  await onCreateTemporaryBill(order);
+                } finally {
+                  setPrintingBill(false);
+                }
+              }}
+            >
+              <Printer size={18} aria-hidden="true" />
+              {printingBill ? "Đang gửi lệnh in…" : "In phiếu tạm tính"}
             </button>
           )}
         </footer>
