@@ -8,6 +8,7 @@ import useTableManagement from "@/hooks/useTableManagement";
 import useFloorManagement from "@/hooks/useFloorManagement";
 import { useRestaurant } from "@/hooks/useRestaurant";
 import TableActionsLiteModal from "./TableActionsLiteModal";
+import TableStatusMap from "./TableStatusMap";
 import { loadTableVrImage } from "@/utils/vrStorage";
 import useModalDraft from "@/hooks/useModalDraft";
 import { mapTableMutationError } from "@/utils/tableMutationError";
@@ -111,6 +112,7 @@ const TableManagement = () => {
         name: floor.name || `Tầng ${floor.level ?? ""}`,
         icon: "🏢",
         level: Number(floor.level),
+        layout: floor.layout,
       })),
     [floorsRaw],
   );
@@ -127,11 +129,14 @@ const TableManagement = () => {
         vrUrl: table.vrUrl || "",
         deposit: table.deposit ?? 0,
         position: table.position || null,
+        nextReservationAt: table.nextReservationAt,
+        reservationPhase: table.reservationPhase,
       })),
     [tablesRaw],
   );
 
   const [currentFloor, setCurrentFloor] = useState(ALL_FLOORS_KEY);
+  const [viewMode, setViewMode] = useState("list");
   const [searchQuery, setSearchQuery] = useState("");
   const [currentFilters, setCurrentFilters] = useState({
     status: "",
@@ -343,6 +348,13 @@ const TableManagement = () => {
       : filterTablesByFloor(baseFilteredTables, currentFloor);
     return sortTableRowsByNumber(scopedTables);
   }, [baseFilteredTables, currentFloor, isAllFloorsSelected]);
+
+  const currentMapFloor = floors.find(({ id }) => id === currentFloor);
+  const currentMapTables = useMemo(() =>
+    viewMode === "map" && currentMapFloor
+      ? filterTablesByFloor(tablesMapped, currentMapFloor.id)
+      : [],
+  [viewMode, currentMapFloor, tablesMapped]);
 
   const allFloorsCount = baseFilteredTables.length;
   const getFloorTableCount = (floorId) =>
@@ -793,11 +805,26 @@ const TableManagement = () => {
           </section>
         </aside>
 
-        <section className="tm-grid-area" aria-label="Danh sách bàn vận hành">
+        <section className="tm-grid-area" aria-label="Bàn vận hành">
           <div className="tm-grid-toolbar">
             <div>
-              <span className="tm-panel-kicker">Danh sách bàn</span>
+              <span className="tm-panel-kicker">{viewMode === "map" ? "Sơ đồ vận hành" : "Danh sách bàn"}</span>
               <h2>{selectedFloorName}</h2>
+            </div>
+            <div className="tm-view-switch" role="group" aria-label="Cách hiển thị bàn">
+              <button type="button" aria-pressed={viewMode === "list"} onClick={() => setViewMode("list")}>
+                Danh sách
+              </button>
+              <button
+                type="button"
+                aria-pressed={viewMode === "map"}
+                onClick={() => {
+                  setViewMode("map");
+                  if (isAllFloorsSelected && floors[0]) selectFloor(floors[0].id);
+                }}
+              >
+                Sơ đồ
+              </button>
             </div>
             <span className="tm-result-count">{filteredTables.length} bàn</span>
           </div>
@@ -859,6 +886,13 @@ const TableManagement = () => {
                 </Button>
               )}
             </div>
+          ) : viewMode === "map" ? (
+            <TableStatusMap
+              floor={currentMapFloor}
+              floorTables={currentMapTables}
+              visibleTables={filteredTables}
+              onOpenTable={handleOpenTableDetail}
+            />
           ) : (
             <div className="tm-table-grid">
               {filteredTables.map((table) => {

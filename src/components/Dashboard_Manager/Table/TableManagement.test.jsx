@@ -183,6 +183,32 @@ beforeEach(() => {
 });
 
 describe("TableManagement operations UI", () => {
+  it("shows independent service and booking status at saved floor positions", () => {
+    const arrival = "2026-12-01T11:30:00.000Z";
+    const [first, second] = tableManagementState.tables;
+    tableManagementState.tables = [
+      { ...first, status: "occupied", reservationPhase: "upcoming", nextReservationAt: arrival },
+      second,
+      { ...first, id: "table-clean", code: "A2", status: "cleaning", position: { x: 130, y: 50 } },
+      { ...first, id: "table-reserved", code: "A3", status: "reserved", position: { x: 210, y: 50 }, reservationPhase: "waiting", nextReservationAt: arrival },
+      { ...first, id: "table-unplaced", code: "A4", position: null },
+    ];
+    renderTableManagement();
+    fireEvent.click(screen.getByRole("button", { name: "Sơ đồ", exact: true }));
+
+    const map = screen.getByRole("region", { name: "Vị trí bàn Tầng 1" });
+    const serving = within(map).getByRole("button", { name: /A1 Đang phục vụ Có lịch đặt/ });
+    expect(serving.querySelector("time")).toHaveAttribute("datetime", arrival);
+    expect(within(map).getByRole("button", { name: /A2 Cần dọn/ })).toBeInTheDocument();
+    expect(within(map).getByRole("button", { name: /A3 Đã đặt Chờ khách đặt/ })).toBeInTheDocument();
+    expect(within(map).queryByRole("button", { name: /VIP-02|A4/ })).not.toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Bàn không hiện trên sơ đồ" })).getByRole("button", { name: /A4 Trống/ })).toBeInTheDocument();
+
+    fireEvent.click(serving);
+    expect(screen.getByTestId("table-actions-lite-modal")).toHaveTextContent("Chi tiết A1");
+    expect(tableActionsModalState.lastTable.id).toBe(first.id);
+  });
+
   it("renders the manager title and KPI labels from real table/floor data", async () => {
     await renderTableManagement();
 
