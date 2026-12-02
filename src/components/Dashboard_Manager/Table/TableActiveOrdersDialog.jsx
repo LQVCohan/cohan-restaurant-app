@@ -13,6 +13,8 @@ const ACTIVE_TABLE_ORDERS = gql`
         id
         orderCode
         tableCode
+        createdAt
+        note
       }
     }
   }
@@ -21,7 +23,12 @@ const ACTIVE_TABLE_ORDERS = gql`
 const orderHref = (restaurantId, orderId) =>
   `/manager?${new URLSearchParams({ restaurantId, orderId })}#orders`;
 
-export default function TableActiveOrdersDialog({ table, restaurantId, onClose }) {
+const orderTime = new Intl.DateTimeFormat("vi-VN", {
+  dateStyle: "short",
+  timeStyle: "short",
+});
+
+export default function TableActiveOrdersDialog({ table, restaurantId, restaurantName, onClose }) {
   const navigate = useNavigate();
   const { data, loading, error, refetch } = useQuery(ACTIVE_TABLE_ORDERS, {
     variables: { restaurantId, tableId: table.id },
@@ -47,6 +54,7 @@ export default function TableActiveOrdersDialog({ table, restaurantId, onClose }
       className="tm-active-orders-dialog"
       title={tableCode ? `Đơn đang phục vụ · Bàn ${tableCode}` : "Đơn đang phục vụ"}
     >
+      {restaurantName && <p className="tm-active-orders-dialog__branch">Chi nhánh {restaurantName}</p>}
       {loading || singleOrderId ? (
         <p role="status">{singleOrderId ? "Đang mở chi tiết đơn…" : "Đang tìm đơn đang phục vụ…"}</p>
       ) : error ? (
@@ -64,15 +72,26 @@ export default function TableActiveOrdersDialog({ table, restaurantId, onClose }
         <p role="status">Bàn này hiện không có đơn đang phục vụ.</p>
       ) : (
         <ul aria-label="Chọn đơn đang phục vụ">
-          {orders.map((order) => (
-            <li key={order.id}>
-              <Link to={orderHref(restaurantId, order.id)}>
-                <strong translate="no">{order.orderCode || "Mở chi tiết đơn"}</strong>
-                {order.tableCode && <span>Bàn {order.tableCode}</span>}
-                <ChevronRight size={16} aria-hidden="true" />
-              </Link>
-            </li>
-          ))}
+          {orders.map((order) => {
+            const timestamp = Date.parse(order.createdAt);
+            return (
+              <li key={order.id}>
+                <Link to={orderHref(restaurantId, order.id)}>
+                  <div className="tm-active-orders-dialog__identity">
+                    <strong translate="no">{order.orderCode || "Mở chi tiết đơn"}</strong>
+                    <span className="tm-active-orders-dialog__metadata">
+                      {order.tableCode && <span>Bàn {order.tableCode}</span>}
+                      {Number.isFinite(timestamp) && (
+                        <time dateTime={order.createdAt}>{orderTime.format(timestamp)}</time>
+                      )}
+                    </span>
+                    {order.note?.trim() && <span className="tm-active-orders-dialog__note">{order.note.trim()}</span>}
+                  </div>
+                  <ChevronRight size={16} aria-hidden="true" />
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       )}
     </Modal>

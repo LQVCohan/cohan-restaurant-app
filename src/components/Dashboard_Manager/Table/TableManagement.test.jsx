@@ -17,6 +17,7 @@ import TableManagement from "./TableManagement.jsx";
 const tableManagementState = vi.hoisted(() => ({
   restaurantId: null,
   tables: [],
+  tablesByRestaurant: null,
   tablesLoading: false,
   tablesError: null,
   createTable: vi.fn(),
@@ -43,7 +44,7 @@ vi.mock("@/hooks/useTableManagement", () => ({
   default: ({ restaurantId }) => {
     tableManagementState.restaurantId = restaurantId;
     return {
-      tables: tableManagementState.tables,
+      tables: tableManagementState.tablesByRestaurant?.[restaurantId] ?? tableManagementState.tables,
       tablesLoading: tableManagementState.tablesLoading,
       tablesError: tableManagementState.tablesError,
       setTableStatus: vi.fn(),
@@ -116,7 +117,7 @@ const RenderLocation = () => {
   return <output data-testid="location">{pathname + search + hash}</output>;
 };
 
-const renderTableManagement = ({ canViewOrders, orderLookup } = {}) => {
+const renderTableManagement = ({ canViewOrders, orderLookup, onOpenTableSettings } = {}) => {
   const link = orderLookup && new ApolloLink((operation) => new Observable((observer) => {
     observer.next(orderLookup(operation));
     observer.complete();
@@ -135,11 +136,11 @@ const renderTableManagement = ({ canViewOrders, orderLookup } = {}) => {
         {link ? (
           <MockedProvider link={link}>
             <>
-              <TableManagement canViewOrders={canViewOrders} />
+              <TableManagement canViewOrders={canViewOrders} onOpenTableSettings={onOpenTableSettings} />
               <RenderLocation />
             </>
           </MockedProvider>
-        ) : <TableManagement canViewOrders={canViewOrders} />}
+        ) : <TableManagement canViewOrders={canViewOrders} onOpenTableSettings={onOpenTableSettings} />}
       </AuthContext.Provider>
     </MemoryRouter>
   );
@@ -186,6 +187,7 @@ beforeEach(() => {
   tableActionsModalState.renderCount = 0;
   tableActionsModalState.lastTable = null;
   tableManagementState.restaurantId = null;
+  tableManagementState.tablesByRestaurant = null;
   tableManagementState.tablesLoading = false;
   tableManagementState.tablesError = null;
   tableManagementState.createTable.mockReset();
@@ -214,7 +216,7 @@ describe("TableManagement operations UI", () => {
     localStorage.setItem("manager.selectedRestaurantId", "restaurant-2");
     const orderLookup = vi.fn(() => ({ data: { activeTableSessionOrders: {
       __typename: "ActiveTableSessionOrdersResult",
-      orders: [{ __typename: "Order", id: "batch-1", orderCode: "ORD-1", tableCode: "VIP-02" }],
+      orders: [{ __typename: "Order", id: "batch-1", orderCode: "ORD-1", tableCode: "VIP-02", createdAt: "2026-12-02T05:00:00Z", note: null }],
     } } }));
     renderTableManagement({ canViewOrders: true, orderLookup });
 
@@ -236,8 +238,8 @@ describe("TableManagement operations UI", () => {
     const orderLookup = () => ({ data: { activeTableSessionOrders: {
       __typename: "ActiveTableSessionOrdersResult",
       orders: [
-        { __typename: "Order", id: "batch-1", orderCode: "ORD-1", tableCode: "VIP-02" },
-        { __typename: "Order", id: "batch-2", orderCode: "ORD-2", tableCode: "VIP-02" },
+        { __typename: "Order", id: "batch-1", orderCode: "ORD-1", tableCode: "VIP-02", createdAt: "2026-12-02T05:00:00Z", note: null },
+        { __typename: "Order", id: "batch-2", orderCode: "ORD-2", tableCode: "VIP-02", createdAt: "2026-12-02T05:30:00Z", note: "Nhóm sinh nhật" },
       ],
     } } });
     renderTableManagement({ canViewOrders: true, orderLookup });
@@ -245,6 +247,9 @@ describe("TableManagement operations UI", () => {
 
     const order = await screen.findByRole("link", { name: /ORD-2/ });
     expect(screen.getAllByRole("link", { name: /ORD-/ })).toHaveLength(2);
+    expect(order).toHaveTextContent("Nhóm sinh nhật");
+    expect(order.querySelector("time")).toHaveAttribute("datetime", "2026-12-02T05:30:00Z");
+    expect(screen.getByText("Chi nhánh Cơ sở trung tâm")).toBeInTheDocument();
     expect(screen.getByTestId("location")).toHaveTextContent("/manager#tables");
     fireEvent.click(order);
     expect(screen.getByTestId("location")).toHaveTextContent("/manager?restaurantId=restaurant-1&orderId=batch-2#orders");
@@ -289,8 +294,7 @@ describe("TableManagement operations UI", () => {
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "VIP-02" } });
     expect(rowCodes()).toEqual(["A5", "A4", "A3", "VIP-02", "A2"]);
 
-    const floors = within(screen.getByRole("navigation", { name: "Danh sách tầng" }));
-    fireEvent.click(floors.getByRole("button", { name: /Sân thượng/ }));
+    fireEvent.change(screen.getByLabelText("Tầng", { exact: true }), { target: { value: "floor-2" } });
     expect(rowCodes()).toEqual(["VIP-02"]);
     fireEvent.click(getQueue().getByRole("button", { name: /VIP-02.*Cần dọn/ }));
     expect(tableActionsModalState.lastTable.id).toBe(second.id);
@@ -306,15 +310,14 @@ describe("TableManagement operations UI", () => {
       reservationPhase: "upcoming",
     };
     renderTableManagement();
-    const queue = within(screen.getByRole("region", { name: "Ưu tiên xử lý" }));
-    expect(queue.getByText("Hiện không có bàn cần ưu tiên.")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Ưu tiên xử lý" })).not.toBeInTheDocument();
 
     act(() => vi.advanceTimersByTime(15_000));
-    expect(queue.getByRole("button", { name: /A1.*Sắp đến giờ đặt/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /A1.*Sắp đến giờ đặt/ })).toBeInTheDocument();
     act(() => vi.advanceTimersByTime(30 * 60_000));
-    expect(queue.getByRole("button", { name: /A1.*Đã đến giờ hẹn/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /A1.*Đã đến giờ hẹn/ })).toBeInTheDocument();
     act(() => vi.advanceTimersByTime(15 * 60_000 + 15_000));
-    expect(queue.getByText("Hiện không có bàn cần ưu tiên.")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Ưu tiên xử lý" })).not.toBeInTheDocument();
   });
 
   it("shows independent service and booking status at saved floor positions", () => {
@@ -343,14 +346,48 @@ describe("TableManagement operations UI", () => {
     expect(tableActionsModalState.lastTable.id).toBe(first.id);
   });
 
-  it("renders the manager title and KPI labels from real table/floor data", async () => {
-    await renderTableManagement();
+  it("keeps table search available while the setup actions start collapsed", async () => {
+    const onOpenTableSettings = vi.fn();
+    renderTableManagement({ canViewOrders: true, onOpenTableSettings });
 
-    expect(screen.getByRole("heading", { name: /Quản lý bàn/i })).toBeInTheDocument();
-    expect(screen.getByText("Tổng bàn")).toBeInTheDocument();
-    expect(screen.getAllByText("Trống").length).toBeGreaterThan(0);
-    expect(screen.getByText("Đang sử dụng")).toBeInTheDocument();
-    expect(screen.getByText("Số tầng")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Quản lý bàn" })).toBeInTheDocument();
+    expect(screen.getByRole("searchbox")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Xem đơn đang phục vụ của bàn VIP-02" })).toBeInTheDocument();
+    const setup = screen.getByText("Thiết lập bàn").closest("details");
+    expect(setup).not.toHaveAttribute("open");
+    fireEvent.click(screen.getByText("Thiết lập bàn"));
+    expect(setup).toHaveAttribute("open");
+    fireEvent.click(within(setup).getByRole("button", { name: "Loại bàn & không gian" }));
+    expect(onOpenTableSettings).toHaveBeenCalledOnce();
+  });
+
+  it("opens the order from the selected branch when two tables share a code", async () => {
+    const table = tableManagementState.tables[1];
+    tableManagementState.tablesByRestaurant = {
+      "restaurant-1": [{ ...table, id: "branch-one-table" }],
+      "restaurant-2": [{ ...table, id: "branch-two-table" }],
+    };
+    const orderLookup = vi.fn(() => ({ data: { activeTableSessionOrders: {
+      __typename: "ActiveTableSessionOrdersResult",
+      orders: [{
+        __typename: "Order", id: "branch-two-order", orderCode: "ORD-2", tableCode: "VIP-02",
+        createdAt: "2026-12-02T05:30:00Z", note: null,
+      }],
+    } } }));
+    renderTableManagement({ canViewOrders: true, orderLookup });
+
+    fireEvent.change(screen.getByLabelText("Tầng", { exact: true }), { target: { value: "floor-2" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Chọn chi nhánh" }), { target: { value: "restaurant-2" } });
+    expect(screen.getByLabelText("Tầng", { exact: true })).toHaveValue("all");
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "VIP-02" } });
+    fireEvent.click(screen.getByRole("button", { name: "Xem đơn đang phục vụ của bàn VIP-02" }));
+
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent(
+      "/manager?restaurantId=restaurant-2&orderId=branch-two-order#orders",
+    ));
+    expect(orderLookup).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      variables: { restaurantId: "restaurant-2", tableId: "branch-two-table" },
+    }));
   });
 
   it("passes the shared manager branch to table and floor queries", async () => {
@@ -394,7 +431,7 @@ describe("TableManagement operations UI", () => {
     expect(
       screen.getByText("Không có bàn phù hợp với bộ lọc hiện tại."),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Reset" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Xóa lọc" })).toBeInTheDocument();
   });
 
   it("opens the detail modal from the normal detail action", async () => {
@@ -454,7 +491,8 @@ describe("TableManagement operations UI", () => {
   it("creates a table with operational fields only", async () => {
     await renderTableManagement();
 
-    fireEvent.click(screen.getByRole("button", { name: /Thêm bàn/i }));
+    fireEvent.click(screen.getByText("Thiết lập bàn"));
+    fireEvent.click(screen.getByRole("button", { name: "Thêm bàn", exact: true }));
     const addTableDialog = screen.getByRole("dialog");
     expect(within(addTableDialog).getByText("Thêm bàn")).toBeInTheDocument();
     expect(

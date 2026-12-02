@@ -41,6 +41,10 @@ Thứ tự dưới đây ưu tiên các việc ảnh hưởng đến xác nhận
 
 Mốc 02/12 của PR nháp #1533 bổ sung một hồ sơ đã hoàn thành xác minh ở cấp nhánh. Hồ sơ đó nằm ở nhánh PR cùng [nhật ký phiên](https://github.com/LQVCohan/cohan-restaurant-app/blob/01a167518ee5660860440705a945b05167dc9264/.trellis/workspace/codex/2026-12-02-manager-ui-foundation.md).
 
+## Cập nhật sau mốc chốt
+
+- 02/12/2026. Đợt tinh gọn giao diện bắt đầu từ luồng **tìm bàn → mở đúng đơn** trên điện thoại. Đã hoàn thành triển khai và xác minh bằng dữ liệu demo trên nhánh `feat/mobile-table-operations`. Đợt này ưu tiên thao tác trong ca. [Hồ sơ Trellis](../../.trellis/tasks/12-02-mobile-table-operations/prd.md) · [Kết quả kiểm thử](../../.trellis/workspace/codex/2026-12-02-mobile-table-operations.md)
+
 ## Kiểm kê 318 hồ sơ Trellis trên main
 
 | Trạng thái lưu trong JSON | Số hồ sơ |

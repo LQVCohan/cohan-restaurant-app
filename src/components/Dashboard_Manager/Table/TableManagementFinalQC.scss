@@ -608,3 +608,117 @@
     }
   }
 }
+
+.manager-layout--tables .tm-container {
+  .management-page-header.tm-operations-header.density-compact {
+    grid-template-areas: "title controls";
+    margin-bottom: 12px !important;
+
+    &:has(.tm-setup[open]) .mph-controls-row {
+      align-items: flex-start !important;
+    }
+  }
+
+  .tm-setup {
+    min-width: 0;
+
+    summary {
+      min-height: 44px;
+      padding: 10px 12px;
+      align-content: center;
+      cursor: pointer;
+    }
+  }
+
+  .tm-setup summary,
+  .tm-control,
+  .tm-clear-filters {
+    border: 1px solid var(--manager-border, #d0ddd6);
+    border-radius: 10px;
+    background: var(--manager-surface-soft, #f1f7f3);
+    color: var(--manager-text, #24312c);
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 700;
+
+    &:focus-visible {
+      outline: 2px solid var(--manager-accent, #2f7d68);
+      outline-offset: 2px;
+    }
+  }
+
+  .tm-setup__actions {
+    display: grid;
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  .tm-control,
+  .tm-clear-filters {
+    min-height: 44px;
+    padding: 6px 10px;
+    cursor: pointer;
+  }
+
+  .tm-filter-box {
+    margin: 0;
+  }
+}
+
+@media (max-width: 980px) {
+  .manager-layout--tables .tm-container {
+    .tm-filter-box {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+
+    .tm-filter-box > .tm-filter-field--search {
+      grid-column: 1 / -1 !important;
+    }
+  }
+}
+
+@media (max-width: 720px) {
+  .manager-layout--tables .tm-container {
+    .management-page-header.tm-operations-header.density-compact {
+      grid-template-areas: "title" "controls";
+      gap: 6px !important;
+
+      .mph-controls-row {
+        grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+        align-items: start !important;
+      }
+
+      .mph-select {
+        grid-column: auto !important;
+      }
+    }
+
+    .tm-grid-toolbar {
+      flex-direction: row !important;
+      flex-wrap: wrap;
+      align-items: center !important;
+    }
+
+    .tm-view-switch {
+      flex-wrap: nowrap;
+
+      button {
+        width: auto !important;
+        padding-inline: 10px;
+        font-size: 0.875rem;
+        white-space: nowrap;
+      }
+    }
+
+    .tm-filter-box {
+      padding-top: 0 !important;
+      border-top: 0;
+    }
+
+    .tm-filter-field input,
+    .tm-filter-field select {
+      height: auto !important;
+      min-height: 44px !important;
+    }
+  }
+}

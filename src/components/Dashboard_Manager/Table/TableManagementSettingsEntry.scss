@@ -2,18 +2,6 @@
   min-height: 100%;
 }
 
-.tm-settings-page__button {
-  order: 3;
-
-  svg {
-    flex: 0 0 auto;
-  }
-}
-
-.tm-settings-page .mph-controls-row > .mph-btn--primary {
-  order: 4;
-}
-
 /* Keep table cards compact while preserving one-line table codes. */
 .manager-layout--tables .tm-settings-page {
   .tm-table-grid {
@@ -95,10 +83,6 @@
 }
 
 @media (max-width: 720px) {
-  .tm-settings-page__button {
-    width: 100%;
-  }
-
   .manager-layout--tables .tm-settings-page {
     .tm-table-grid {
       grid-template-columns: minmax(0, 1fr) !important;

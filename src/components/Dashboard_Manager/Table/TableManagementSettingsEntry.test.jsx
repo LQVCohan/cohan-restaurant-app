@@ -4,11 +4,11 @@ import { describe, expect, it, vi } from "vitest";
 import TableManagementSettingsEntry from "./TableManagementSettingsEntry";
 
 vi.mock("./TableManagement", () => ({
-  default: () => (
+  default: ({ onOpenTableSettings }) => (
     <main>
-      <div className="management-page-header">
-        <div className="mph-controls-row" />
-      </div>
+      {onOpenTableSettings && (
+        <button type="button" onClick={onOpenTableSettings}>Loại bàn &amp; không gian</button>
+      )}
       Trang quản lý bàn
     </main>
   ),
@@ -19,7 +19,7 @@ vi.mock("./TableReservationTimingOverlay", () => ({
 }));
 
 describe("TableManagementSettingsEntry", () => {
-  it("opens table settings from the table page header", () => {
+  it("forwards the authorized settings action to the table page", () => {
     const onOpenTableSettings = vi.fn();
 
     render(
