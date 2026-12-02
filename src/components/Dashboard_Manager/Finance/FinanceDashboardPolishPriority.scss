@@ -393,3 +393,56 @@
     }
   }
 }
+
+body.manager-dark-mode .manager-layout--finance .finance-dashboard--polished {
+  border-color: var(--manager-border);
+  background: var(--manager-bg-mid);
+  color: var(--manager-text);
+  box-shadow: none;
+
+  // The manager shell sets dark text colors even on legacy light panels.
+  .page-header.finance-hero {
+    border-color: var(--manager-border) !important;
+    background: var(--manager-surface) !important;
+    box-shadow: var(--manager-shadow) !important;
+  }
+
+  :is(.finance-toolbar, .card-container, .finance-page-state) {
+    border-color: var(--manager-border);
+    background: var(--manager-surface);
+    color: var(--manager-muted);
+    box-shadow: var(--manager-shadow);
+  }
+
+  :is(
+    .finance-context-pills span,
+    .cost-drilldown,
+    .recon-tile,
+    .debt-item,
+    .mini-list-row,
+    .insight-text,
+    .finance-empty-state,
+    .mini-list-empty,
+    .chart-empty
+  ) {
+    border-color: var(--manager-border);
+    background: var(--manager-surface-soft);
+    color: var(--manager-muted);
+  }
+
+  :is(.stat-content .value, .cost-drilldown .label, .supplier-name, .debt-amount) {
+    color: var(--manager-text);
+  }
+
+  :is(.stat-content .label, .stat-content .sub-text, .finance-chart-legend, .recon-tile span, .mini-list-row span) {
+    color: var(--manager-muted);
+  }
+
+  :is(.mini-list-row b, .card-header .text-btn) {
+    color: var(--manager-accent);
+  }
+
+  .card-container .card-header.warning-bg {
+    background: var(--manager-warning-soft);
+  }
+}
