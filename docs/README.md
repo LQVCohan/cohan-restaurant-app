@@ -11,6 +11,7 @@ Kho tài liệu đã được chuẩn hoá thành các tài liệu dài hạn, d
 | Kiểm thử | [`QA_GUIDE.md`](./QA_GUIDE.md) | Lệnh test, checklist regression, smoke test và tiêu chí production readiness. |
 | Demo/bàn giao | [`DEMO_GUIDE.md`](./DEMO_GUIDE.md) | Kịch bản demo cuối, seed data, thứ tự trình diễn và checklist sẵn sàng. |
 | Module | [`MODULES_GUIDE.md`](./MODULES_GUIDE.md) | Tóm tắt các module chức năng: menu, order/POS, AI chatbot, RBAC, coupon, review, scheduling, payroll/performance, delivery, payment, config, nearby search. |
+| Nhật ký dự án | [`project-log/README.md`](./project-log/README.md) | Tiến độ, lịch sử thay đổi, QA, quyết định, rủi ro, phát hành và vận hành. |
 | Lưu vết | [`ARCHIVE_INDEX.md`](./ARCHIVE_INDEX.md) | Bảng đối chiếu các file cũ đã được gộp/xoá và nơi nội dung được chuyển vào. |
 
 ## Quy ước duy trì tài liệu
@@ -20,3 +21,4 @@ Kho tài liệu đã được chuẩn hoá thành các tài liệu dài hạn, d
 3. Ghi chú kỹ thuật theo module nên cập nhật vào `MODULES_GUIDE.md` thay vì tạo file rời.
 4. Runbook/deploy/env/storage/backup cập nhật vào `OPERATIONS_GUIDE.md`.
 5. Nếu cần giữ lịch sử một tài liệu cũ, cập nhật bảng trong `ARCHIVE_INDEX.md` thay vì giữ file trùng lặp.
+6. Cập nhật các mốc và bằng chứng theo thời gian trong [nhật ký dự án](./project-log/README.md). Quy trình và hướng dẫn sử dụng tiếp tục nằm ở các tài liệu chính.

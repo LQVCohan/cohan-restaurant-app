@@ -1,0 +1,55 @@
+# Tiến độ công việc
+
+**Cập nhật đến 14:14 ngày 02/12/2026 (UTC+7).** Nhánh tích hợp `main` ở [`ceebf2c91`](https://github.com/LQVCohan/cohan-restaurant-app/commit/ceebf2c913fd632035552518766f3073ad8369df), commit lúc 17:45 ngày 01/12/2026 (UTC+7). Khi chốt mốc, GitHub có **3 PR mở (2 nháp) và 5 issue mở**. Trạng thái triển khai production **chưa xác minh**. [PR đang mở](https://github.com/LQVCohan/cohan-restaurant-app/pulls) · [Issue đang mở](https://github.com/LQVCohan/cohan-restaurant-app/issues)
+
+## Việc cần xử lý tiếp
+
+Thứ tự dưới đây ưu tiên các việc ảnh hưởng đến xác nhận chất lượng và bàn giao tại mốc này.
+
+| Thứ tự | Đầu việc | Trạng thái tại mốc chốt | Điều kiện để chuyển trạng thái |
+| --- | --- | --- | --- |
+| 1 | Đưa CI nhánh chính về xanh | **Đang vướng.** Backend qua. Frontend lỗi ở bước chạy toàn bộ component test. Chạy lại local cùng SHA tái hiện 16 test lỗi ở 9 tệp. | Đối chiếu nguyên nhân từng nhóm và có lượt CI push mới qua toàn bộ component, build, smoke trên `main`. [CI main](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/46629736663) · [Chi tiết QA](QA.md) |
+| 2 | Chốt lớp giao diện quản trị và theme tối | **PR nháp.** Ở `01a167518`, frontend và backend CI đã qua. Đã hoàn thành lượt kiểm tra giao diện bằng mock. | Review diff và phạm vi CSS, quyết định merge. Kiểm tra cấu hình CI và kết quả sau tích hợp. [PR #1533](https://github.com/LQVCohan/cohan-restaurant-app/pull/1533) · [Nhật ký phiên](https://github.com/LQVCohan/cohan-restaurant-app/blob/01a167518ee5660860440705a945b05167dc9264/.trellis/workspace/codex/2026-12-02-manager-ui-foundation.md) |
+| 3 | Chốt ba workspace lịch và modal thêm nhân viên | **Đã có phần triển khai trên main.** Hai issue còn mở. Suite modal tự xếp lịch có lỗi tái hiện tại baseline. | So checklist issue với các PR đã merge và kiểm tra lại luồng toàn thời gian, bán thời gian, xoay ca và tự xếp. [#1525](https://github.com/LQVCohan/cohan-restaurant-app/issues/1525) · [#1527](https://github.com/LQVCohan/cohan-restaurant-app/issues/1527) |
+| 4 | Rà soát PR quét QR staff và trang thanh toán | **Đang mở.** #1491 nháp, #1480 chờ quyết định review. Cả hai có CI xanh trên SHA lịch sử. | Đối chiếu với main mới, xác minh trên thiết bị hoặc sandbox phù hợp nếu tiếp tục. [#1491](https://github.com/LQVCohan/cohan-restaurant-app/pull/1491) · [#1480](https://github.com/LQVCohan/cohan-restaurant-app/pull/1480) |
+| 5 | Kiểm chứng trước bàn giao và triển khai | **Chưa xác minh môi trường đích.** Issue bàn giao còn mở. | Đối chiếu checklist với mã hiện tại, chạy demo và restore mẫu, ghi SHA và kết quả staging/production nếu triển khai. [#1117](https://github.com/LQVCohan/cohan-restaurant-app/issues/1117) · [Log triển khai](RELEASE_DEPLOY.md) |
+| 6 | OTP thông tin liên hệ và lộ trình AR | **Backlog đang mở.** Hai issue này chưa có người được gán trên GitHub tại mốc chốt. | Xác định tiêu chí nghiệm thu, nhánh và bằng chứng cho từng luồng trước khi cập nhật trạng thái. [#973](https://github.com/LQVCohan/cohan-restaurant-app/issues/973) · [#856](https://github.com/LQVCohan/cohan-restaurant-app/issues/856) |
+
+## Trạng thái theo luồng nghiệp vụ
+
+`Đã có trên main` xác nhận mã hoặc tài liệu đã nằm trong baseline. Bằng chứng QA theo từng phạm vi nằm trong [nhật ký kiểm thử](QA.md).
+
+| Luồng | Hiện trạng và phần còn theo dõi |
+| --- | --- |
+| Khách hàng, thực đơn và giỏ hàng | Trang chủ khám phá mới đã vào main ngày 20/11. Repo có menu theo khung giờ, biến thể món, đặt món và giỏ hàng. Smoke checkout trên nhánh #1533 đã qua với mock. Ba nhóm Combo, xác nhận đặt chỗ và giỏ hàng còn lỗi trong bộ component rộng. [Trang chủ](https://github.com/LQVCohan/cohan-restaurant-app/commit/593144970) · [Modules Guide](../MODULES_GUIDE.md) |
+| Bàn, đặt chỗ, QR và AR | Ba bước ngày 01/12 đã vào main. Sơ đồ theo trạng thái, hàng đợi ưu tiên và mở đơn đang phục vụ khi đủ quyền. Kiểm tra thật trên thiết bị cho PR staff QR và phần nghiệm thu lộ trình AR còn cần bằng chứng. [Mở đơn từ bàn](../../.trellis/tasks/12-01-manager-table-active-orders/prd.md) · [#1491](https://github.com/LQVCohan/cohan-restaurant-app/pull/1491) · [#856](https://github.com/LQVCohan/cohan-restaurant-app/issues/856) |
+| Đơn hàng, POS, bếp, in và giao hàng | Đơn hàng quản trị đã có ưu tiên, lọc thống nhất, chi tiết thẻ, giao diện mobile/chế độ bếp và phản hồi thao tác theo theme. Luồng POS, in và giao hàng được mô tả trong repo. Bộ rộng còn lỗi ở metadata giảm giá và hai nhóm POS. [Nhật ký Đơn hàng](../../.trellis/tasks/12-01-manager-orders-theme-states/prd.md) · [Chi tiết QA](QA.md) |
+| Dashboard và giao diện quản trị | Năm cải tiến dashboard đã vào main ngày 20/11. Lớp UI dùng chung, focus và tương phản Tài chính nằm trên PR nháp #1533. [Dashboard](../../.trellis/tasks/11-20-manager-sage-hierarchy/prd.md) · [#1533](https://github.com/LQVCohan/cohan-restaurant-app/pull/1533) |
+| Nhân sự, lịch, chấm công, lương và hiệu suất | Luồng nghiệp vụ có mã và tài liệu. Các PR chia workspace lịch và chỉnh bố cục đã merge. Hai issue lịch vẫn mở. Smoke payroll qua trên mock ở #1533. [Các mốc lịch](CHANGELOG.md) · [#1525](https://github.com/LQVCohan/cohan-restaurant-app/issues/1525) · [#1527](https://github.com/LQVCohan/cohan-restaurant-app/issues/1527) |
+| Kho, công thức và cấu hình nhà hàng | Repo có nhập/xuất, kiểm kê, chuyển đổi đơn vị, công thức, cấu hình nhà hàng và snapshot. Tồn tại hồ sơ inventory chờ review và chưa có bằng chứng phục hồi môi trường đích trong lượt chốt. [Kiểm kê](../../.trellis/tasks/07-10-inventory-audit-completion/prd.md) · [Log dữ liệu](OPERATIONS_DATA.md) |
+| Thanh toán, ví, tài chính và đối soát | Repo có cấu hình MoMo/VNPAY, ví và luồng đối soát. #1480 còn mở. Kết quả tương phản Tài chính thuộc nhánh #1533. Trạng thái giao dịch hoặc merchant production chưa xác minh. [Thanh toán](../payment-merchant-onboarding.md) · [#1480](https://github.com/LQVCohan/cohan-restaurant-app/pull/1480) |
+| Khuyến mãi, đánh giá và chatbot | Repo có coupon/promotion, review và AI knowledge/handoff. Smoke AI qua trên dữ liệu mock ở #1533. Khả dụng nhà cung cấp AI tại môi trường đích chưa xác minh. [Modules Guide](../MODULES_GUIDE.md) · [CI #1533](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/46823526173) |
+| Xác thực, RBAC và audit | Repo có role/permission, scope nhà hàng/thương hiệu và audit. OTP đổi thông tin liên hệ còn trong backlog công khai. [Log bảo mật](SECURITY.md) · [#973](https://github.com/LQVCohan/cohan-restaurant-app/issues/973) |
+| Kiểm thử, vận hành và bàn giao | GitHub có CI, tài liệu runbook và archive dữ liệu mẫu. CI main đỏ ở bộ frontend đầy đủ. Release/deploy, restore và health của môi trường đích chưa xác minh. [QA](QA.md) · [Vận hành](OPERATIONS_DATA.md) · [Phát hành](RELEASE_DEPLOY.md) |
+
+## Tiến độ gần nhất trên main
+
+| Ngày | Hạng mục đã vào main | Số hồ sơ Trellis hoàn thành |
+| --- | --- | ---: |
+| 20/11/2026 | Trang chủ khách hàng, 5 thay đổi Dashboard, 3 thay đổi Đơn hàng | 9 |
+| 01/12/2026 | Đơn hàng mobile/chế độ bếp, giao diện và phản hồi thao tác, 3 cải tiến Quản lý bàn | 5 |
+
+Mốc 02/12 của PR nháp #1533 bổ sung một hồ sơ đã hoàn thành xác minh ở cấp nhánh. Hồ sơ đó nằm ở nhánh PR cùng [nhật ký phiên](https://github.com/LQVCohan/cohan-restaurant-app/blob/01a167518ee5660860440705a945b05167dc9264/.trellis/workspace/codex/2026-12-02-manager-ui-foundation.md).
+
+## Kiểm kê 318 hồ sơ Trellis trên main
+
+| Trạng thái lưu trong JSON | Số hồ sơ |
+| --- | ---: |
+| `completed` / `done` / `implemented_verified` | 152 / 7 / 1 |
+| `in_progress` | 68 |
+| `implemented_unverified` / `implemented` | 57 / 2 |
+| `ready_for_review` / `in_review` / `review` | 14 / 9 / 1 |
+| `verifying` | 6 |
+| `superseded` | 1 |
+
+93 hồ sơ thiếu `createdAt`. Các trạng thái trên phản ánh dữ liệu lưu tại SHA mốc, có thể chênh với GitHub hoặc phần đã vào main. Dùng [Danh mục Trellis](TASK_REGISTER.md) để đối chiếu từng hồ sơ trước khi đóng hoặc mở lại. Tỷ lệ hoàn tất toàn sản phẩm chưa được định nghĩa tại mốc này.
