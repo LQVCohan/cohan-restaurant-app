@@ -574,7 +574,7 @@ const OrderManagement = () => {
   const [sortBy, setSortBy] = useState("oldest");
 
   const [focusMode, setFocusMode] = useState(false);
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [additionalFiltersOpen, setAdditionalFiltersOpen] = useState(false);
   const [kitchenStatusFilter, setKitchenStatusFilter] = useState("");
   const kitchenToggleRef = useRef(null);
   const kitchenExitRef = useRef(null);
@@ -1625,21 +1625,9 @@ const OrderManagement = () => {
           <section className="om-order-controls" aria-labelledby="om-order-title">
             <header className="om-order-controls__row">
               <h1 id="om-order-title">Quản lý đơn hàng</h1>
-              <div className="om-order-controls__buttons">
-                <button type="button" className="om-control-action" onClick={() => setShowHistory(true)}>
-                  <History size={16} aria-hidden="true" /> Lịch sử
-                </button>
-                <button type="button" className="om-control-action" onClick={() => setIsSettingsOpen(true)}>
-                  <Settings size={16} aria-hidden="true" /> Cài đặt
-                </button>
-                <button type="button" className="om-control-action" onClick={() => setShowFutureOrders(true)}
-                  disabled={!selectedRestaurantId}>
-                  <CalendarClock size={16} aria-hidden="true" /> Đơn đặt trước
-                </button>
-                <button type="button" className="om-control-action" ref={kitchenToggleRef} onClick={() => setFocusMode(true)}>
-                  <ChefHat size={16} aria-hidden="true" /> Chế độ Bếp
-                </button>
-              </div>
+              <button type="button" className="om-control-action" ref={kitchenToggleRef} onClick={() => setFocusMode(true)}>
+                <ChefHat size={16} aria-hidden="true" /> Chế độ Bếp
+              </button>
             </header>
 
             <div className="om-order-controls__fields" role="group" aria-label="Bộ lọc đơn hàng">
@@ -1671,55 +1659,85 @@ const OrderManagement = () => {
                   <option value="remote_staff_pending">Đơn từ xa chờ xác nhận</option>
                 </select>
               </label>
+            </div>
+
+            <div className="om-order-controls__buttons">
+              <button type="button" className="om-control-action om-control-action--primary"
+                onClick={() => setShowNewOrderModal(true)} disabled={!selectedRestaurantId}>
+                <Plus size={16} aria-hidden="true" /> Đơn mới
+              </button>
               <button
                 type="button"
                 className="om-control-action om-order-controls__more"
-                aria-expanded={mobileFiltersOpen}
+                aria-expanded={additionalFiltersOpen}
                 aria-controls="om-order-extra-filters"
-                onClick={() => setMobileFiltersOpen((open) => !open)}
+                onClick={() => setAdditionalFiltersOpen((open) => !open)}
               >
-                {mobileFiltersOpen ? "Thu gọn bộ lọc" : "Lọc thêm"}
+                {additionalFiltersOpen ? "Thu gọn bộ lọc" : "Lọc thêm"}
                 {hasAdditionalFilters && " · Đang áp dụng"}
               </button>
-              <div id="om-order-extra-filters" className={`om-order-controls__extras ${mobileFiltersOpen ? "is-open" : ""}`}>
-                <label>
-                  Loại đơn
-                  <select value={tableFilter} onChange={(e) => setTableFilter(e.target.value)}>
-                    <option value="">Tất cả loại</option>
-                    <option value="dine_in">Tại bàn</option>
-                    <option value="takeaway">Mang về</option>
-                    <option value="delivery">Giao hàng</option>
-                  </select>
-                </label>
-                <label>
-                  Sắp xếp đơn hàng
-                  <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
-                    <option value="oldest">Cũ nhất trước</option>
-                    <option value="newest">Mới nhất trước</option>
-                  </select>
-                </label>
-                <details className="om-order-controls__dates">
-                  <summary>Ngày tạo{(dateFrom || dateTo) && " · Đang lọc"}</summary>
-                  <div>
-                    <label>
-                      Từ ngày
-                      <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
-                    </label>
-                    <label>
-                      Đến ngày
-                      <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
-                    </label>
-                  </div>
-                </details>
-              </div>
-              <button type="button" className="om-control-action" onClick={clearOrderFilters} disabled={!hasOrderFilters}>
-                Xóa bộ lọc
-              </button>
+              <details className="om-order-controls__tools">
+                <summary className="om-control-action">Tác vụ khác</summary>
+                <div className="om-order-controls__tool-list">
+                  <button type="button" className="om-control-action" onClick={() => setShowHistory(true)}>
+                    <History size={16} aria-hidden="true" /> Lịch sử
+                  </button>
+                  <button type="button" className="om-control-action" onClick={() => setShowFutureOrders(true)}
+                    disabled={!selectedRestaurantId}>
+                    <CalendarClock size={16} aria-hidden="true" /> Đơn đặt trước
+                  </button>
+                  <button type="button" className="om-control-action" onClick={() => setIsSettingsOpen(true)}>
+                    <Settings size={16} aria-hidden="true" /> Cài đặt
+                  </button>
+                  <button type="button" className="om-control-action" onClick={handleExportCsv}
+                    disabled={!showOrderCounts || !displayOrders.length}>
+                    <Download size={16} aria-hidden="true" /> Xuất CSV
+                  </button>
+                </div>
+              </details>
+              {hasOrderFilters && (
+                <button type="button" className="om-control-action" onClick={clearOrderFilters}>
+                  Xóa bộ lọc
+                </button>
+              )}
             </div>
 
-            <div className="om-order-controls__row om-order-controls__footer">
-              <div className="om-order-controls__buttons">
-                {showOrderCounts && priorityOrders.length > 0 && (
+            <div id="om-order-extra-filters" className="om-order-controls__extras"
+              role="group" aria-label="Bộ lọc bổ sung" hidden={!additionalFiltersOpen}>
+              <label>
+                Loại đơn
+                <select value={tableFilter} onChange={(e) => setTableFilter(e.target.value)}>
+                  <option value="">Tất cả loại</option>
+                  <option value="dine_in">Tại bàn</option>
+                  <option value="takeaway">Mang về</option>
+                  <option value="delivery">Giao hàng</option>
+                </select>
+              </label>
+              <label>
+                Sắp xếp đơn hàng
+                <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+                  <option value="oldest">Cũ nhất trước</option>
+                  <option value="newest">Mới nhất trước</option>
+                </select>
+              </label>
+              <details className="om-order-controls__dates">
+                <summary>Ngày tạo{(dateFrom || dateTo) && " · Đang lọc"}</summary>
+                <div>
+                  <label>
+                    Từ ngày
+                    <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
+                  </label>
+                  <label>
+                    Đến ngày
+                    <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
+                  </label>
+                </div>
+              </details>
+            </div>
+
+            {showOrderCounts && (
+              <div className="om-order-controls__footer">
+                {priorityOrders.length > 0 && (
                   <button
                     type="button"
                     className="om-order-queue-shortcut"
@@ -1732,34 +1750,28 @@ const OrderManagement = () => {
                     <ArrowDown size={16} aria-hidden="true" />
                   </button>
                 )}
-                <button type="button" className="om-control-action" onClick={handleExportCsv}
-                  disabled={!showOrderCounts || !displayOrders.length}>
-                  <Download size={16} aria-hidden="true" /> Xuất CSV
-                </button>
-                <button type="button" className="om-control-action om-control-action--primary"
-                  onClick={() => setShowNewOrderModal(true)} disabled={!selectedRestaurantId}>
-                  <Plus size={16} aria-hidden="true" /> Đơn mới
-                </button>
-              </div>
-              {showOrderCounts && (
                 <div className="om-order-counts" role="status">
                   <strong>{displayOrders.length.toLocaleString("vi-VN")} đơn đang hiển thị</strong>
-                  <ul aria-label="Trạng thái của các đơn đang hiển thị">
-                    {ACTIVE_ORDER_STATUS_OPTIONS.map(({ value, label }) => (
-                      <li key={value}>
-                        <span>{label}</span> <b>{(visibleStatusCounts.get(value) || 0).toLocaleString("vi-VN")}</b>
-                      </li>
-                    ))}
-                    {visibleStatusCounts.has("other") && (
-                      <li><span>Trạng thái khác</span> <b>{visibleStatusCounts.get("other").toLocaleString("vi-VN")}</b></li>
-                    )}
-                  </ul>
+                  {visibleStatusCounts.size > 0 && (
+                    <ul aria-label="Trạng thái của các đơn đang hiển thị">
+                      {ACTIVE_ORDER_STATUS_OPTIONS
+                        .filter(({ value }) => visibleStatusCounts.has(value))
+                        .map(({ value, label }) => (
+                          <li key={value}>
+                            <span>{label}</span> <b>{visibleStatusCounts.get(value).toLocaleString("vi-VN")}</b>
+                          </li>
+                        ))}
+                      {visibleStatusCounts.has("other") && (
+                        <li><span>Trạng thái khác</span> <b>{visibleStatusCounts.get("other").toLocaleString("vi-VN")}</b></li>
+                      )}
+                    </ul>
+                  )}
                   {ordersData.ordersByRestaurantNow?.pageInfo?.hasNextPage && (
                     <small>Chỉ lọc trong các đơn đã tải. Mở Lịch sử để tra cứu thêm.</small>
                   )}
                 </div>
-              )}
-            </div>
+              </div>
+            )}
           </section>
         ) : (
           <header className="om-header">

@@ -41,6 +41,11 @@ Thứ tự dưới đây ưu tiên các việc ảnh hưởng đến xác nhận
 
 Mốc 02/12 của PR nháp #1533 bổ sung một hồ sơ đã hoàn thành xác minh ở cấp nhánh. Hồ sơ đó nằm ở nhánh PR cùng [nhật ký phiên](https://github.com/LQVCohan/cohan-restaurant-app/blob/01a167518ee5660860440705a945b05167dc9264/.trellis/workspace/codex/2026-12-02-manager-ui-foundation.md).
 
+## Cập nhật sau mốc chốt
+
+- 02/12/2026. [PR Quản lý bàn #1535](https://github.com/LQVCohan/cohan-restaurant-app/pull/1535) đã qua backend. Frontend CI dừng tại hai lỗi Backup tái hiện trên baseline. [Log CI](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/46838100573)
+- 02/12/2026. Đợt tinh gọn Quản lý đơn hàng đã hoàn thành kiểm chứng trên nhánh `feat/mobile-order-operations`. Tìm kiếm và thao tác trong ca được đưa lên trước, tác vụ ít dùng gom vào một nhóm. [Hồ sơ Trellis](../../.trellis/tasks/12-02-mobile-order-operations/prd.md) · [Kết quả kiểm thử](../../.trellis/workspace/codex/2026-12-02-mobile-order-operations.md)
+
 ## Kiểm kê 318 hồ sơ Trellis trên main
 
 | Trạng thái lưu trong JSON | Số hồ sơ |
