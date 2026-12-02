@@ -9,8 +9,11 @@ import {
   MoreHorizontal,
   AlertTriangle,
   StickyNote,
+  ChevronRight,
 } from "lucide-react";
 import { isTableQrOrderAwaitingStaffConfirmation } from "@/utils/kitchenOrderVisibility";
+import { minutesSince, normalizeTimeThresholds } from "../orderWaitTime";
+import { getOrderCustomerName, getOrderTypeLabel } from "../orderIdentity";
 import "./OrderCard.scss";
 
 /* --- HELPERS --- */
@@ -56,12 +59,6 @@ const ORDER_STATUS_LABELS = {
   failed: "Thất bại",
 };
 
-const DEFAULT_TIME_THRESHOLDS = {
-  warn: 10,
-  danger: 20,
-  critical: 30,
-};
-
 const DEFAULT_TIME_COLORS = {
   ok: "#16a34a",
   warn: "#eab308",
@@ -89,35 +86,6 @@ const getBatchTitle = (order) => {
   return null;
 };
 
-const minutesSince = (createdAt) => {
-  if (!createdAt) return 0;
-  const d = new Date(createdAt);
-  return isNaN(d.getTime())
-    ? 0
-    : Math.floor((Date.now() - d.getTime()) / 60000);
-};
-
-const toPositiveNumber = (value, fallback) => {
-  const number = Number(value);
-  return Number.isFinite(number) && number > 0 ? number : fallback;
-};
-
-const normalizeTimeThresholds = (settings) => {
-  const warn = toPositiveNumber(settings?.warn, DEFAULT_TIME_THRESHOLDS.warn);
-  const dangerRaw = toPositiveNumber(
-    settings?.danger,
-    DEFAULT_TIME_THRESHOLDS.danger,
-  );
-  const danger = dangerRaw > warn ? dangerRaw : warn + 5;
-  const criticalRaw = toPositiveNumber(
-    settings?.critical,
-    DEFAULT_TIME_THRESHOLDS.critical,
-  );
-  const critical = criticalRaw > danger ? criticalRaw : danger + 5;
-
-  return { warn, danger, critical };
-};
-
 const sanitizeColor = (value, fallback) => {
   const color = String(value || "").trim();
   if (/^#[0-9a-f]{6}$/i.test(color)) return color;
@@ -130,9 +98,6 @@ const normalizeTimeColors = (colors) => ({
   danger: sanitizeColor(colors?.danger, DEFAULT_TIME_COLORS.danger),
   critical: sanitizeColor(colors?.critical, DEFAULT_TIME_COLORS.critical),
 });
-
-const withAlpha = (hex, alphaHex = "22") =>
-  /^#[0-9a-f]{6}$/i.test(hex) ? `${hex}${alphaHex}` : hex;
 
 const getTimeStatus = (minutes, thresholds) => {
   if (minutes >= thresholds.critical) return "critical";
@@ -152,10 +117,9 @@ const isClosedOrderStatus = (status) =>
   );
 
 /* --- SUB-COMPONENT: TIME BADGE --- */
-const TimeBadge = ({ minutes, thresholds, colors }) => {
+const TimeBadge = ({ minutes, thresholds, colors, compact = false }) => {
   const statusClass = getTimeStatus(minutes, thresholds);
   const statusColor = getTimeStatusColor(statusClass, colors);
-  const isStrongStatus = ["danger", "critical"].includes(statusClass);
   const visualClass = statusClass === "ok" ? "fresh" : statusClass;
 
   return (
@@ -163,15 +127,11 @@ const TimeBadge = ({ minutes, thresholds, colors }) => {
       className={`oc-time-badge ${visualClass} oc-time-badge--custom`}
       style={{
         "--oc-time-color": statusColor,
-        "--oc-time-bg": withAlpha(statusColor, "18"),
-        "--oc-time-border": withAlpha(statusColor, "55"),
-        "--oc-time-solid": statusColor,
-        "--oc-time-contrast": isStrongStatus ? "#fffdf8" : statusColor,
       }}
       title={`Ngưỡng: cảnh báo ${thresholds.warn}p, nguy hiểm ${thresholds.danger}p, khẩn cấp ${thresholds.critical}p`}
     >
       <Clock size={12} strokeWidth={2.5} />
-      <span>{minutes > 0 ? `${minutes}p` : "Mới"}</span>
+      <span>{minutes > 0 ? `${minutes}${compact ? "p" : " phút"}` : "Mới"}</span>
     </div>
   );
 };
@@ -188,6 +148,8 @@ const OrderCard = ({
   onMessageCustomer,
   timeThresholds,
   timeColors,
+  now,
+  isOverdue = false,
 }) => {
   const [isActionLoading, setIsActionLoading] = useState(false);
   const normalizedThresholds = useMemo(
@@ -207,7 +169,7 @@ const OrderCard = ({
     timeStatus,
   } = useMemo(() => {
     const items = mergeDuplicateItems(order?.items || []);
-    const age = minutesSince(order?.createdAt);
+    const age = minutesSince(order?.createdAt, now);
 
     const totalItems = items.reduce((sum, it) => sum + it.quantity, 0);
     const doneItems = items.reduce(
@@ -241,16 +203,13 @@ const OrderCard = ({
       statusColorClass: colorClass,
       timeStatus: currentTimeStatus,
     };
-  }, [order, normalizedThresholds]);
+  }, [order, normalizedThresholds, now]);
 
-  const MAX_ITEMS = isFocusMode ? 20 : 4;
+  const MAX_ITEMS = isFocusMode ? 20 : 2;
   const visibleItems = mergedItems.slice(0, MAX_ITEMS);
   const remainCount = Math.max(0, mergedItems.length - MAX_ITEMS);
-  const customerName =
-    order?.customerInfo?.name ||
-    order?.shipping?.fullName ||
-    order?.user?.fullName ||
-    "Khách lẻ";
+  const customerName = getOrderCustomerName(order);
+  const priority = String(order?.priority || "").toUpperCase();
   const hasNote = !!order?.note;
   const hasPendingVoidRequest = (order?.items || []).some((it) =>
     (it?.voidRequests || []).some((r) => r?.status === "pending"),
@@ -272,19 +231,14 @@ const OrderCard = ({
     isTableQrOrderAwaitingStaffConfirmation(order);
   const statusLabel = awaitingStaffConfirmation
     ? "Chờ nhân viên nhận"
-    : getOrderStatusLabel(order?.currentStatus);
+    : isRemoteStaffPending && !isFocusMode
+      ? "Đơn từ xa chờ xác nhận"
+      : getOrderStatusLabel(order?.currentStatus);
   const batchTitle = getBatchTitle(order);
   const progressStep = Math.max(0, Math.min(100, Math.round(progress / 10) * 10));
   const orderDisplayCode = order?.orderCode || order?.id || "Chưa có mã";
   const alertColor = getTimeStatusColor(timeStatus, normalizedColors);
   const shouldUseTimeAlertColor = !isClosedOrderStatus(order?.currentStatus);
-
-  const handleCardKeyDown = (e) => {
-    if (["Enter", " "].includes(e.key)) {
-      e.preventDefault();
-      onViewOrder?.(order);
-    }
-  };
 
   const handleAction = async (e, status) => {
     e.stopPropagation();
@@ -302,8 +256,9 @@ const OrderCard = ({
     const status = normalizeStatus(order?.currentStatus);
     if (isActionLoading) {
       return (
-        <div className="oc-loading-bar">
-          <div className="bar"></div>
+        <div className="oc-loading-bar" role="status">
+          <span>Đang cập nhật đơn…</span>
+          <div className="bar" aria-hidden="true" />
         </div>
       );
     }
@@ -323,28 +278,42 @@ const OrderCard = ({
           );
         }
         if (isRemoteStaffPending) {
+          const confirmButton = (
+            <button
+              type="button"
+              className="oc-btn primary"
+              onClick={(e) => handleAction(e, "confirmed")}
+            >
+              <Check size={16} /> Xác nhận đơn
+            </button>
+          );
           return (
-            <div className="oc-actions-grid">
-              <button
-                type="button"
-                className="oc-btn secondary"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onViewOrder?.(order);
-                }}
-              >
-                Xem chi tiết khách
-              </button>
-              <button
-                type="button"
-                className="oc-btn secondary"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onViewOrder?.(order);
-                }}
-              >
-                Xem ghi chú/món
-              </button>
+            <div className="oc-actions-grid oc-actions-grid--remote">
+              {!isFocusMode && confirmButton}
+              {isFocusMode && (
+                <>
+                  <button
+                    type="button"
+                    className="oc-btn secondary"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onViewOrder?.(order);
+                    }}
+                  >
+                    Xem chi tiết khách
+                  </button>
+                  <button
+                    type="button"
+                    className="oc-btn secondary"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onViewOrder?.(order);
+                    }}
+                  >
+                    Xem ghi chú/món
+                  </button>
+                </>
+              )}
               <button
                 type="button"
                 className="oc-btn secondary cancel"
@@ -355,24 +324,20 @@ const OrderCard = ({
               >
                 Từ chối đơn
               </button>
-              <button
-                type="button"
-                className="oc-btn primary"
-                onClick={(e) => handleAction(e, "confirmed")}
-              >
-                <Check size={16} /> Xác nhận đơn
-              </button>
-              <button
-                type="button"
-                className="oc-btn secondary"
-                disabled={!order?.clientMeta?.chatThreadId}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onMessageCustomer?.(order);
-                }}
-              >
-                Nhắn khách
-              </button>
+              {isFocusMode && confirmButton}
+              {(isFocusMode || order?.clientMeta?.chatThreadId) && (
+                <button
+                  type="button"
+                  className="oc-btn secondary"
+                  disabled={!order?.clientMeta?.chatThreadId}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onMessageCustomer?.(order);
+                  }}
+                >
+                  Nhắn khách
+                </button>
+              )}
             </div>
           );
         }
@@ -441,6 +406,22 @@ const OrderCard = ({
     }
   };
 
+  const actions = renderActions();
+  const detailButton = (
+    <button
+      type="button"
+      className="oc-detail-link"
+      aria-label={`Mở chi tiết đơn ${orderDisplayCode}`}
+      onClick={(e) => {
+        e.stopPropagation();
+        onViewOrder?.(order);
+      }}
+    >
+      <span>{orderDisplayCode}</span>
+      <ChevronRight size={16} aria-hidden="true" />
+    </button>
+  );
+
   return (
     <div
       className={`oc-card ${
@@ -452,83 +433,124 @@ const OrderCard = ({
           : undefined
       }
       onClick={() => onViewOrder?.(order)}
-      onKeyDown={handleCardKeyDown}
-      role="button"
-      tabIndex={0}
-      aria-label={`Mở chi tiết đơn ${orderDisplayCode}`}
     >
       <div className="oc-status-strip"></div>
 
-      <div className="oc-header">
-        <div className="oc-header-left">
-          <div
-            className={`oc-table-tag ${
-              order?.orderType === "takeaway" ? "takeaway" : ""
-            }`}
-          >
-            {orderLocationLabel}
+      {isFocusMode ? (
+        <>
+          <div className="oc-header">
+            <div className="oc-header-left">
+              <div
+                className={`oc-table-tag ${
+                  order?.orderType === "takeaway" ? "takeaway" : ""
+                }`}
+              >
+                {orderLocationLabel}
+              </div>
+
+              {detailButton}
+
+              <span
+                className={`oc-status-pill oc-status-pill--${order?.currentStatus || "unknown"}`}
+              >
+                {statusLabel}
+              </span>
+            </div>
+
+            <TimeBadge
+              minutes={ageMinutes}
+              thresholds={normalizedThresholds}
+              colors={normalizedColors}
+              compact
+            />
+          </div>
+          {batchTitle && (
+            <div className="oc-batch-info">
+              <span className="oc-batch-title">{batchTitle}</span>
+              {order?.orderCode && (
+                <span className="oc-batch-code">{order.orderCode}</span>
+              )}
+            </div>
+          )}
+          <div className="oc-info-section">
+            <div className="oc-guest">
+              <AlertTriangle size={12} />
+              <span className="name">
+                {PRIORITY_LABELS[priority] ||
+                  "Ưu tiên vừa"}
+              </span>
+            </div>
           </div>
 
-          <span className="oc-order-code">{orderDisplayCode}</span>
-
-          <span
-            className={`oc-status-pill oc-status-pill--${order?.currentStatus || "unknown"}`}
-          >
-            {statusLabel}
-          </span>
+        </>
+      ) : (
+        <div className="oc-header oc-header--summary">
+          <div className="oc-identity">
+            {detailButton}
+            <div className="oc-identity__meta">
+              <span className={`oc-table-tag ${order?.orderType === "takeaway" ? "takeaway" : ""}`}>
+                {getOrderTypeLabel(order?.orderType)}
+                {order?.orderType === "dine_in" && order.tableCode && ` · ${order.tableCode}`}
+              </span>
+              {batchTitle && <span className="oc-batch-title">{batchTitle}</span>}
+            </div>
+            <span className="oc-guest">
+              <User size={14} aria-hidden="true" />
+              <span className="name">{customerName}</span>
+            </span>
+          </div>
+          <div className="oc-identity__state">
+            <TimeBadge
+              minutes={ageMinutes}
+              thresholds={normalizedThresholds}
+              colors={normalizedColors}
+            />
+            {isOverdue && <span className="oc-wait-label">Chờ lâu</span>}
+          </div>
+          <div className="oc-identity__status">
+            <span className={`oc-status-pill oc-status-pill--${order?.currentStatus || "unknown"}`}>
+              {statusLabel}
+            </span>
+            {priority === "HIGH" && (
+              <span className="oc-guest">
+                <AlertTriangle size={14} aria-hidden="true" /> Ưu tiên cao
+              </span>
+            )}
+          </div>
         </div>
+      )}
 
-        <TimeBadge
-          minutes={ageMinutes}
-          thresholds={normalizedThresholds}
-          colors={normalizedColors}
-        />
-      </div>
-      {batchTitle && (
-        <div className="oc-batch-info">
-          <span className="oc-batch-title">{batchTitle}</span>
-          {order?.orderCode && (
-            <span className="oc-batch-code">{order.orderCode}</span>
+      {(isFocusMode || isPaymentRequested || hasPendingVoidRequest || hasPendingReturnRequest || hasNote) && (
+        <div className="oc-info-section">
+          {isFocusMode && (
+            <div className="oc-guest">
+              <User size={12} />
+              <span className="name">{customerName}</span>
+            </div>
+          )}
+          {isPaymentRequested && (
+            <div className="oc-note-badge oc-note-badge--payment">
+              Khách gọi thanh toán
+            </div>
+          )}
+          {hasPendingVoidRequest && (
+            <div className="oc-note-badge oc-note-badge--void">
+              Có yêu cầu hủy món
+            </div>
+          )}
+          {hasPendingReturnRequest && (
+            <div className="oc-note-badge oc-note-badge--return">
+              Có yêu cầu trả lại món
+            </div>
+          )}
+          {hasNote && (
+            <div className="oc-note-box">
+              <StickyNote size={12} aria-hidden="true" />
+              <span>{isFocusMode ? order.note : "Có ghi chú trong chi tiết đơn"}</span>
+            </div>
           )}
         </div>
       )}
-      <div className="oc-info-section">
-        <div className="oc-guest">
-          <AlertTriangle size={12} />
-          <span className="name">
-            {PRIORITY_LABELS[(order?.priority || "MEDIUM").toUpperCase()] ||
-              "Ưu tiên vừa"}
-          </span>
-        </div>
-      </div>
-
-      <div className="oc-info-section">
-        <div className="oc-guest">
-          <User size={12} />
-          <span className="name">{customerName}</span>
-        </div>
-        {isPaymentRequested && (
-          <div className="oc-note-badge oc-note-badge--payment">
-            Khách gọi thanh toán
-          </div>
-        )}
-        {hasPendingVoidRequest && (
-          <div className="oc-note-badge oc-note-badge--void">
-            Có yêu cầu hủy món
-          </div>
-        )}
-        {hasPendingReturnRequest && (
-          <div className="oc-note-badge oc-note-badge--return">
-            Có yêu cầu trả lại món
-          </div>
-        )}
-        {hasNote && (
-          <div className="oc-note-box">
-            <StickyNote size={12} />
-            <span>{order.note}</span>
-          </div>
-        )}
-      </div>
 
       {order?.currentStatus === "preparing" && (
         <div className="oc-progress-track">
@@ -542,43 +564,47 @@ const OrderCard = ({
         </div>
       )}
 
-      <div className="oc-items-wrapper custom-scrollbar">
-        {visibleItems.map((item, idx) => {
-          const isDone = ["ready", "served"].includes(item.status);
-          return (
-            <div
-              key={idx}
-              className={`oc-item-row ${isDone ? "done" : ""}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (onViewItem) onViewItem({ item, orderInfo: order });
-              }}
-            >
-              <div className="qty-badge">{item.quantity}</div>
-              <div className="item-content">
-                <div className="item-name">{item.name}</div>
-                {(item.modifiers?.length > 0 || item.method) && (
-                  <div className="item-meta">
-                    {item.method && (
-                      <span className="method">{item.method}</span>
-                    )}
-                    {item.modifiers?.map((mod, i) => (
-                      <span key={i} className="mod">
-                        + {mod.name || mod.optionName || "Modifier"}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
+      {(isFocusMode || visibleItems.length > 0) && (
+        <div className="oc-items-wrapper custom-scrollbar">
+          {visibleItems.map((item, idx) => {
+            const isDone = ["ready", "served"].includes(item.status);
+            const ItemControl = onViewItem ? "button" : "div";
+            return (
+              <ItemControl
+                key={idx}
+                type={ItemControl === "button" ? "button" : undefined}
+                className={`oc-item-row ${isDone ? "done" : ""}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (onViewItem) onViewItem({ item, orderInfo: order });
+                }}
+              >
+                <span className="qty-badge">{item.quantity}</span>
+                <span className="item-content">
+                  <span className="item-name">{item.name}</span>
+                  {isFocusMode && (item.modifiers?.length > 0 || item.method) && (
+                    <span className="item-meta">
+                      {item.method && (
+                        <span className="method">{item.method}</span>
+                      )}
+                      {item.modifiers?.map((mod, i) => (
+                        <span key={i} className="mod">
+                          + {mod.name || mod.optionName || "Modifier"}
+                        </span>
+                      ))}
+                    </span>
+                  )}
+                </span>
+              </ItemControl>
+            );
+          })}
+          {remainCount > 0 && (
+            <div className="oc-more-items">
+              <MoreHorizontal size={14} /> +{remainCount} món khác
             </div>
-          );
-        })}
-        {remainCount > 0 && (
-          <div className="oc-more-items">
-            <MoreHorizontal size={14} /> +{remainCount} món khác
-          </div>
-        )}
-      </div>
+          )}
+        </div>
+      )}
 
       <div className="oc-footer">
         <div className="oc-total">
@@ -587,7 +613,10 @@ const OrderCard = ({
             {formatCurrency(order?.totals?.grandTotal)}
           </span>
         </div>
-        <div className="oc-footer-actions">{renderActions()}</div>
+        <div className="oc-footer-actions">
+          {isFocusMode && actions && <span className="oc-order-action-label">Thao tác toàn đơn</span>}
+          {actions}
+        </div>
       </div>
     </div>
   );

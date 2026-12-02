@@ -138,17 +138,21 @@
 
 /* Order manager */
 .manager-layout.manager-layout--orders .om-container:not(.om-container--focus) {
-  --om-bg: #e6f1eb !important;
-  --om-canvas: #eef7f2 !important;
-  --om-paper: #f7fbf9 !important;
+  --om-bg: var(--manager-bg-base) !important;
+  --om-canvas: var(--manager-bg-mid) !important;
+  --om-paper: var(--manager-surface) !important;
   --om-sage: var(--manager-accent, #2f7d68) !important;
   --om-sage-dark: var(--manager-primary-hover, #40584e) !important;
-  --om-sage-soft: #dcece4 !important;
-  --om-sage-mist: #edf6f1 !important;
+  --om-sage-soft: var(--manager-accent-soft) !important;
+  --om-sage-mist: var(--manager-surface-soft) !important;
   --om-ink: var(--manager-text, #24312c) !important;
-  --om-text: #405149 !important;
+  --om-text: var(--manager-text) !important;
   --om-muted: var(--manager-muted, #607069) !important;
-  --om-border: #b8d0c4 !important;
+  --om-border: var(--manager-border-strong) !important;
+  --om-warning: var(--manager-text) !important;
+  --om-warning-soft: var(--manager-warning-soft) !important;
+  --om-danger: var(--manager-text) !important;
+  --om-danger-soft: var(--manager-danger-soft) !important;
   background: transparent !important;
 }
 
@@ -163,14 +167,9 @@
     .oc-card
   ) {
   border-color: var(--manager-border-strong) !important;
-  background: linear-gradient(
-    180deg,
-    rgba(247, 251, 249, 0.99),
-    rgba(232, 243, 237, 0.97)
-  ) !important;
-  box-shadow:
-    0 12px 30px rgba(48, 72, 61, 0.09),
-    inset 0 1px rgba(255, 255, 255, 0.86) !important;
+  background: var(--manager-surface) !important;
+  color: var(--manager-text) !important;
+  box-shadow: var(--manager-shadow) !important;
 }
 
 .manager-layout.manager-layout--orders
@@ -178,26 +177,76 @@
   :is(.mph-search, .mph-select, .mph-icon-btn, .mph-btn, .om-select-input) {
   border-color: var(--manager-border-strong) !important;
   color: var(--manager-text) !important;
-  background: rgba(247, 251, 249, 0.98) !important;
+  background: var(--manager-surface) !important;
 }
 
 .manager-layout.manager-layout--orders
   .om-container:not(.om-container--focus)
-  :is(.oc-header, .oc-info-section, .oc-item-row, .oc-footer) {
+  :is(.oc-header, .oc-info-section, .oc-item-row, .oc-footer, .oc-btn.secondary:not(.cancel), .oc-btn.primary-outline, .oc-more-items, .oc-note-box, .oc-note-badge--return) {
   border-color: var(--manager-border) !important;
-  background: rgba(240, 247, 243, 0.82) !important;
+  background: var(--manager-surface-soft) !important;
+  color: var(--manager-text) !important;
 }
 
 .manager-layout.manager-layout--orders
   .om-container:not(.om-container--focus)
   :is(.mph-btn--primary, .om-btn-primary, .oc-btn.primary, .oc-btn.success) {
-  color: #ffffff !important;
-  border-color: var(--manager-accent) !important;
-  background: linear-gradient(
-    135deg,
-    var(--manager-accent),
-    var(--manager-primary-hover)
-  ) !important;
+  color: var(--om-control-on-primary, #fff) !important;
+  border-color: var(--manager-primary) !important;
+  background: var(--manager-primary) !important;
+}
+
+.manager-layout--orders .om-container:not(.om-container--focus) .oc-card:not(.mode-focus) :is(
+  .oc-status-pill, .oc-note-badge--payment, .oc-note-badge--void, .oc-btn.secondary.cancel, .oc-table-tag
+) {
+  border-color: var(--manager-border) !important;
+  background: var(--order-badge-surface, var(--manager-surface-muted)) !important;
+  color: var(--manager-text) !important;
+}
+
+.manager-layout--orders :is(.oc-status-pill--pending, .oc-status-pill--preparing, .oc-note-badge--void) {
+  --order-badge-surface: var(--manager-warning-soft);
+}
+
+.manager-layout--orders :is(.oc-status-pill--confirmed, .oc-status-pill--ready, .oc-status-pill--served, .oc-status-pill--completed, .oc-note-badge--payment) {
+  --order-badge-surface: var(--manager-success-soft);
+}
+
+.manager-layout--orders :is(.oc-status-pill--cancelled, .oc-status-pill--failed, .oc-btn.secondary.cancel) {
+  --order-badge-surface: var(--manager-danger-soft);
+}
+
+.manager-layout--orders .om-container:not(.om-container--focus) .oc-card:not(.mode-focus) :is(
+  .oc-guest, .oc-guest .name, .oc-batch-title, .oc-batch-code, .oc-total .label
+) {
+  color: var(--manager-muted) !important;
+}
+
+body.manager-dark-mode .manager-layout.manager-layout--orders .om-container:not(.om-container--focus) {
+  --om-control-on-primary: var(--manager-bg-base);
+}
+
+.manager-layout.manager-layout--orders
+  .om-container:not(.om-container--focus)
+  :is(.oc-btn.primary, .oc-btn.success):hover {
+  background: var(--manager-primary-hover) !important;
+}
+
+body:has(.manager-layout--orders) .app-notifications {
+  z-index: 20100;
+  inset: auto 16px max(16px, env(safe-area-inset-bottom));
+  align-items: flex-end;
+}
+
+body:has(.manager-layout--orders) .app-toast {
+  min-width: 0;
+  max-width: min(420px, 100%);
+  overflow-wrap: anywhere;
+}
+
+body.manager-dark-mode:has(.manager-layout--orders) .app-toast {
+  background: var(--manager-bg-end);
+  color: var(--manager-text);
 }
 
 /* Restaurant profile */

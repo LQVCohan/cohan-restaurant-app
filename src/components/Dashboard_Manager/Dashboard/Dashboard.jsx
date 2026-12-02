@@ -6,15 +6,14 @@ import {
   CalendarRange,
   Store,
   ShieldAlert,
-  ClipboardList,
-  TrendingUp,
 } from "lucide-react";
 import { AuthContext } from "@/context/AuthContext";
 import { useDashboard } from "../../../hooks/useDashboard";
 import { useDashboardActionQueue } from "../../../hooks/useDashboardActionQueue";
 import useSocketOrder from "../../../hooks/useSocketOrder";
+import DashboardState from "./components/DashboardState";
 import StatsGrid from "./components/StatsGrid";
-import RevenueChart from "./components/RevenueChart";
+import RevenueChart, { formatChartDate } from "./components/RevenueChart";
 import RecentOrders from "./components/RecentOrders";
 import TopDishes from "./components/TopDishes";
 import DashboardActionQueue from "./components/DashboardActionQueue";
@@ -28,7 +27,7 @@ const RANGE_LABELS = {
   month: "30 ngày gần nhất",
 };
 
-const Dashboard = ({ staffRoster = null }) => {
+const Dashboard = ({ staffRoster = null, canOpenInventory = false }) => {
   const { user } = useContext(AuthContext);
   const {
     selectedRestaurant,
@@ -79,14 +78,24 @@ const Dashboard = ({ staffRoster = null }) => {
     : [];
 
   const hasRevenue = safeRevenueTrend.some(
-    (item) => Number(item?.current || 0) > 0,
+    (item) => Number(item?.current || 0) > 0 || Number(item?.previous || 0) > 0,
   );
   const greetingText = useMemo(
     () => `Xin chào, ${user?.fullName || user?.name || "Quản lý"}`,
     [user],
   );
   const rangeLabel = RANGE_LABELS[range] || RANGE_LABELS.week;
+  const firstPeriodDay = safeRevenueTrend[0]?.key;
+  const lastPeriodDay = safeRevenueTrend.at(-1)?.key;
+  const periodDates = !loading && !error && firstPeriodDay && lastPeriodDay
+    ? `${formatChartDate(firstPeriodDay)} – ${formatChartDate(lastPeriodDay)}`
+    : "";
   const alertsCount = safeLowStockItems.length;
+  const hasPriorityWork = !loading && !error && Boolean(
+    pendingOrderCount || pendingReservationCount || pendingSupportRequestCount ||
+    safePendingOrders.length || safePendingReservations.length ||
+    safePendingSupportRequests.length || alertsCount
+  );
   const resourceCounts = {
     customers: Number(stats?.customers || 0),
     tables: Number(stats?.tables || 0),
@@ -99,9 +108,19 @@ const Dashboard = ({ staffRoster = null }) => {
     selectedRestaurantId || selectedRestaurant?.id,
   );
   const showNoRestaurantState = !restaurantsLoading && !hasRestaurants;
+  const updateStatus = restaurantsLoading
+    ? "Đang tải chi nhánh"
+    : !hasSelectedRestaurant
+      ? "Chờ chi nhánh"
+      : loading
+        ? "Đang cập nhật"
+        : error
+          ? "Lỗi tải dữ liệu"
+          : "Tự cập nhật mỗi 30 giây";
   const hasRestaurantContext = hasSelectedRestaurant || hasRestaurants;
   const isResourceSetupEmpty =
     !loading &&
+    !error &&
     hasRestaurantContext &&
     Object.values(resourceCounts).every((value) => value === 0);
   const hasCompletedOrders = Number(stats?.statusCounts?.completed || 0) > 0;
@@ -109,9 +128,11 @@ const Dashboard = ({ staffRoster = null }) => {
     selectedRestaurantId || selectedRestaurant?.id || "";
   const alertsCardState = loading
     ? "loading"
-    : alertsCount > 0
-      ? "warning"
-      : "healthy";
+    : error
+      ? "error"
+      : alertsCount > 0
+        ? "warning"
+        : "healthy";
 
   const navigateManagerPage = (page, query = {}) => {
     if (!page || typeof window === "undefined") return;
@@ -143,98 +164,91 @@ const Dashboard = ({ staffRoster = null }) => {
         <div>
           <p className="dashboard-compact-header__greeting">{greetingText}</p>
           <h1 id="dashboard-title">Tổng quan quản lý</h1>
-          <p className="dashboard-compact-header__subtitle">
-            Theo dõi nhanh doanh thu, đơn hàng, tồn kho và hiệu suất trong ca.
-          </p>
         </div>
 
-        <div className="dashboard-compact-header__actions">
-          <button
-            type="button"
-            className="dashboard-btn dashboard-btn--ghost"
-            onClick={() => handleGenerateReport?.()}
-            disabled={loading || showNoRestaurantState}
-          >
-            <RefreshCw size={16} className={loading ? "spin" : ""} />
-            <span>Làm mới</span>
-          </button>
-          <button
-            type="button"
-            className="dashboard-btn dashboard-btn--primary"
-            onClick={() => handleSwitchToPOS?.()}
-            disabled={
-              !hasSelectedRestaurant ||
-              typeof handleSwitchToPOS !== "function"
-            }
-          >
-            <Monitor size={16} />
-            <span>Mở bán hàng</span>
-          </button>
-        </div>
-      </section>
+        <div className="dashboard-toolbar" role="group" aria-label="Công cụ tổng quan">
+          <div className="dashboard-toolbar__filters">
+            <label className="dashboard-field">
+              <span>Nhà hàng</span>
+              <span className="dashboard-field__control">
+                <Store size={15} aria-hidden="true" />
+                <select
+                  aria-label="Chọn nhà hàng"
+                  value={selectedRestaurantId || ""}
+                  onChange={(event) =>
+                    handleRestaurantChange?.(event.target.value)
+                  }
+                  disabled={loading || restaurantsLoading || !hasRestaurants}
+                >
+                  {hasRestaurants ? (
+                    (restaurants || []).map((restaurant) => (
+                      <option key={restaurant.id} value={restaurant.id}>
+                        {restaurant.name}
+                      </option>
+                    ))
+                  ) : restaurantsLoading ? (
+                    <option value="" disabled>
+                      Đang tải nhà hàng...
+                    </option>
+                  ) : (
+                    <option value="" disabled>
+                      Chưa có chi nhánh
+                    </option>
+                  )}
+                </select>
+              </span>
+            </label>
 
-      <section
-        className="dashboard-filterbar"
-        aria-label="Bộ lọc tổng quan vận hành"
-      >
-        <label className="dashboard-field">
-          <span>Nhà hàng</span>
-          <div className="dashboard-field__control">
-            <Store size={15} />
-            <select
-              aria-label="Chọn nhà hàng"
-              value={selectedRestaurantId || ""}
-              onChange={(event) =>
-                handleRestaurantChange?.(event.target.value)
+            <label className="dashboard-field">
+              <span>Khoảng thời gian</span>
+              <span className="dashboard-field__control">
+                <CalendarRange size={15} aria-hidden="true" />
+                <select
+                  aria-label="Chọn khoảng thời gian"
+                  value={range}
+                  onChange={(event) => setRange?.(event.target.value)}
+                  disabled={!hasSelectedRestaurant}
+                >
+                  <option value="week">{RANGE_LABELS.week}</option>
+                  <option value="month">{RANGE_LABELS.month}</option>
+                </select>
+              </span>
+            </label>
+          </div>
+
+          <div className="dashboard-toolbar__status">
+            <span>Trạng thái dữ liệu</span>
+            <strong>{updateStatus}</strong>
+          </div>
+
+          <div className="dashboard-toolbar__actions">
+            <button
+              type="button"
+              className="dashboard-btn dashboard-btn--ghost"
+              onClick={() => handleGenerateReport?.()}
+              disabled={loading || !hasSelectedRestaurant}
+            >
+              <RefreshCw size={16} aria-hidden="true" />
+              <span>Làm mới</span>
+            </button>
+            <button
+              type="button"
+              className="dashboard-btn dashboard-btn--primary"
+              onClick={() => handleSwitchToPOS?.()}
+              disabled={
+                restaurantsLoading ||
+                !hasSelectedRestaurant ||
+                typeof handleSwitchToPOS !== "function"
               }
-              disabled={loading || restaurantsLoading || !hasRestaurants}
             >
-              {hasRestaurants ? (
-                (restaurants || []).map((restaurant) => (
-                  <option key={restaurant.id} value={restaurant.id}>
-                    {restaurant.name}
-                  </option>
-                ))
-              ) : restaurantsLoading ? (
-                <option value="" disabled>
-                  Đang tải nhà hàng...
-                </option>
-              ) : (
-                <option value="" disabled>
-                  Chưa có chi nhánh khả dụng
-                </option>
-              )}
-            </select>
+              <Monitor size={16} aria-hidden="true" />
+              <span>Mở bán hàng</span>
+            </button>
           </div>
-        </label>
-
-        <label className="dashboard-field">
-          <span>Khoảng thời gian</span>
-          <div className="dashboard-field__control">
-            <CalendarRange size={15} />
-            <select
-              aria-label="Chọn khoảng thời gian"
-              value={range}
-              onChange={(event) => setRange?.(event.target.value)}
-              disabled={!hasSelectedRestaurant}
-            >
-              <option value="week">7 ngày gần nhất</option>
-              <option value="month">30 ngày gần nhất</option>
-            </select>
-          </div>
-        </label>
-
-        <div className="dashboard-filterbar__context" aria-live="polite">
-          <span>
-            {hasSelectedRestaurant ? "Tự động cập nhật" : "Trạng thái dữ liệu"}
-          </span>
-          <strong>
-            {hasSelectedRestaurant ? "Mỗi 30 giây" : "Chờ chi nhánh"}
-          </strong>
         </div>
       </section>
 
-      {error && !showNoRestaurantState ? (
+      {error && !loading && !showNoRestaurantState ? (
         <section className="dashboard-error" role="alert">
           <AlertTriangle size={18} />
           <div>
@@ -291,23 +305,155 @@ const Dashboard = ({ staffRoster = null }) => {
         </section>
       ) : (
         <>
-          <DashboardActionQueue
-            orders={safePendingOrders}
-            reservations={safePendingReservations}
-            counts={{
-              orders: pendingOrderCount,
-              reservations: pendingReservationCount,
-            }}
-            loading={loading}
-            error={error}
-            busyKey={dashboardQueue.busyKey}
-            onConfirmOrder={dashboardQueue.confirmOrder}
-            onRejectOrder={dashboardQueue.rejectOrder}
-            onConfirmReservation={dashboardQueue.confirmReservation}
-            onCancelReservation={dashboardQueue.cancelReservation}
-            onOpenOrders={handleGoToOrders}
-            onOpenTables={handleGoToTables}
-          />
+          <section
+            className={`dashboard-priority${hasPriorityWork ? " dashboard-priority--active" : ""}`}
+            aria-labelledby="dashboard-priority-title"
+          >
+            <h2 id="dashboard-priority-title">Cần xử lý</h2>
+            <div className="dashboard-priority__grid">
+              <DashboardActionQueue
+                orders={safePendingOrders}
+                reservations={safePendingReservations}
+                counts={{
+                  orders: pendingOrderCount,
+                  reservations: pendingReservationCount,
+                }}
+                loading={loading}
+                error={error}
+                busyKey={dashboardQueue.busyKey}
+                onConfirmOrder={dashboardQueue.confirmOrder}
+                onRejectOrder={dashboardQueue.rejectOrder}
+                onConfirmReservation={dashboardQueue.confirmReservation}
+                onCancelReservation={dashboardQueue.cancelReservation}
+                onOpenOrders={handleGoToOrders}
+                onOpenTables={handleGoToTables}
+              />
+              <div className="dashboard-priority__side">
+                <DashboardSupportQueue
+                  requests={safePendingSupportRequests}
+                  count={pendingSupportRequestCount}
+                  loading={loading}
+                  error={error}
+                  busyKey={dashboardQueue.busyKey}
+                  onAcknowledge={dashboardQueue.acknowledgeSupport}
+                  onResolve={dashboardQueue.resolveSupport}
+                  onOpenHandoff={handleGoToHandoff}
+                />
+
+                <article
+                  className={`dashboard-card dashboard-card--side dashboard-card--alerts dashboard-card--alerts-${alertsCardState}`}
+                >
+                  <div className="dashboard-card__head dashboard-card__head--compact">
+                    <div>
+                      <h3>Cảnh báo tồn kho</h3>
+                      <p>Mặt hàng sắp hết cần kiểm tra.</p>
+                    </div>
+                    <span
+                      className={`alert-count alert-count--${alertsCardState}`}
+                    >
+                      {loading ? "Đang tải" : error ? "Lỗi tải" : `${alertsCount} cảnh báo`}
+                    </span>
+                  </div>
+
+                  {loading ? (
+                    <DashboardState state="loading" title="Đang tải cảnh báo tồn kho" />
+                  ) : error ? (
+                    <DashboardState state="error" title="Không thể tải cảnh báo tồn kho" />
+                  ) : alertsCount > 0 ? (
+                    <div className="operational-alerts">
+                      {safeLowStockItems.slice(0, 3).map((item, index) => (
+                        <div
+                          className="operational-alert"
+                          key={`${item.id || item.name}-${index}`}
+                        >
+                          <ShieldAlert size={16} aria-hidden="true" />
+                          <div>
+                            <p>Tồn kho thấp</p>
+                            <span>
+                              {item.name || "Chưa cập nhật tên mặt hàng"} — Còn
+                              lại: {item.onHand ?? 0}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                      {safeLowStockItems.length > 3 ? (
+                        <p className="operational-alerts__more">
+                          Còn {safeLowStockItems.length - 3} cảnh báo khác trong
+                          kho.
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : (
+                    <DashboardState state="clear" title="Tồn kho ổn định">
+                      <p>Không có mặt hàng sắp hết.</p>
+                    </DashboardState>
+                  )}
+                  {alertsCardState === "warning" && canOpenInventory ? (
+                    <button
+                      type="button"
+                      className="dashboard-btn dashboard-btn--ghost dashboard-stock-open"
+                      onClick={() => navigateManagerPage("inventory")}
+                    >
+                      Mở quản lý kho
+                    </button>
+                  ) : null}
+                </article>
+              </div>
+            </div>
+          </section>
+
+          <section className="dashboard-period" aria-labelledby="dashboard-period-title">
+            <div className="dashboard-period__heading">
+              <h2 id="dashboard-period-title">Doanh thu và đơn hàng</h2>
+              <p className="dashboard-period__range">
+                {rangeLabel}
+                {periodDates ? <span>{periodDates}</span> : null}
+              </p>
+            </div>
+            {error && !loading ? (
+              <DashboardState state="error" title="Không thể tải doanh thu và đơn hàng trong kỳ này." />
+            ) : (
+              <div className="dashboard-period__grid">
+                <article className="dashboard-card dashboard-card--revenue">
+                  <div className="dashboard-card__head dashboard-card__head--compact">
+                    <h3>Xu hướng doanh thu</h3>
+                  </div>
+
+                  {loading ? (
+                    <DashboardState state="loading" title="Đang tải dữ liệu doanh thu..." />
+                  ) : hasRevenue ? (
+                    <RevenueChart
+                      data={safeRevenueTrend}
+                      loading={loading}
+                      compact
+                    />
+                  ) : (
+                    <DashboardState state="empty" title="Chưa có doanh thu trong khoảng thời gian này." />
+                  )}
+                </article>
+
+                <article className="dashboard-card dashboard-card--primary-orders dashboard-card--recent-orders">
+                  <div className="dashboard-card__head dashboard-card__head--compact">
+                    <div>
+                      <h3>Đơn hàng gần đây</h3>
+                      <p>Các đơn mới nhất trong kỳ đã chọn.</p>
+                    </div>
+                    {!loading && safeRecentOrders.length > 0 ? (
+                      <span className="orders-pill">
+                        {Math.min(safeRecentOrders.length, 6)} đơn gần nhất
+                      </span>
+                    ) : null}
+                  </div>
+                  <RecentOrders
+                    orders={safeRecentOrders}
+                    loading={loading}
+                    variant="bare"
+                    onOpenPOS={handleSwitchToPOS}
+                  />
+                </article>
+              </div>
+            )}
+          </section>
 
           <section
             className="dashboard-system-overview"
@@ -319,51 +465,29 @@ const Dashboard = ({ staffRoster = null }) => {
               </h2>
               <p>Tổng hợp nhanh dữ liệu cơ bản của nhà hàng.</p>
             </div>
-            <StatsGrid stats={stats} isLoading={loading} variant="compact" />
+            {error && !loading ? (
+              <DashboardState state="error" title="Không thể tải thông tin vận hành." />
+            ) : (
+              <StatsGrid stats={stats} isLoading={loading} variant="compact" />
+            )}
           </section>
 
           <section
             className="dashboard-operations-grid"
             aria-label="Khu vực vận hành chính"
           >
-            <div className="dashboard-main-stack">
-              <article className="dashboard-card dashboard-card--primary-orders dashboard-card--recent-orders">
-                <div className="dashboard-card__head dashboard-card__head--compact">
-                  <div>
-                    <h3>Đơn hàng gần đây</h3>
-                    <p>Các đơn hàng mới nhất và trạng thái xử lý.</p>
-                  </div>
-                  {safeRecentOrders.length > 0 ? (
-                    <span className="orders-pill">
-                      {Math.min(safeRecentOrders.length, 6)} đơn gần nhất
-                    </span>
-                  ) : null}
+            <aside
+              className="dashboard-side-stack"
+              aria-label="Nhân viên trong ca"
+            >
+              {staffRoster ? (
+                <div className="dashboard-staff-roster-slot">
+                  {staffRoster}
                 </div>
-                <RecentOrders
-                  orders={safeRecentOrders}
-                  loading={loading}
-                  variant="bare"
-                  onOpenPOS={handleSwitchToPOS}
-                />
-              </article>
-
+              ) : null}
+            </aside>
+            <div className="dashboard-main-stack">
               <div className="dashboard-main-secondary">
-                <article className="dashboard-card dashboard-card--dense">
-                  <div className="dashboard-card__head dashboard-card__head--compact">
-                    <div>
-                      <h3>Món bán chạy</h3>
-                      <p>Các món bán nhiều nhất trong thời gian đã chọn.</p>
-                    </div>
-                  </div>
-                  <TopDishes
-                    data={safeTopDishes}
-                    loading={loading}
-                    variant="bare"
-                    compactWhenEmpty
-                    hasCompletedOrders={hasCompletedOrders}
-                  />
-                </article>
-
                 <article className="dashboard-card dashboard-card--dense dashboard-card--performance-summary">
                   <ManagerPerformancePanel
                     restaurantId={effectiveRestaurantId}
@@ -373,132 +497,27 @@ const Dashboard = ({ staffRoster = null }) => {
                     compactWhenHealthy
                   />
                 </article>
+
+                <article className="dashboard-card dashboard-card--dense">
+                  <div className="dashboard-card__head dashboard-card__head--compact">
+                    <div>
+                      <h3>Món bán chạy</h3>
+                      <p>Các món bán nhiều nhất trong thời gian đã chọn.</p>
+                    </div>
+                  </div>
+                  {error && !loading ? (
+                    <DashboardState state="error" title="Không thể tải món bán chạy." />
+                  ) : (
+                    <TopDishes
+                      data={safeTopDishes}
+                      loading={loading}
+                      variant="bare"
+                      hasCompletedOrders={hasCompletedOrders}
+                    />
+                  )}
+                </article>
               </div>
             </div>
-
-            <aside
-              className="dashboard-side-stack"
-              aria-label="Trạng thái vận hành và cảnh báo"
-            >
-              {staffRoster ? (
-                <div className="dashboard-staff-roster-slot">
-                  {staffRoster}
-                </div>
-              ) : null}
-              <DashboardSupportQueue
-                requests={safePendingSupportRequests}
-                count={pendingSupportRequestCount}
-                loading={loading}
-                error={error}
-                busyKey={dashboardQueue.busyKey}
-                onAcknowledge={dashboardQueue.acknowledgeSupport}
-                onResolve={dashboardQueue.resolveSupport}
-                onOpenHandoff={handleGoToHandoff}
-              />
-
-              <article
-                className={`dashboard-card dashboard-card--side dashboard-card--alerts dashboard-card--alerts-${alertsCardState}`}
-              >
-                <div className="dashboard-card__head dashboard-card__head--compact">
-                  <div>
-                    <h3>Cảnh báo vận hành</h3>
-                    <p>Các vấn đề về tồn kho hoặc vận hành cần kiểm tra.</p>
-                  </div>
-                  <span
-                    className={`alert-count alert-count--${alertsCardState}`}
-                  >
-                    {loading ? "Đang kiểm tra" : `${alertsCount} cảnh báo`}
-                  </span>
-                </div>
-
-                {loading ? (
-                  <div className="dashboard-empty dashboard-empty--compact dashboard-empty--loading">
-                    <h4>Đang tải cảnh báo</h4>
-                    <p>Đang kiểm tra tồn kho và trạng thái vận hành.</p>
-                  </div>
-                ) : safeLowStockItems.length > 0 ? (
-                  <div className="operational-alerts">
-                    {safeLowStockItems.slice(0, 3).map((item, index) => (
-                      <div
-                        className="operational-alert"
-                        key={`${item.id || item.name}-${index}`}
-                      >
-                        <ShieldAlert size={16} />
-                        <div>
-                          <p>Tồn kho thấp</p>
-                          <span>
-                            {item.name || "Chưa cập nhật tên mặt hàng"} — Còn
-                            lại: {item.onHand ?? 0}
-                          </span>
-                        </div>
-                      </div>
-                    ))}
-                    {safeLowStockItems.length > 3 ? (
-                      <p className="operational-alerts__more">
-                        Còn {safeLowStockItems.length - 3} cảnh báo khác trong
-                        kho.
-                      </p>
-                    ) : null}
-                  </div>
-                ) : (
-                  <div className="dashboard-empty dashboard-empty--compact dashboard-empty--healthy">
-                    <h4>Vận hành ổn định</h4>
-                    <p>Không có cảnh báo quan trọng.</p>
-                  </div>
-                )}
-              </article>
-
-              <article className="dashboard-card dashboard-card--side dashboard-card--revenue">
-                <div className="dashboard-card__head dashboard-card__head--compact">
-                  <div>
-                    <h3>Xu hướng doanh thu</h3>
-                    <p>{rangeLabel}</p>
-                  </div>
-                </div>
-
-                {loading ? (
-                  <div
-                    className="revenue-compact-empty"
-                    role="status"
-                    aria-live="polite"
-                  >
-                    <div className="revenue-compact-empty__icon">
-                      <ClipboardList size={16} />
-                    </div>
-                    <div
-                      className="revenue-compact-skeleton"
-                      aria-hidden="true"
-                    >
-                      <span />
-                      <span />
-                      <span />
-                    </div>
-                    <p className="revenue-compact-empty__text">
-                      Đang tải dữ liệu doanh thu...
-                    </p>
-                  </div>
-                ) : hasRevenue ? (
-                  <RevenueChart
-                    data={safeRevenueTrend}
-                    loading={loading}
-                    compact
-                  />
-                ) : (
-                  <div
-                    className="revenue-compact-empty revenue-compact-empty--simple"
-                    role="status"
-                    aria-live="polite"
-                  >
-                    <div className="revenue-compact-empty__icon">
-                      <TrendingUp size={16} />
-                    </div>
-                    <p className="revenue-compact-empty__text">
-                      Chưa có doanh thu trong khoảng thời gian này.
-                    </p>
-                  </div>
-                )}
-              </article>
-            </aside>
           </section>
 
           {isResourceSetupEmpty ? (

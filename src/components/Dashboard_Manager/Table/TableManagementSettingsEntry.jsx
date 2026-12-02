@@ -6,7 +6,7 @@ import TableReservationTimingOverlay from "./TableReservationTimingOverlay";
 import "./TableManagementSettingsEntry.scss";
 import "./TableTypeManagementMobileFix.scss";
 
-const TableManagementSettingsEntry = ({ onOpenTableSettings }) => {
+const TableManagementSettingsEntry = ({ canViewOrders, onOpenTableSettings }) => {
   const rootRef = useRef(null);
   const [controlsTarget, setControlsTarget] = useState(null);
 
@@ -22,7 +22,7 @@ const TableManagementSettingsEntry = ({ onOpenTableSettings }) => {
 
   return (
     <div className="tm-settings-page" ref={rootRef}>
-      <TableManagement />
+      <TableManagement canViewOrders={canViewOrders} />
       <TableReservationTimingOverlay />
       {onOpenTableSettings &&
         controlsTarget &&

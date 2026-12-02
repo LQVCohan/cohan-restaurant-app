@@ -17,12 +17,10 @@
   overflow-x: clip;
 }
 
-.dashboard-compact-header > div:first-child,
 .dashboard-card__head > div:first-child {
   min-width: 0;
 }
 
-.dashboard-compact-header__actions,
 .dashboard-card__head > :last-child,
 .queue-count,
 .orders-pill,
@@ -157,7 +155,7 @@
   gap: 14px;
   padding: 11px 12px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.72);
+  background: var(--dash-surface);
   transition:
     border-color 160ms ease,
     background-color 160ms ease,
@@ -202,7 +200,7 @@
   padding: 3px 7px;
   border: 1px solid rgba(111, 127, 122, 0.16);
   border-radius: 8px;
-  background: rgba(237, 241, 238, 0.7);
+  background: var(--dash-accent-soft);
   color: var(--dash-text-sub);
   font-size: 11px;
   line-height: 1.2;
@@ -315,29 +313,9 @@
   border-color: rgba(186, 81, 75, 0.28);
 }
 
-.revenue-compact-empty--simple {
-  grid-template-columns: 34px minmax(0, 1fr);
-  align-items: center;
-  align-content: center;
-}
-
-.revenue-compact-empty--simple .revenue-compact-empty__text {
-  line-height: 1.45;
-}
-
 @media (max-width: 1280px) {
   .dashboard-card.dashboard-card--action-queue .dashboard-queue-sections {
     grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (max-width: 900px) {
-  .dashboard-filterbar__context {
-    width: 100%;
-    margin-left: 0;
-    padding: 10px 0 0;
-    border-left: 0;
-    border-top: 1px solid var(--dash-border);
   }
 }
 

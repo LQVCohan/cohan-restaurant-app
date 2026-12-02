@@ -8,6 +8,9 @@ import useTableManagement from "@/hooks/useTableManagement";
 import useFloorManagement from "@/hooks/useFloorManagement";
 import { useRestaurant } from "@/hooks/useRestaurant";
 import TableActionsLiteModal from "./TableActionsLiteModal";
+import TableActiveOrdersDialog from "./TableActiveOrdersDialog";
+import TablePriorityQueue from "./TablePriorityQueue";
+import TableStatusMap from "./TableStatusMap";
 import { loadTableVrImage } from "@/utils/vrStorage";
 import useModalDraft from "@/hooks/useModalDraft";
 import { mapTableMutationError } from "@/utils/tableMutationError";
@@ -56,7 +59,7 @@ const resolveTableDuplicateMessage = (error, fallbackCode = "") => {
   return "";
 };
 
-const TableManagement = () => {
+const TableManagement = ({ canViewOrders = false }) => {
   const navigate = useNavigate();
   const { showNotification } = useNotification();
   const { restaurants } = useContext(AuthContext);
@@ -65,8 +68,11 @@ const TableManagement = () => {
 
   useEffect(() => {
     if (!selectedRestaurantId && restaurantList.length > 0) {
+      const savedRestaurantId = window.localStorage.getItem("manager.selectedRestaurantId");
+      const initialRestaurant = restaurantList.find(({ id, restaurantId }) =>
+        String(id ?? restaurantId) === savedRestaurantId) || restaurantList[0];
       setSelectedRestaurantId(
-        String(restaurantList[0].id ?? restaurantList[0].restaurantId),
+        String(initialRestaurant.id ?? initialRestaurant.restaurantId),
       );
     }
   }, [restaurantList, selectedRestaurantId]);
@@ -111,6 +117,7 @@ const TableManagement = () => {
         name: floor.name || `Tầng ${floor.level ?? ""}`,
         icon: "🏢",
         level: Number(floor.level),
+        layout: floor.layout,
       })),
     [floorsRaw],
   );
@@ -127,11 +134,16 @@ const TableManagement = () => {
         vrUrl: table.vrUrl || "",
         deposit: table.deposit ?? 0,
         position: table.position || null,
+        nextReservationAt: table.nextReservationAt,
+        reservationPhase: table.reservationPhase,
+        reservationGraceEndsAt: table.reservationGraceEndsAt,
+        reservationStatus: table.reservationStatus,
       })),
     [tablesRaw],
   );
 
   const [currentFloor, setCurrentFloor] = useState(ALL_FLOORS_KEY);
+  const [viewMode, setViewMode] = useState("list");
   const [searchQuery, setSearchQuery] = useState("");
   const [currentFilters, setCurrentFilters] = useState({
     status: "",
@@ -140,6 +152,7 @@ const TableManagement = () => {
 
   const [showLiteModal, setShowLiteModal] = useState(false);
   const [liteTable, setLiteTable] = useState(null);
+  const [orderLookup, setOrderLookup] = useState(null);
   const [showAddTableModal, setShowAddTableModal] = useState(false);
   const [showFloorModal, setShowFloorModal] = useState(false);
   const [showVrModal, setShowVrModal] = useState(false);
@@ -344,6 +357,13 @@ const TableManagement = () => {
     return sortTableRowsByNumber(scopedTables);
   }, [baseFilteredTables, currentFloor, isAllFloorsSelected]);
 
+  const currentMapFloor = floors.find(({ id }) => id === currentFloor);
+  const currentMapTables = useMemo(() =>
+    viewMode === "map" && currentMapFloor
+      ? filterTablesByFloor(tablesMapped, currentMapFloor.id)
+      : [],
+  [viewMode, currentMapFloor, tablesMapped]);
+
   const allFloorsCount = baseFilteredTables.length;
   const getFloorTableCount = (floorId) =>
     filterTablesByFloor(baseFilteredTables, floorId).length;
@@ -430,6 +450,11 @@ const TableManagement = () => {
     setLiteTable(getRawTableById(tablesRaw, tableRow.id) || tableRow);
     setShowLiteModal(true);
   };
+
+  const canOpenActiveOrders = (table) => canViewOrders && restaurantId &&
+    ["occupied", "payment_pending"].includes(table?.status);
+
+  const handleOpenActiveOrders = (table) => setOrderLookup({ table, restaurantId });
 
   const handleTable360Action = (tableRow) => {
     const rawTable = getRawTableById(tablesRaw, tableRow.id) || tableRow;
@@ -599,7 +624,10 @@ const TableManagement = () => {
         subtitle="Theo dõi trạng thái, sơ đồ tầng và không gian 360° quanh từng bàn."
         icon="🍽️"
         selectedRestaurant={selectedRestaurantId}
-        onRestaurantChange={setSelectedRestaurantId}
+        onRestaurantChange={(nextRestaurantId) => {
+          setOrderLookup(null);
+          setSelectedRestaurantId(nextRestaurantId);
+        }}
         restaurantList={restaurantList.map((item) => ({
           id: String(item.id),
           name: item.name,
@@ -651,6 +679,18 @@ const TableManagement = () => {
           onClick: handleOpenAddTableModal,
         }}
       />
+
+      {!tableLoadError && !isLoadingTables && tablesMapped.length > 0 && (
+        <TablePriorityQueue
+          key={`${restaurantId}:${currentFloor}`}
+          tables={isAllFloorsSelected
+            ? tablesMapped
+            : filterTablesByFloor(tablesMapped, currentFloor)}
+          floorLabel={selectedFloorName}
+          getFloorName={getFloorName}
+          onOpenTable={handleOpenTableDetail}
+        />
+      )}
 
       <div className="tm-layout">
         <aside className="tm-sidebar" aria-label="Chọn tầng và lọc bàn">
@@ -793,11 +833,26 @@ const TableManagement = () => {
           </section>
         </aside>
 
-        <section className="tm-grid-area" aria-label="Danh sách bàn vận hành">
+        <section className="tm-grid-area" aria-label="Bàn vận hành">
           <div className="tm-grid-toolbar">
             <div>
-              <span className="tm-panel-kicker">Danh sách bàn</span>
+              <span className="tm-panel-kicker">{viewMode === "map" ? "Sơ đồ vận hành" : "Danh sách bàn"}</span>
               <h2>{selectedFloorName}</h2>
+            </div>
+            <div className="tm-view-switch" role="group" aria-label="Cách hiển thị bàn">
+              <button type="button" aria-pressed={viewMode === "list"} onClick={() => setViewMode("list")}>
+                Danh sách
+              </button>
+              <button
+                type="button"
+                aria-pressed={viewMode === "map"}
+                onClick={() => {
+                  setViewMode("map");
+                  if (isAllFloorsSelected && floors[0]) selectFloor(floors[0].id);
+                }}
+              >
+                Sơ đồ
+              </button>
             </div>
             <span className="tm-result-count">{filteredTables.length} bàn</span>
           </div>
@@ -859,6 +914,13 @@ const TableManagement = () => {
                 </Button>
               )}
             </div>
+          ) : viewMode === "map" ? (
+            <TableStatusMap
+              floor={currentMapFloor}
+              floorTables={currentMapTables}
+              visibleTables={filteredTables}
+              onOpenTable={handleOpenTableDetail}
+            />
           ) : (
             <div className="tm-table-grid">
               {filteredTables.map((table) => {
@@ -912,6 +974,16 @@ const TableManagement = () => {
                     </div>
 
                     <div className="card-actions">
+                      {canOpenActiveOrders(table) && (
+                        <button
+                          type="button"
+                          className="tm-active-order-button"
+                          aria-label={`Xem đơn đang phục vụ của bàn ${table.number || "chưa có mã"}`}
+                          onClick={() => handleOpenActiveOrders(table)}
+                        >
+                          Đơn đang phục vụ
+                        </button>
+                      )}
                       <button
                         type="button"
                         className={`btn-mini btn-mini--360 ${
@@ -991,6 +1063,8 @@ const TableManagement = () => {
           open={showLiteModal}
           table={latestLiteTable}
           restaurantId={restaurantId}
+          onOpenActiveOrders={canOpenActiveOrders(latestLiteTable)
+            ? () => handleOpenActiveOrders(latestLiteTable) : undefined}
           floors={floorsRaw}
           tables={tablesRaw}
           actions={{
@@ -1009,6 +1083,14 @@ const TableManagement = () => {
             setShowLiteModal(false);
             setLiteTable(null);
           }}
+        />
+      )}
+
+      {canViewOrders && orderLookup && orderLookup.restaurantId === restaurantId && (
+        <TableActiveOrdersDialog
+          table={orderLookup.table}
+          restaurantId={orderLookup.restaurantId}
+          onClose={() => setOrderLookup(null)}
         />
       )}
 

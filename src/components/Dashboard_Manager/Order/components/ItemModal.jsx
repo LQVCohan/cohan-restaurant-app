@@ -62,6 +62,7 @@ const ItemModal = ({ item, onClose }) => {
       onClose={onClose}
       title="Chi tiết món ăn"
       size="md"
+      zIndex={20000}
       className={styles.modal}
     >
       <Modal.Body className={styles.body}>

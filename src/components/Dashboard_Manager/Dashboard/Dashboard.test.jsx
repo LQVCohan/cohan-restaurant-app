@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthContext } from "@/context/AuthContext";
@@ -74,7 +74,7 @@ const baseDashboard = {
   refetchDashboard: vi.fn(),
 };
 
-const renderDashboard = (overrides = {}) => {
+const renderDashboard = (overrides = {}, canOpenInventory = false) => {
   useDashboard.mockReturnValue({ ...baseDashboard, ...overrides });
   useDashboardActionQueue.mockReturnValue({
     busyKey: "",
@@ -89,7 +89,7 @@ const renderDashboard = (overrides = {}) => {
   return render(
     <MemoryRouter>
       <AuthContext.Provider value={{ user: { fullName: "Quản lý ca" } }}>
-        <Dashboard />
+        <Dashboard canOpenInventory={canOpenInventory} />
       </AuthContext.Provider>
     </MemoryRouter>,
   );
@@ -125,6 +125,79 @@ describe("Dashboard manager command center", () => {
     expect(screen.queryByText("#raw-order-id")).not.toBeInTheDocument();
   });
 
+  it("groups branch, period, refresh status, and actions in one toolbar", () => {
+    const handleRestaurantChange = vi.fn();
+    const setRange = vi.fn();
+    const handleGenerateReport = vi.fn();
+    const handleSwitchToPOS = vi.fn();
+    renderDashboard({
+      restaurants: [...baseDashboard.restaurants, { id: "res-2", name: "Cohan 2" }],
+      handleRestaurantChange,
+      setRange,
+      handleGenerateReport,
+      handleSwitchToPOS,
+    });
+
+    const tools = within(screen.getByRole("group", { name: "Công cụ tổng quan" }));
+    expect(tools.getByText("Tự cập nhật mỗi 30 giây")).toBeVisible();
+    fireEvent.change(tools.getByLabelText("Chọn nhà hàng"), { target: { value: "res-2" } });
+    fireEvent.change(tools.getByLabelText("Chọn khoảng thời gian"), { target: { value: "month" } });
+    fireEvent.click(tools.getByRole("button", { name: "Làm mới" }));
+    fireEvent.click(tools.getByRole("button", { name: "Mở bán hàng" }));
+
+    expect(handleRestaurantChange).toHaveBeenCalledWith("res-2");
+    expect(setRange).toHaveBeenCalledWith("month");
+    expect(handleGenerateReport).toHaveBeenCalledOnce();
+    expect(handleSwitchToPOS).toHaveBeenCalledOnce();
+  });
+
+  it("shows the waiting state when there is no branch", () => {
+    renderDashboard({ restaurants: [], selectedRestaurant: null, selectedRestaurantId: "" });
+
+    const tools = within(screen.getByRole("group", { name: "Công cụ tổng quan" }));
+    expect(tools.getByText("Chờ chi nhánh")).toBeVisible();
+    expect(tools.getByRole("button", { name: "Làm mới" })).toBeDisabled();
+    expect(tools.getByRole("button", { name: "Mở bán hàng" })).toBeDisabled();
+  });
+
+  it("groups the queues and stock alerts before the statistics", () => {
+    renderDashboard();
+
+    const priority = screen.getByRole("region", { name: "Cần xử lý" });
+    for (const name of [
+      "Yêu cầu chờ xác nhận",
+      "Yêu cầu hỗ trợ khách hàng",
+      "Cảnh báo tồn kho",
+    ]) {
+      expect(within(priority).getByRole("heading", { name })).toBeVisible();
+    }
+    expect(priority.compareDocumentPosition(
+      screen.getByRole("heading", { name: "Thông tin vận hành" }),
+    ) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("links low-stock alerts to inventory for permitted users", () => {
+    const alerts = { lowStockItems: [{ id: "stock-1", name: "Gạo", onHand: 2 }] };
+    const { unmount } = renderDashboard(alerts);
+    expect(screen.queryByRole("button", { name: "Mở quản lý kho" })).toBeNull();
+    unmount();
+
+    const previousUrl = window.location.href;
+    const onNavigate = vi.fn();
+    window.addEventListener("manager:navigate", onNavigate);
+    try {
+      renderDashboard(alerts, true);
+      expect(screen.getByText("1 cảnh báo")).toBeVisible();
+      fireEvent.click(screen.getByRole("button", { name: "Mở quản lý kho" }));
+      expect(onNavigate).toHaveBeenCalledWith(
+        expect.objectContaining({ detail: expect.objectContaining({ page: "inventory" }) }),
+      );
+    } finally {
+      window.removeEventListener("manager:navigate", onNavigate);
+      window.history.replaceState(null, "", previousUrl);
+    }
+  });
+
   it("uses one full-width queue section when only orders are waiting", () => {
     renderDashboard({
       pendingOrders: [
@@ -144,6 +217,8 @@ describe("Dashboard manager command center", () => {
       pendingReservationCount: 0,
     });
 
+    expect(screen.getByRole("region", { name: "Cần xử lý" }))
+      .toHaveClass("dashboard-priority--active");
     const summary = screen.getByLabelText("Tổng yêu cầu chờ xác nhận");
     expect(summary).toHaveTextContent("1");
     expect(summary).toHaveTextContent("đơn món");
@@ -162,6 +237,25 @@ describe("Dashboard manager command center", () => {
     expect(screen.getByText("Cơm gà")).toBeInTheDocument();
   });
 
+  it("groups revenue and recent orders under the selected period", () => {
+    renderDashboard({
+      range: "month",
+      revenueTrend: [
+        { key: "2026-05-25", current: 0, previous: 0 },
+        { key: "2026-06-23", current: 0, previous: 0 },
+      ],
+    });
+
+    const period = screen.getByRole("region", { name: "Doanh thu và đơn hàng" });
+    expect(within(period).getByText("30 ngày gần nhất")).toBeVisible();
+    expect(within(period).getByText("25/05/2026 – 23/06/2026")).toBeVisible();
+    expect(within(period).getByRole("heading", { name: "Xu hướng doanh thu" })).toBeVisible();
+    expect(within(period).getByRole("heading", { name: "Đơn hàng gần đây" })).toBeVisible();
+    expect(period.compareDocumentPosition(
+      screen.getByRole("heading", { name: "Món bán chạy" }),
+    ) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("shows meaningful empty revenue copy instead of fake trend data when revenueTrend is empty", () => {
     renderDashboard({ revenueTrend: [] });
 
@@ -170,6 +264,19 @@ describe("Dashboard manager command center", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText("0.0%")).not.toBeInTheDocument();
     expect(screen.queryByText("Chưa có kỳ đối chiếu")).not.toBeInTheDocument();
+  });
+
+  it("distinguishes a successful empty result from a clear work queue", () => {
+    renderDashboard({ recentOrders: [] });
+
+    expect(screen.getByRole("region", { name: "Cần xử lý" }))
+      .not.toHaveClass("dashboard-priority--active");
+    expect(screen.getByText("Không có yêu cầu nào đang chờ").closest(".dashboard-state"))
+      .toHaveClass("dashboard-state--clear");
+    expect(screen.getByText("Chưa có đơn hàng trong thời gian đã chọn").closest(".dashboard-state"))
+      .toHaveClass("dashboard-state--empty");
+    expect(screen.getByRole("region", { name: "Các số liệu vận hành cơ bản" }))
+      .toBeVisible();
   });
 
   it("renders loading skeleton states without replacing the whole dashboard with a spinner", () => {
@@ -182,6 +289,7 @@ describe("Dashboard manager command center", () => {
       screen.getByText("Đang tải dữ liệu doanh thu..."),
     ).toBeInTheDocument();
     expect(screen.getByText("Đang tải dữ liệu đơn hàng")).toBeInTheDocument();
+    expect(screen.getByText("Đang cập nhật")).toBeVisible();
   });
 
   it("shows restaurant loading copy before empty assigned state", () => {
@@ -207,5 +315,12 @@ describe("Dashboard manager command center", () => {
       "Không thể tải dữ liệu tổng quan",
     );
     expect(screen.getByRole("button", { name: "Thử lại" })).toBeInTheDocument();
+    expect(screen.getByText("Lỗi tải dữ liệu", { exact: true })).toBeVisible();
+    expect(screen.getByText("Không thể tải thông tin vận hành.").closest(".dashboard-state"))
+      .toHaveClass("dashboard-state--error");
+    expect(screen.getByText("Không thể tải món bán chạy.")).toBeVisible();
+    expect(screen.queryByRole("region", { name: "Các số liệu vận hành cơ bản" }))
+      .not.toBeInTheDocument();
+    expect(screen.queryByText("Tồn kho ổn định")).not.toBeInTheDocument();
   });
 });

@@ -3,36 +3,58 @@ import React, {
   useState,
   useEffect,
   useMemo,
+  useRef,
   useCallback,
 } from "react";
 import {
   ChefHat,
-  CheckCircle,
+  Inbox,
+  Loader2,
+  Store,
   AlertTriangle,
-  ChevronDown,
+  ArrowDown,
   Minimize2,
   Plus,
-  Filter,
   Download,
+  History,
+  CalendarClock,
+  Settings,
 } from "lucide-react";
-import { gql, useLazyQuery, useMutation } from "@apollo/client";
+import { gql, useQuery, useMutation } from "@apollo/client";
 
 import OrderCard from "./components/OrderCard";
 import OrderModal from "./components/OrderModal";
-import ManagementPageHeader from "../shared/ManagementPageHeader";
 import ItemModal from "./components/ItemModal";
 import HistoryModal from "./components/HistoryModal";
 import NewOrderModal from "./components/NewOrderModal";
 import OrderSettingsModal from "./components/OrderSettingsModal";
+import FutureOrdersModal from "./components/FutureOrdersModal";
 
 import useOrderManagement from "../../../hooks/useOrderManagement";
 import { useNotification } from "@/hooks/useNotification";
 import useSocketOrder from "@/hooks/useSocketOrder";
-import useManagerRestaurantSelection from "@/hooks/useManagerRestaurantSelection";
+import useManagerRestaurantSelection, { getRestaurantId } from "@/hooks/useManagerRestaurantSelection";
 
+import { isForbiddenError, isUnauthenticatedError } from "@/utils/graphqlErrorUtils";
+import { toUserFacingErrorMessage } from "@/utils/userFacingError";
+import { minutesSince, normalizeTimeThresholds } from "./orderWaitTime";
 import "./OrderManagement.scss";
 
 /* ---------------- GQL ---------------- */
+const ORDER_STATUS_FEEDBACK = {
+  preparing: "Đã chuyển đơn sang chế biến",
+  ready: "Đã báo món sẵn sàng",
+  served: "Đã xác nhận trả món",
+  cancelled: "Đã hủy đơn",
+};
+
+const orderActionError = (error, fallback) =>
+  isForbiddenError(error)
+    ? "Bạn không có quyền thực hiện thao tác này."
+    : isUnauthenticatedError(error)
+      ? "Phiên đăng nhập đã hết. Hãy đăng nhập lại."
+      : toUserFacingErrorMessage(error, fallback);
+
 const ORDERS_BY_RESTAURANT_NOW = gql`
   query OrdersByRestaurantNow($restaurantId: ID!, $limit: Int, $cursor: ID) {
     ordersByRestaurantNow(
@@ -76,6 +98,10 @@ const ORDERS_BY_RESTAURANT_NOW = gql`
               price
               sellQty
               sellUnit
+            }
+            modifiers {
+              groupName
+              optionName
             }
             modifiersPrice
             unitPrice
@@ -242,6 +268,8 @@ const REQUEST_ORDER_ITEM_VOID = gql`
   }
 `;
 
+const OVERDUE_ORDER_STATUSES = new Set(["pending", "confirmed", "preparing", "ready"]);
+
 const ACTIVE_ORDER_HIDDEN_STATUSES = new Set([
   "served",
   "completed",
@@ -293,12 +321,11 @@ const resolveKitchenActionOrderId = (order, fallbackId = null) => {
   );
 };
 
-const ORDER_STATUS_KPI_DEFS = [
-  { id: "total", icon: "🧾", label: "Tổng đơn", tone: "neutral" },
-  { id: "pending", icon: "⏳", label: "Chờ xử lý", tone: "warning" },
-  { id: "preparing", icon: "👨‍🍳", label: "Đang chuẩn bị", tone: "accent" },
-  { id: "completed", icon: "✅", label: "Hoàn thành", tone: "success" },
-  { id: "cancelled", icon: "✕", label: "Đã hủy", tone: "danger" },
+const ACTIVE_ORDER_STATUS_OPTIONS = [
+  { value: "pending", label: "Chờ xác nhận" },
+  { value: "confirmed", label: "Đã xác nhận" },
+  { value: "preparing", label: "Đang chuẩn bị" },
+  { value: "ready", label: "Sẵn sàng" },
 ];
 const KITCHEN_STATUS_FILTER_OPTIONS = [
   { value: "", label: "Tất cả" },
@@ -354,7 +381,7 @@ const DishSummaryPanel = ({
   onClearHighlight,
   size = "m",
 }) => {
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => globalThis.matchMedia?.("(max-width: 720px), (max-height: 520px)")?.matches ?? false);
 
   if (!dishes || dishes.length === 0) return null;
   const hasHighlight = !!activeKey;
@@ -375,6 +402,7 @@ const DishSummaryPanel = ({
           type="button"
           onClick={() => setCollapsed(!collapsed)}
           className="om-summary__toggle"
+          aria-expanded={!collapsed}
         >
           <ChefHat size={18} />
           <span>Tóm tắt món cần làm ({dishes.length})</span>
@@ -418,6 +446,7 @@ const DishSummaryPanel = ({
                 key={dish.key}
                 type="button"
                 onClick={() => onDishClick(dish)}
+                aria-pressed={isActive}
                 className={`om-chip om-chip--${size} ${
                   isActive ? "om-chip--active" : ""
                 }`}
@@ -456,13 +485,14 @@ export const RejectOrderDialog = ({
         type="button"
         className="om-reject-dialog__backdrop"
         onClick={onCancel}
+        disabled={loading}
         aria-label="Đóng hộp thoại từ chối đơn"
       />
       <form
         className="om-reject-dialog__panel"
         onSubmit={(event) => {
           event.preventDefault();
-          onConfirm?.();
+          if (!loading) onConfirm?.();
         }}
       >
         <div className="om-reject-dialog__header">
@@ -482,6 +512,7 @@ export const RejectOrderDialog = ({
             onChange={(event) => onReasonChange?.(event.target.value)}
             placeholder="Ví dụ: Món đã hết, khách đặt sai chi nhánh..."
             rows={4}
+            readOnly={loading}
             autoFocus
             aria-invalid={Boolean(error)}
             aria-describedby={error ? "om-reject-dialog-error" : undefined}
@@ -489,7 +520,7 @@ export const RejectOrderDialog = ({
         </label>
 
         {error && (
-          <p id="om-reject-dialog-error" className="om-reject-dialog__error">
+          <p id="om-reject-dialog-error" className="om-reject-dialog__error" role="alert">
             {error}
           </p>
         )}
@@ -499,6 +530,7 @@ export const RejectOrderDialog = ({
             type="button"
             className="om-reject-dialog__cancel"
             onClick={onCancel}
+            disabled={loading}
           >
             Hủy
           </button>
@@ -520,6 +552,7 @@ const OrderManagement = () => {
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [selectedItem, setSelectedItem] = useState(null);
   const [showHistory, setShowHistory] = useState(false);
+  const [showFutureOrders, setShowFutureOrders] = useState(false);
   const [historyCustomerContext, setHistoryCustomerContext] = useState({
     customerId: "",
     customerName: "",
@@ -541,6 +574,13 @@ const OrderManagement = () => {
   const [sortBy, setSortBy] = useState("oldest");
 
   const [focusMode, setFocusMode] = useState(false);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [kitchenStatusFilter, setKitchenStatusFilter] = useState("");
+  const kitchenToggleRef = useRef(null);
+  const kitchenExitRef = useRef(null);
+  const wasInKitchenRef = useRef(false);
+  const [now, setNow] = useState(Date.now);
+  const priorityHeadingRef = useRef(null);
   const [stationMode, setStationMode] = useState("kitchen");
   const [highlightDishKey, setHighlightDishKey] = useState(null);
   const [highlightedOrderIds, setHighlightedOrderIds] = useState([]);
@@ -550,13 +590,22 @@ const OrderManagement = () => {
   };
   const {
     restaurantOptions: restaurantList,
+    restaurantsLoading,
+    error: restaurantsError,
+    refetch: refetchRestaurants,
     selectedRestaurantId,
     setSelectedRestaurantId,
   } = useManagerRestaurantSelection();
-  const [
-    loadOrders,
-    { data: ordersData, loading: ordersLoading, error: ordersError },
-  ] = useLazyQuery(ORDERS_BY_RESTAURANT_NOW, {
+  const {
+    data: ordersData,
+    loading: ordersLoading,
+    error: ordersError,
+    variables: orderQueryVariables,
+    refetch: refreshOrders,
+  } = useQuery(ORDERS_BY_RESTAURANT_NOW, {
+    variables: { restaurantId: selectedRestaurantId, limit: 100 },
+    skip: !selectedRestaurantId,
+    fetchPolicy: "network-only",
     notifyOnNetworkStatusChange: true,
   });
   const [mutUpdateOrderStatus] = useMutation(UPDATE_ORDER_STATUS);
@@ -702,24 +751,24 @@ const OrderManagement = () => {
   }, []);
 
   const refetchOrders = useCallback(
-    (fetchPolicy = "network-only") => {
+    () => {
       if (!selectedRestaurantId) return Promise.resolve();
-      return loadOrders({
-        variables: { restaurantId: selectedRestaurantId, limit: 100 },
-        fetchPolicy,
-      });
+      // Apollo reports read failures through ordersError, separately from the mutation result.
+      return refreshOrders().catch(() => undefined);
     },
-    [loadOrders, selectedRestaurantId],
+    [refreshOrders, selectedRestaurantId],
   );
 
   const orders = useMemo(() => {
     const nodes =
       ordersData?.ordersByRestaurantNow?.edges?.map((edge) => edge.node) || [];
-    return nodes.map((order) => ({
-      ...order,
-      actionOrderId: resolveKitchenActionOrderId(order, order?.id),
-    }));
-  }, [ordersData]);
+    return nodes
+      .filter((order) => selectedRestaurantId && String(order.restaurantId) === selectedRestaurantId)
+      .map((order) => ({
+        ...order,
+        actionOrderId: resolveKitchenActionOrderId(order, order.id),
+      }));
+  }, [ordersData, selectedRestaurantId]);
 
   useEffect(() => {
     setHiddenOrderIds([]);
@@ -728,7 +777,7 @@ const OrderManagement = () => {
   useEffect(() => {
     setHighlightDishKey(null);
     setHighlightedOrderIds([]);
-  }, [stationMode]);
+  }, [stationMode, kitchenStatusFilter, focusMode]);
 
   useSocketOrder(selectedRestaurantId, {
     onAny: (evt) => {
@@ -760,10 +809,6 @@ const OrderManagement = () => {
   });
 
   useEffect(() => {
-    void refetchOrders();
-  }, [refetchOrders]);
-
-  useEffect(() => {
     document.body.classList.toggle("order-kitchen-active", focusMode);
 
     if (!focusMode) {
@@ -782,7 +827,23 @@ const OrderManagement = () => {
   }, [focusMode]);
 
   useEffect(() => {
+    if (focusMode) kitchenExitRef.current?.focus({ preventScroll: true });
+    if (!focusMode && wasInKitchenRef.current) kitchenToggleRef.current?.focus({ preventScroll: true });
+    wasInKitchenRef.current = focusMode;
+  }, [focusMode]);
+
+  const orderDialogOpen = Boolean(selectedOrder || selectedItem || rejectDialog.open ||
+    showHistory || isSettingsOpen || showNewOrderModal || showFutureOrders);
+
+  useEffect(() => {
     const onKey = (e) => {
+      // A dialog can close synchronously before the same key event reaches window.
+      const startedInDialog = e.target instanceof Element && e.target.closest('[role="dialog"]');
+      if (orderDialogOpen || startedInDialog || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.key === "Escape" && focusMode) {
+        setFocusMode(false);
+        return;
+      }
       const tagName = (e.target?.tagName || "").toLowerCase();
 
       if (
@@ -792,16 +853,11 @@ const OrderManagement = () => {
         return;
       }
 
-      if (e.key === "Escape" && focusMode) {
-        setFocusMode(false);
-        return;
-      }
-
-      if (e.key.toLowerCase() === "f") setFocusMode((s) => !s);
+      if (!e.repeat && e.key.toLowerCase() === "f") setFocusMode((s) => !s);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [focusMode]);
+  }, [focusMode, orderDialogOpen]);
 
   const activeOrders = useMemo(
     () =>
@@ -861,13 +917,13 @@ const OrderManagement = () => {
   }, []);
 
   const filteredOrders = useMemo(() => {
+    if (focusMode) return activeOrders;
     const raw = searchTerm || "";
     const q = normalizeText(raw);
     const endsWithSpace = /\s$/.test(raw);
     const singleToken = q && !q.includes(" ");
 
     const matchesStatus = (order) => {
-      if (focusMode && statusFilter !== "remote_staff_pending") return true;
       if (statusFilter === "remote_staff_pending") {
         return isRemoteStaffPendingOrder(order);
       }
@@ -949,13 +1005,13 @@ const OrderManagement = () => {
     const sorted = [...filteredOrders].sort((a, b) => {
       const ta = a.createdAt ? new Date(a.createdAt).getTime() : 0;
       const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-      if (ta !== tb) return sortBy === "newest" ? tb - ta : ta - tb;
+      if (ta !== tb) return !focusMode && sortBy === "newest" ? tb - ta : ta - tb;
       return String(a.orderCode || a.id || "").localeCompare(
         String(b.orderCode || b.id || ""),
       );
     });
     return sorted;
-  }, [filteredOrders, sortBy]);
+  }, [filteredOrders, focusMode, sortBy]);
 
   const batchIndexByOrderId = useMemo(() => {
     const map = new Map();
@@ -995,11 +1051,11 @@ const OrderManagement = () => {
       orderedFilteredOrders
         .map((order) => {
           const matchesFocusItemStatus = (item) => {
-            if (!statusFilter) return true;
-            if (statusFilter === "remote_staff_pending") {
+            if (!kitchenStatusFilter) return true;
+            if (kitchenStatusFilter === "remote_staff_pending") {
               return isRemoteStaffPendingOrder(order);
             }
-            return normalizeStatus(item?.status) === statusFilter;
+            return normalizeStatus(item?.status) === kitchenStatusFilter;
           };
           const items = focusMode
             ? (order.items || []).filter(
@@ -1023,10 +1079,38 @@ const OrderManagement = () => {
       batchIndexByOrderId,
       focusMode,
       stationMode,
-      statusFilter,
+      kitchenStatusFilter,
       isRemoteStaffPendingOrder,
     ],
   );
+
+  const trackWaitTime = !focusMode && displayOrders.length > 0;
+  useEffect(() => {
+    if (!trackWaitTime) return;
+    setNow(Date.now());
+    const timer = window.setInterval(() => setNow(Date.now()), 15_000);
+    return () => window.clearInterval(timer);
+  }, [trackWaitTime]);
+
+  const { priorityOrders, remainingOrders } = useMemo(() => {
+    if (focusMode) return { priorityOrders: [], remainingOrders: displayOrders };
+
+    const priorityOrders = [];
+    const remainingOrders = [];
+    const { warn } = normalizeTimeThresholds(timeSettings);
+    for (const order of displayOrders) {
+      const status = normalizeStatus(order.currentStatus);
+      const isOverdue =
+        OVERDUE_ORDER_STATUSES.has(status) &&
+        minutesSince(order.createdAt, now) >= warn;
+      if (status === "pending" || isOverdue) {
+        priorityOrders.push({ order, isOverdue });
+      } else {
+        remainingOrders.push(order);
+      }
+    }
+    return { priorityOrders, remainingOrders };
+  }, [displayOrders, focusMode, now, timeSettings]);
 
   const focusItemCount = useMemo(
     () =>
@@ -1136,20 +1220,44 @@ const OrderManagement = () => {
       });
   }, [displayOrders]);
 
-  const stats = useMemo(() => {
-    const countByStatus = (statuses) =>
-      orders.filter((order) =>
-        statuses.includes(normalizeStatus(order.currentStatus)),
-      ).length;
+  const visibleStatusCounts = useMemo(() => {
+    const counts = new Map();
+    if (focusMode) return counts;
+    for (const order of displayOrders) {
+      const status = normalizeStatus(order.currentStatus);
+      const key = ACTIVE_ORDER_STATUS_OPTIONS.some(({ value }) => value === status)
+        ? status
+        : "other";
+      counts.set(key, (counts.get(key) || 0) + 1);
+    }
+    return counts;
+  }, [displayOrders, focusMode]);
 
-    return {
-      total: orders.length,
-      pending: countByStatus(["pending"]),
-      preparing: countByStatus(["preparing"]),
-      completed: countByStatus(["completed"]),
-      cancelled: countByStatus(["cancelled"]),
-    };
-  }, [orders]);
+  const hasOrderFilters = Boolean(
+    searchTerm || statusFilter || tableFilter || dateFrom || dateTo || sortBy !== "oldest",
+  );
+  const hasAdditionalFilters = Boolean(tableFilter || dateFrom || dateTo || sortBy !== "oldest");
+  const hasCurrentScope = Boolean(
+    selectedRestaurantId && orderQueryVariables?.restaurantId === selectedRestaurantId,
+  );
+  const loadError = selectedRestaurantId
+    ? hasCurrentScope && !ordersLoading && ordersError
+    : !restaurantsLoading && restaurantsError;
+  const showOrderCounts = Boolean(hasCurrentScope && ordersData?.ordersByRestaurantNow && !loadError);
+  const orderListLoading = selectedRestaurantId
+    ? !loadError && !showOrderCounts
+    : restaurantsLoading;
+  const orderListRefreshing = showOrderCounts && ordersLoading;
+  const canRetry = loadError && !isForbiddenError(loadError) && !isUnauthenticatedError(loadError);
+  const emptyFilter = focusMode ? kitchenStatusFilter : hasOrderFilters && activeOrders.length > 0;
+  const clearOrderFilters = () => {
+    setSearchTerm("");
+    setStatusFilter("");
+    setTableFilter("");
+    setDateFrom("");
+    setDateTo("");
+    setSortBy("oldest");
+  };
 
   const mergeSelectedOrderMetadata = useCallback(
     (updatedOrder, fallbackOrder = null) => {
@@ -1187,6 +1295,7 @@ const OrderManagement = () => {
           },
         });
         const updated = data?.updateOrderStatus;
+        if (!updated) throw new Error("Không thể cập nhật đơn hàng. Vui lòng thử lại.");
         setSelectedOrder((prev) => {
           if (!prev) return prev;
           if (
@@ -1208,10 +1317,10 @@ const OrderManagement = () => {
             prev.includes(hiddenId) ? prev : [...prev, hiddenId],
           );
         }
+        showNotification(ORDER_STATUS_FEEDBACK[status] || "Đã cập nhật đơn hàng", "success");
         await refetchOrders();
       } catch (err) {
-        console.error(err);
-        showNotification(err?.message || "Lỗi cập nhật", "error");
+        showNotification(orderActionError(err, "Không thể cập nhật đơn hàng. Vui lòng thử lại."), "error");
       }
     },
     [
@@ -1225,7 +1334,7 @@ const OrderManagement = () => {
 
   const handleUpdateItemStatus = useCallback(
     (orderId, itemKey, nextStatus) => {
-      const order = displayOrders.find(
+      const order = activeOrders.find(
         (item) => item.id === orderId || item.actionOrderId === orderId,
       );
       const targetOrderId =
@@ -1247,7 +1356,7 @@ const OrderManagement = () => {
       });
     },
     [
-      displayOrders,
+      activeOrders,
       mergeSelectedOrderMetadata,
       refetchOrders,
       selectedRestaurantId,
@@ -1330,7 +1439,7 @@ const OrderManagement = () => {
 
     setRejectDialog((prev) => ({ ...prev, loading: true, error: "" }));
     try {
-      await mutRejectIncomingOrder({
+      const { data } = await mutRejectIncomingOrder({
         variables: {
           input: {
             id: targetOrderId,
@@ -1339,14 +1448,15 @@ const OrderManagement = () => {
           },
         },
       });
-      await refetchOrders();
-      showNotification("Đã từ chối đơn từ xa", "warning");
+      if (!data?.rejectIncomingOrder?.order) throw new Error("Không thể từ chối đơn. Vui lòng thử lại.");
+      showNotification("Đã từ chối đơn từ xa", "success");
       handleCloseRejectDialog();
+      await refetchOrders();
     } catch (err) {
       setRejectDialog((prev) => ({
         ...prev,
         loading: false,
-        error: err?.message || "Không thể từ chối đơn. Vui lòng thử lại.",
+        error: orderActionError(err, "Không thể từ chối đơn. Vui lòng thử lại."),
       }));
     }
   }, [
@@ -1366,31 +1476,46 @@ const OrderManagement = () => {
         (item) => item.id === orderId || item.actionOrderId === orderId,
       );
       const targetOrderId = resolveKitchenActionOrderId(order, orderId);
-      await mutConfirmIncomingOrder({
-        variables: {
-          input: { id: targetOrderId, restaurantId: selectedRestaurantId },
-        },
-      });
-      await refetchOrders();
+      if (!targetOrderId || !selectedRestaurantId) return;
+      try {
+        const { data } = await mutConfirmIncomingOrder({
+          variables: {
+            input: { id: targetOrderId, restaurantId: selectedRestaurantId },
+          },
+        });
+        if (!data?.confirmIncomingOrder?.order) throw new Error("Không thể xác nhận đơn từ xa. Vui lòng thử lại.");
+        showNotification("Đã xác nhận đơn từ xa", "success");
+        await refetchOrders();
+      } catch (error) {
+        showNotification(orderActionError(error, "Không thể xác nhận đơn từ xa. Vui lòng thử lại."), "error");
+      }
     },
-    [
-      displayOrders,
-      mutConfirmIncomingOrder,
-      refetchOrders,
-      selectedRestaurantId,
-    ],
+    [displayOrders, mutConfirmIncomingOrder, refetchOrders, selectedRestaurantId, showNotification],
   );
 
   const handleCreateTemporaryBill = useCallback(
     async (order) => {
       const targetOrderId = resolveKitchenActionOrderId(order, order?.id);
       if (!targetOrderId || !selectedRestaurantId) return;
-      await mutCreateTempBillJob({
-        variables: {
-          input: { orderId: targetOrderId, restaurantId: selectedRestaurantId },
-        },
-      });
-      showNotification("Đã tạo print job in tạm tính.", "success");
+      const fallback = "Không thể gửi lệnh in tạm tính. Vui lòng thử lại.";
+      try {
+        const { data } = await mutCreateTempBillJob({
+          variables: {
+            input: { orderId: targetOrderId, restaurantId: selectedRestaurantId },
+          },
+        });
+        const result = data?.createTemporaryBillPrintJob;
+        if (result?.ok !== true) {
+          showNotification(toUserFacingErrorMessage(result?.message, fallback), "error");
+          return;
+        }
+        showNotification("Đã gửi lệnh in tạm tính", "success");
+      } catch (error) {
+        const message = error?.message === "Only confirmed orders can be printed"
+          ? "Chỉ in tạm tính cho đơn đã xác nhận."
+          : orderActionError(error, fallback);
+        showNotification(message, "error");
+      }
     },
     [mutCreateTempBillJob, selectedRestaurantId, showNotification],
   );
@@ -1497,36 +1622,145 @@ const OrderManagement = () => {
     >
       <div className="om-wrapper">
         {!focusMode ? (
-          <ManagementPageHeader
-            eyebrow="ORDER MANAGER"
-            title="Quản lý đơn hàng"
-            subtitle="Xử lý đơn tại chỗ, mang đi, giao hàng và thanh toán trong ca làm."
-            icon="🍽️"
-            statsPlacement="none"
-            searchValue={searchTerm}
-            onSearchChange={setSearchTerm}
-            searchPlaceholder="Tìm mã đơn, khách, bàn, món..."
-            selectedRestaurant={selectedRestaurantId}
-            onRestaurantChange={setSelectedRestaurantId}
-            restaurantList={restaurantList}
-            quickActions={[
-              {
-                icon: "🕘",
-                label: "Lịch sử",
-                onClick: () => setShowHistory(true),
-              },
-              {
-                icon: "⚙️",
-                label: "Cài đặt",
-                onClick: () => setIsSettingsOpen(true),
-              },
-            ]}
-            primaryAction={{
-              icon: focusMode ? "🡼" : "🡾",
-              label: focusMode ? "Thoát chế độ Bếp" : "Chế độ Bếp",
-              onClick: () => setFocusMode(!focusMode),
-            }}
-          />
+          <section className="om-order-controls" aria-labelledby="om-order-title">
+            <header className="om-order-controls__row">
+              <h1 id="om-order-title">Quản lý đơn hàng</h1>
+              <div className="om-order-controls__buttons">
+                <button type="button" className="om-control-action" onClick={() => setShowHistory(true)}>
+                  <History size={16} aria-hidden="true" /> Lịch sử
+                </button>
+                <button type="button" className="om-control-action" onClick={() => setIsSettingsOpen(true)}>
+                  <Settings size={16} aria-hidden="true" /> Cài đặt
+                </button>
+                <button type="button" className="om-control-action" onClick={() => setShowFutureOrders(true)}
+                  disabled={!selectedRestaurantId}>
+                  <CalendarClock size={16} aria-hidden="true" /> Đơn đặt trước
+                </button>
+                <button type="button" className="om-control-action" ref={kitchenToggleRef} onClick={() => setFocusMode(true)}>
+                  <ChefHat size={16} aria-hidden="true" /> Chế độ Bếp
+                </button>
+              </div>
+            </header>
+
+            <div className="om-order-controls__fields" role="group" aria-label="Bộ lọc đơn hàng">
+              <label className="om-order-controls__search">
+                Tìm đơn hàng
+                <input type="search" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
+                  placeholder="Mã đơn, khách, bàn, món…" />
+              </label>
+              <label>
+                Chi nhánh
+                <select value={selectedRestaurantId || ""}
+                  onChange={(e) => setSelectedRestaurantId(e.target.value)}
+                  disabled={!restaurantList.length}>
+                  {!selectedRestaurantId && <option value="">Chọn chi nhánh</option>}
+                  {restaurantList.map((restaurant) => (
+                    <option key={getRestaurantId(restaurant)} value={getRestaurantId(restaurant)}>
+                      {restaurant.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Trạng thái đơn
+                <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+                  <option value="">Tất cả trạng thái</option>
+                  {ACTIVE_ORDER_STATUS_OPTIONS.map(({ value, label }) => (
+                    <option key={value} value={value}>{label}</option>
+                  ))}
+                  <option value="remote_staff_pending">Đơn từ xa chờ xác nhận</option>
+                </select>
+              </label>
+              <button
+                type="button"
+                className="om-control-action om-order-controls__more"
+                aria-expanded={mobileFiltersOpen}
+                aria-controls="om-order-extra-filters"
+                onClick={() => setMobileFiltersOpen((open) => !open)}
+              >
+                {mobileFiltersOpen ? "Thu gọn bộ lọc" : "Lọc thêm"}
+                {hasAdditionalFilters && " · Đang áp dụng"}
+              </button>
+              <div id="om-order-extra-filters" className={`om-order-controls__extras ${mobileFiltersOpen ? "is-open" : ""}`}>
+                <label>
+                  Loại đơn
+                  <select value={tableFilter} onChange={(e) => setTableFilter(e.target.value)}>
+                    <option value="">Tất cả loại</option>
+                    <option value="dine_in">Tại bàn</option>
+                    <option value="takeaway">Mang về</option>
+                    <option value="delivery">Giao hàng</option>
+                  </select>
+                </label>
+                <label>
+                  Sắp xếp đơn hàng
+                  <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+                    <option value="oldest">Cũ nhất trước</option>
+                    <option value="newest">Mới nhất trước</option>
+                  </select>
+                </label>
+                <details className="om-order-controls__dates">
+                  <summary>Ngày tạo{(dateFrom || dateTo) && " · Đang lọc"}</summary>
+                  <div>
+                    <label>
+                      Từ ngày
+                      <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
+                    </label>
+                    <label>
+                      Đến ngày
+                      <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
+                    </label>
+                  </div>
+                </details>
+              </div>
+              <button type="button" className="om-control-action" onClick={clearOrderFilters} disabled={!hasOrderFilters}>
+                Xóa bộ lọc
+              </button>
+            </div>
+
+            <div className="om-order-controls__row om-order-controls__footer">
+              <div className="om-order-controls__buttons">
+                {showOrderCounts && priorityOrders.length > 0 && (
+                  <button
+                    type="button"
+                    className="om-order-queue-shortcut"
+                    onClick={() => {
+                      priorityHeadingRef.current?.scrollIntoView({ block: "start" });
+                      priorityHeadingRef.current?.focus({ preventScroll: true });
+                    }}
+                  >
+                    <span>{priorityOrders.length} đơn cần xử lý</span>
+                    <ArrowDown size={16} aria-hidden="true" />
+                  </button>
+                )}
+                <button type="button" className="om-control-action" onClick={handleExportCsv}
+                  disabled={!showOrderCounts || !displayOrders.length}>
+                  <Download size={16} aria-hidden="true" /> Xuất CSV
+                </button>
+                <button type="button" className="om-control-action om-control-action--primary"
+                  onClick={() => setShowNewOrderModal(true)} disabled={!selectedRestaurantId}>
+                  <Plus size={16} aria-hidden="true" /> Đơn mới
+                </button>
+              </div>
+              {showOrderCounts && (
+                <div className="om-order-counts" role="status">
+                  <strong>{displayOrders.length.toLocaleString("vi-VN")} đơn đang hiển thị</strong>
+                  <ul aria-label="Trạng thái của các đơn đang hiển thị">
+                    {ACTIVE_ORDER_STATUS_OPTIONS.map(({ value, label }) => (
+                      <li key={value}>
+                        <span>{label}</span> <b>{(visibleStatusCounts.get(value) || 0).toLocaleString("vi-VN")}</b>
+                      </li>
+                    ))}
+                    {visibleStatusCounts.has("other") && (
+                      <li><span>Trạng thái khác</span> <b>{visibleStatusCounts.get("other").toLocaleString("vi-VN")}</b></li>
+                    )}
+                  </ul>
+                  {ordersData.ordersByRestaurantNow?.pageInfo?.hasNextPage && (
+                    <small>Chỉ lọc trong các đơn đã tải. Mở Lịch sử để tra cứu thêm.</small>
+                  )}
+                </div>
+              )}
+            </div>
+          </section>
         ) : (
           <header className="om-header">
             <div>
@@ -1535,58 +1769,35 @@ const OrderManagement = () => {
                 <h1>{activeStationMeta.title}</h1>
               </div>
               <div className="om-header__meta" aria-live="polite">
-                <span>{focusItemCount.toLocaleString("vi-VN")} món</span>
-                <span>•</span>
-                <span>{displayOrders.length.toLocaleString("vi-VN")} đơn</span>
-                <span>•</span>
-                <span>
-                  {sortBy === "oldest"
-                    ? "Ưu tiên đơn cũ nhất trước"
-                    : "Ưu tiên đơn mới nhất trước"}
-                </span>
+                {showOrderCounts ? (
+                  <>
+                    <span>{focusItemCount.toLocaleString("vi-VN")} món</span>
+                    <span>•</span>
+                    <span>{displayOrders.length.toLocaleString("vi-VN")} đơn</span>
+                    <span>•</span>
+                    <span>Cũ nhất trước</span>
+                  </>
+                ) : <span>{orderListLoading ? "Đang tải dữ liệu…" : "Chưa có dữ liệu"}</span>}
               </div>
             </div>
             <div className="om-header__actions">
               <button
                 type="button"
                 onClick={() => setFocusMode(false)}
+                ref={kitchenExitRef}
                 className="om-btn-focus om-btn-focus--active"
               >
                 <Minimize2 size={18} />
-                <span>Thoát màn hình chế biến</span>
+                <span>Thoát Bếp</span>
               </button>
             </div>
           </header>
         )}
 
-        {!focusMode && (
-          <section className="om-kpi-panel" aria-label="Tổng quan đơn hàng">
-            {ORDER_STATUS_KPI_DEFS.map((item) => (
-              <article
-                key={item.id}
-                className={`om-kpi-card om-kpi-card--${item.tone}`}
-              >
-                <span className="om-kpi-card__icon" aria-hidden="true">
-                  {item.icon}
-                </span>
-                <div className="om-kpi-card__body">
-                  <span className="om-kpi-card__label">{item.label}</span>
-                  <strong className="om-kpi-card__value">
-                    {stats[item.id].toLocaleString("vi-VN")}
-                  </strong>
-                </div>
-              </article>
-            ))}
-          </section>
-        )}
-
-        <section
-          className={`om-toolbar ${focusMode ? "om-toolbar--focus" : ""}`}
-          aria-label={focusMode ? "Điều khiển màn hình chế biến" : "Bộ lọc đơn hàng"}
-        >
-          <div className="om-toolbar__inner">
-            <div className="om-toolbar__filters">
-              {focusMode && (
+        {focusMode && (
+          <section className="om-toolbar om-toolbar--focus" aria-label="Điều khiển màn hình chế biến">
+            <div className="om-toolbar__inner">
+              <div className="om-toolbar__filters">
                 <div
                   className="om-station-switcher"
                   role="group"
@@ -1594,7 +1805,7 @@ const OrderManagement = () => {
                 >
                   {PREP_STATION_OPTIONS.map((option) => {
                     const isActive = stationMode === option.value;
-                    const count = stationQueueCounts[option.value] || 0;
+                    const count = showOrderCounts ? stationQueueCounts[option.value] : null;
                     return (
                       <button
                         key={option.value}
@@ -1603,189 +1814,37 @@ const OrderManagement = () => {
                           isActive ? "om-station-switcher__btn--active" : ""
                         }`}
                         aria-pressed={isActive}
-                        aria-label={`${option.label}, ${count} món cần xử lý`}
+                        aria-label={count === null ? option.label : `${option.label}, ${count} món cần xử lý`}
                         onClick={() => setStationMode(option.value)}
                       >
                         <span>{option.shortLabel}</span>
-                        <strong>{count}</strong>
+                        {count !== null && <strong>{count}</strong>}
                       </button>
                     );
                   })}
                 </div>
-              )}
-
-              <div className="om-filter-group">
-                {focusMode ? (
-                  <div className="om-field om-field--kitchen-status">
-                    <span className="om-field__label">Trạng thái món</span>
-                    <div
-                      className="om-status-segmented"
-                      role="group"
-                      aria-label="Trạng thái món"
-                    >
-                      {KITCHEN_STATUS_FILTER_OPTIONS.map((option) => (
-                        <button
-                          key={option.value || "all"}
-                          type="button"
-                          className={`om-status-segmented__btn ${
-                            statusFilter === option.value
-                              ? "om-status-segmented__btn--active"
-                              : ""
-                          }`}
-                          onClick={() => setStatusFilter(option.value)}
-                          aria-pressed={statusFilter === option.value}
-                        >
-                          {option.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                ) : (
-                  <label className="om-field">
-                    <span className="om-field__label">Trạng thái đơn</span>
-                    <span className="om-select-wrapper">
-                      <select
-                        value={statusFilter}
-                        onChange={(e) => setStatusFilter(e.target.value)}
-                        className="om-select-input"
-                        aria-label="Trạng thái đơn"
-                      >
-                        <option value="">Tất cả trạng thái</option>
-                        <option value="pending">Chờ xác nhận</option>
-                        <option value="remote_staff_pending">
-                          Đơn từ xa chờ xác nhận
-                        </option>
-                        <option value="confirmed">Đã xác nhận</option>
-                        <option value="preparing">Đang chuẩn bị</option>
-                        <option value="ready">Sẵn sàng</option>
-                      </select>
-                      <Filter size={16} className="om-select-icon-left" />
-                      <ChevronDown size={14} className="om-select-icon-right" />
-                    </span>
-                  </label>
-                )}
-
-                {!focusMode && (
-                  <label className="om-field">
-                    <span className="om-field__label">Loại đơn</span>
-                    <span className="om-select-wrapper">
-                      <select
-                        value={tableFilter}
-                        onChange={(e) => setTableFilter(e.target.value)}
-                        className="om-select-input"
-                        aria-label="Loại đơn"
-                      >
-                        <option value="">Tất cả loại</option>
-                        <option value="dine_in">Tại bàn</option>
-                        <option value="takeaway">Mang về</option>
-                        <option value="delivery">Giao hàng</option>
-                      </select>
-                      <ChevronDown size={14} className="om-select-icon-right" />
-                    </span>
-                  </label>
-                )}
-                {!focusMode && (
-                  <>
-                    <label className="om-field">
-                      <span className="om-field__label">Từ ngày</span>
-                      <span className="om-select-wrapper">
-                        <input
-                          type="date"
-                          value={dateFrom}
-                          onChange={(e) => setDateFrom(e.target.value)}
-                          className="om-select-input"
-                          aria-label="Từ ngày"
-                        />
-                      </span>
-                    </label>
-                    <label className="om-field">
-                      <span className="om-field__label">Đến ngày</span>
-                      <span className="om-select-wrapper">
-                        <input
-                          type="date"
-                          value={dateTo}
-                          onChange={(e) => setDateTo(e.target.value)}
-                          className="om-select-input"
-                          aria-label="Đến ngày"
-                        />
-                      </span>
-                    </label>
-                    <label className="om-field">
-                      <span className="om-field__label">Sắp xếp</span>
-                      <span className="om-select-wrapper">
-                        <select
-                          value={sortBy}
-                          onChange={(e) => setSortBy(e.target.value)}
-                          className="om-select-input"
-                          aria-label="Sắp xếp đơn hàng"
-                        >
-                          <option value="oldest">Cũ nhất trước</option>
-                          <option value="newest">Mới nhất trước</option>
-                        </select>
-                        <ChevronDown
-                          size={14}
-                          className="om-select-icon-right"
-                        />
-                      </span>
-                    </label>
-                  </>
-                )}
+                <label className="om-kitchen-field">
+                  Trạng thái món
+                  <select value={kitchenStatusFilter} onChange={(e) => setKitchenStatusFilter(e.target.value)}>
+                    {KITCHEN_STATUS_FILTER_OPTIONS.map(({ value, label }) => (
+                      <option key={value} value={value}>{label}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="om-kitchen-field">
+                  Cỡ thẻ
+                  <select value={chipSize} onChange={(e) => setChipSize(e.target.value)}>
+                    {CHIP_SIZE_OPTIONS.map(({ value, label }) => (
+                      <option key={value} value={value}>{label}</option>
+                    ))}
+                  </select>
+                </label>
               </div>
             </div>
+          </section>
+        )}
 
-            <div className="om-toolbar__actions">
-              {focusMode ? (
-                <div className="om-size-control om-size-control--segmented">
-                  <span>Cỡ thẻ:</span>
-                  <div
-                    className="om-size-segmented"
-                    role="group"
-                    aria-label="Cỡ thẻ món"
-                  >
-                    {CHIP_SIZE_OPTIONS.map((option) => (
-                      <button
-                        key={option.value}
-                        type="button"
-                        className={`om-size-segmented__btn ${
-                          chipSize === option.value
-                            ? "om-size-segmented__btn--active"
-                            : ""
-                        }`}
-                        onClick={() => setChipSize(option.value)}
-                        aria-pressed={chipSize === option.value}
-                      >
-                        {option.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  className="om-btn-outline"
-                  onClick={handleExportCsv}
-                >
-                  <Download size={18} />
-                  <span>Xuất BC</span>
-                </button>
-              )}
-
-              {!focusMode && (
-                <button
-                  type="button"
-                  onClick={() => setShowNewOrderModal(true)}
-                  disabled={!selectedRestaurantId}
-                  className="om-btn-primary"
-                >
-                  <Plus size={18} />
-                  <span>Đơn mới</span>
-                </button>
-              )}
-            </div>
-          </div>
-        </section>
-
-        {focusMode && dishSummaries.length > 0 && (
+        {focusMode && showOrderCounts && dishSummaries.length > 0 && (
           <DishSummaryPanel
             dishes={dishSummaries}
             activeKey={highlightDishKey}
@@ -1798,60 +1857,105 @@ const OrderManagement = () => {
         <section
           className="om-content"
           aria-label={focusMode ? "Danh sách món theo khu vực" : "Danh sách đơn hàng"}
-          aria-live="polite"
         >
-          {ordersLoading ? (
-            <div
-              className="om-skeleton-grid"
-              aria-label="Đang tải dữ liệu đơn hàng"
-            >
-              {Array.from({ length: 6 }).map((_, index) => (
-                <article className="om-skeleton-card" key={index}>
-                  <div className="om-skeleton-card__top" />
-                  <div className="om-skeleton-card__line om-skeleton-card__line--wide" />
-                  <div className="om-skeleton-card__line" />
-                  <div className="om-skeleton-card__items">
-                    <span />
-                    <span />
-                    <span />
-                  </div>
-                </article>
-              ))}
-            </div>
-          ) : ordersError ? (
+          {orderListRefreshing && (
+            <p className="om-list-status" role="status">
+              <Loader2 size={16} aria-hidden="true" /> Đang cập nhật…
+            </p>
+          )}
+          {orderListLoading ? (
+            <>
+              <p className="om-list-status" role="status">
+                <Loader2 size={16} aria-hidden="true" />
+                {selectedRestaurantId ? "Đang tải đơn hàng…" : "Đang tải chi nhánh…"}
+              </p>
+              <div className="om-skeleton-grid" aria-hidden="true">
+                {Array.from({ length: 3 }).map((_, index) => (
+                  <article className="om-skeleton-card" key={index}>
+                    <div className="om-skeleton-card__top" />
+                    <div className="om-skeleton-card__line om-skeleton-card__line--wide" />
+                    <div className="om-skeleton-card__line" />
+                  </article>
+                ))}
+              </div>
+            </>
+          ) : loadError ? (
             <div className="om-state om-state--error" role="alert">
-              <AlertTriangle size={48} />
-              <h3>Không tải được đơn hàng</h3>
-              <p>{ordersError.message}</p>
-              {selectedRestaurantId && (
+              <div className="om-state__icon-bg"><AlertTriangle size={24} aria-hidden="true" /></div>
+              <h3>{selectedRestaurantId ? "Không tải được đơn hàng" : "Không tải được chi nhánh"}</h3>
+              <p>
+                {isForbiddenError(loadError)
+                  ? "Bạn không có quyền truy cập dữ liệu này."
+                  : isUnauthenticatedError(loadError)
+                    ? "Phiên đăng nhập đã hết. Hãy đăng nhập lại."
+                    : "Vui lòng thử tải lại."}
+              </p>
+              {canRetry && (
                 <button
                   type="button"
-                  className="om-state__retry"
-                  onClick={() => void refetchOrders()}
+                  className="om-state__action"
+                  onClick={() => {
+                    if (selectedRestaurantId) void refetchOrders();
+                    else void refetchRestaurants?.().catch(() => undefined);
+                  }}
                 >
                   Thử tải lại
                 </button>
               )}
             </div>
+          ) : !selectedRestaurantId ? (
+            <div className="om-state">
+              <div className="om-state__icon-bg"><Store size={24} aria-hidden="true" /></div>
+              <h3>{restaurantList.length ? "Chưa chọn chi nhánh" : "Không có chi nhánh khả dụng"}</h3>
+              <p>{restaurantList.length ? "Chọn chi nhánh để xem đơn hàng." : "Hãy kiểm tra phạm vi quản lý của tài khoản."}</p>
+              {restaurantList.length > 0 && focusMode && (
+                <button type="button" className="om-state__action" onClick={() => setFocusMode(false)}>
+                  Về trang Đơn hàng
+                </button>
+              )}
+            </div>
           ) : displayOrders.length === 0 ? (
             <div className="om-state om-state--empty">
-              <div className="om-state__icon-bg">
-                <CheckCircle size={40} />
-              </div>
+              <div className="om-state__icon-bg"><Inbox size={24} aria-hidden="true" /></div>
               <h3>
-                {focusMode
-                  ? activeStationMeta.emptyTitle
-                  : "Chưa có đơn hàng trong bộ lọc hiện tại."}
+                {emptyFilter
+                  ? focusMode ? "Không có món khớp bộ lọc" : "Không có đơn khớp bộ lọc"
+                  : focusMode ? activeStationMeta.emptyTitle : "Chưa có đơn đang xử lý"}
               </h3>
               <p>
-                {focusMode
-                  ? activeStationMeta.emptyCopy
-                  : "Điều chỉnh bộ lọc hoặc chờ đơn mới được đồng bộ realtime."}
+                {emptyFilter
+                  ? "Hãy đổi hoặc xóa bộ lọc để xem thêm."
+                  : focusMode ? activeStationMeta.emptyCopy : "Đơn mới của chi nhánh sẽ tự xuất hiện tại đây."}
               </p>
+              {emptyFilter && (
+                <button
+                  type="button"
+                  className="om-state__action"
+                  onClick={focusMode ? () => setKitchenStatusFilter("") : clearOrderFilters}
+                >
+                  {focusMode ? "Xóa bộ lọc món" : "Xem tất cả đơn"}
+                </button>
+              )}
             </div>
           ) : (
             <div className="om-grid">
-              {displayOrders.map((order) => (
+              {priorityOrders.length > 0 && (
+                <h2 className="om-order-queue-title" ref={priorityHeadingRef} tabIndex={-1}>
+                  <AlertTriangle size={18} aria-hidden="true" />
+                  Cần xử lý <span>{priorityOrders.length} đơn</span>
+                </h2>
+              )}
+              {[
+                ...priorityOrders,
+                ...(priorityOrders.length && remainingOrders.length
+                  ? [{ heading: true }]
+                  : []),
+                ...remainingOrders.map((order) => ({ order })),
+              ].map(({ order, isOverdue, heading }) => heading ? (
+                <h2 className="om-order-queue-title om-order-queue-title--plain" key="remaining-heading">
+                  Đơn còn lại
+                </h2>
+              ) : (
                 <div
                   key={order.id}
                   data-order-id={order.id}
@@ -1874,7 +1978,10 @@ const OrderManagement = () => {
                     }}
                     onRejectOrder={handleRejectOrder}
                     isRemoteStaffPending={isRemoteStaffPendingOrder(order)}
-                    onViewOrder={() => setSelectedOrder(order)}
+                    onViewOrder={() => {
+                      const fullOrder = focusMode && activeOrders.find((entry) => entry.id === order.id);
+                      setSelectedOrder(fullOrder ? { ...order, items: fullOrder.items } : order);
+                    }}
                     onViewItem={(data) => setSelectedItem(data)}
                     isFocusMode={focusMode}
                     onQuickItemDone={handleUpdateItemStatus}
@@ -1890,12 +1997,26 @@ const OrderManagement = () => {
                     }}
                     timeThresholds={timeSettings}
                     timeColors={timeColors}
+                    now={focusMode ? undefined : now}
+                    isOverdue={isOverdue}
                   />
                 </div>
               ))}
             </div>
           )}
         </section>
+
+        {showFutureOrders && !focusMode && (
+          <FutureOrdersModal
+            open
+            restaurantId={selectedRestaurantId}
+            onClose={() => setShowFutureOrders(false)}
+            onViewOrder={(orderId) => {
+              setShowFutureOrders(false);
+              void openOrderDetailById(orderId);
+            }}
+          />
+        )}
 
         {showNewOrderModal && (
           <NewOrderModal
