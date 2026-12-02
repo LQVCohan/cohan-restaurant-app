@@ -30,3 +30,5 @@
 ## Kiểm tra trên GitHub
 
 - Các cập nhật thuộc nhánh của [PR nháp #1533](https://github.com/LQVCohan/cohan-restaurant-app/pull/1533). GitHub Actions lưu kết quả của từng lần chạy tại [tab Checks](https://github.com/LQVCohan/cohan-restaurant-app/pull/1533/checks).
+- [CI đầu tiên](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/46822992183) đã qua backend, lint, unit test, RBAC, component test cho mã thay đổi và build frontend. Bước cài Chromium dừng vì phiên bản Playwright trong lockfile chưa hỗ trợ Ubuntu 26.04 trên `ubuntu-latest`. Smoke test bị bỏ qua ở lượt đó.
+- Ghim runner của job frontend trong `.github/workflows/ci.yml` vào `ubuntu-24.04`, phiên bản có trong danh sách hệ điều hành hỗ trợ của Playwright đã cài. Job backend tiếp tục dùng cấu hình hiện có. Kết quả chạy lại nằm ở tab Checks của PR.

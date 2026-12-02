@@ -9,6 +9,8 @@ ManagerLayout loads the foundation into the manager shell. Header toggles the ex
 - Add Chromium regression coverage for dark-mode button and finance heading contrast, plus visible keyboard focus. Verify the shared controls in Chromium and smoke-test Dashboard, Orders, Staff, Schedules, Finance and Tables at desktop and phone widths using mocked responses.
 - Run conflict, GraphQL, build and relevant component checks. Record results and any gaps in the Trellis journal.
 
+- Pin the CI frontend runner to Ubuntu 24.04 so the locked Playwright version can install Chromium. The Ubuntu 26.04 runner currently fails before the browser tests.
+
 Production data, server contracts, and deployment are outside this task.
 
 ## Verification
