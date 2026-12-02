@@ -1,0 +1,25 @@
+# Lịch sử thay đổi
+
+Các mốc chọn lọc từ commit và hồ sơ Trellis có thể kiểm chứng. Ngày ghi dưới đây là ngày của mốc code; thông tin phát hành theo phiên bản nằm trong [log phát hành](RELEASE_DEPLOY.md). [Lịch sử main tại mốc chốt](https://github.com/LQVCohan/cohan-restaurant-app/commits/ceebf2c913fd632035552518766f3073ad8369df)
+
+## Đang chờ tích hợp ngày 02/12/2026
+
+- #1533, `01a167518`: UI foundation quản trị, focus bàn phím, tương phản Tài chính chế độ tối, hai test hồi quy và runner Ubuntu 24.04 cho CI frontend. [PR nháp](https://github.com/LQVCohan/cohan-restaurant-app/pull/1533)
+
+## Đã vào main
+
+| Ngày | Thay đổi | Bằng chứng |
+| --- | --- | --- |
+| 01/12/2026 | Mở đơn đang phục vụ từ bàn theo phạm vi và quyền | [`ceebf2c91`](https://github.com/LQVCohan/cohan-restaurant-app/commit/ceebf2c91) |
+| 01/12/2026 | Hàng đợi ưu tiên cho bàn và sơ đồ theo trạng thái vận hành | [`b5b0a5d23`](https://github.com/LQVCohan/cohan-restaurant-app/commit/b5b0a5d23) · [`fccdbb14d`](https://github.com/LQVCohan/cohan-restaurant-app/commit/fccdbb14d) |
+| 01/12/2026 | Theme và trạng thái Đơn hàng, giao diện mobile và workspace bếp | [`6533e68f4`](https://github.com/LQVCohan/cohan-restaurant-app/commit/6533e68f4) · [`fa2c89bb9`](https://github.com/LQVCohan/cohan-restaurant-app/commit/fa2c89bb9) |
+| 20/11/2026 | Ưu tiên đơn cần xử lý, bộ lọc và số kết quả, bố cục thẻ và chi tiết | [`b20599a0c`](https://github.com/LQVCohan/cohan-restaurant-app/commit/b20599a0c) · [`e17f2671c`](https://github.com/LQVCohan/cohan-restaurant-app/commit/e17f2671c) · [`c6f174b88`](https://github.com/LQVCohan/cohan-restaurant-app/commit/c6f174b88) |
+| 20/11/2026 | Dashboard với hàng đợi tác vụ, hoạt động theo kỳ, toolbar gọn, trạng thái responsive và màu sage dùng chung | [Range 5 commit dashboard](https://github.com/LQVCohan/cohan-restaurant-app/compare/593144970...3b92e3e3f) |
+| 20/11/2026 | Thiết kế lại trang chủ khám phá cho khách hàng | [`593144970`](https://github.com/LQVCohan/cohan-restaurant-app/commit/593144970) |
+| 17/07/2026 | Chia ba workspace lịch, cập nhật modal thêm nhân sự và thu gọn bố cục lịch toàn thời gian | [#1526](https://github.com/LQVCohan/cohan-restaurant-app/pull/1526) · [#1528](https://github.com/LQVCohan/cohan-restaurant-app/pull/1528) đến [#1532](https://github.com/LQVCohan/cohan-restaurant-app/pull/1532) |
+| 10–12/07/2026 | Rà soát luồng MoMo/VNPAY, tinh giản kết nối, cứng hóa idempotency giao dịch tiền, mở rộng vận hành bảng lương | [Payment QA](../../.trellis/tasks/payment-provider-flow-audit-20260710/prd.md) · [Giao dịch](../../.trellis/tasks/07-12-unify-all-payment-idempotency/prd.md) · [Payroll](../../.trellis/tasks/07-11-payroll-management-flow-audit/prd.md) |
+| 05–08/07/2026 | Định tuyến món theo trạm chế biến, chuẩn hóa Gemini và thêm archive DB mẫu bàn giao | [`b55b37cdb`](https://github.com/LQVCohan/cohan-restaurant-app/commit/b55b37cdb) · [`26259bcbc`](https://github.com/LQVCohan/cohan-restaurant-app/commit/26259bcbc) · [`a57259446`](https://github.com/LQVCohan/cohan-restaurant-app/commit/a57259446) |
+| 05–06/2026 | Mở rộng role/permission guard, chuẩn hóa trạng thái nhà hàng và ghi hướng dẫn triển khai single-server | [#265](https://github.com/LQVCohan/cohan-restaurant-app/pull/265) · [`23ee382d0`](https://github.com/LQVCohan/cohan-restaurant-app/commit/23ee382d0) · [#912](https://github.com/LQVCohan/cohan-restaurant-app/pull/912) |
+| 01–04/2026 | Sửa lưu đơn POS, đồng bộ logic role và bổ sung test POS/order | [#18](https://github.com/LQVCohan/cohan-restaurant-app/pull/18) · [#105](https://github.com/LQVCohan/cohan-restaurant-app/pull/105) · [#207](https://github.com/LQVCohan/cohan-restaurant-app/pull/207) |
+| 10–12/2025 | Từng bước bổ sung login/register, đặt bàn/đặt món, kho và công thức, POS, tracking đơn, giao diện tài chính và nhân sự | [Đặt bàn và món](https://github.com/LQVCohan/cohan-restaurant-app/commit/fad7b0dca) · [POS](https://github.com/LQVCohan/cohan-restaurant-app/commit/4b4ef3716) · [Tracking](https://github.com/LQVCohan/cohan-restaurant-app/commit/bf3bcfeb9) · [Tài chính/Nhân sự](https://github.com/LQVCohan/cohan-restaurant-app/commit/be1e8a4ae) |
+| 07–09/2025 | Khởi tạo repo, model Menu/Restaurant, dashboard và quản lý bàn | [Khởi tạo](https://github.com/LQVCohan/cohan-restaurant-app/commit/d60434dce) · [Model](https://github.com/LQVCohan/cohan-restaurant-app/commit/4b54a66d7) · [Quản trị](https://github.com/LQVCohan/cohan-restaurant-app/commit/44dfbb215) |
