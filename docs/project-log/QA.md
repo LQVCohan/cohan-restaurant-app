@@ -4,6 +4,7 @@ Bảng kiểm và cách chạy theo module nằm trong [QA Guide](../QA_GUIDE.md
 
 | Mốc | Phạm vi | Kết quả và bằng chứng |
 | --- | --- | --- |
+| 04/12/2026 · Lọc dòng kiểm đếm kho | Tìm SKU, lọc theo trạng thái đã lưu và lưu trên điện thoại | Build, lint, 741 GraphQL operation, 7 test frontend, 1 test model và 1 P1 Chromium ở 320 và 390 px đều qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-04-inventory-count-filters.md) |
 | 04/12/2026 · Ca thiếu người trên lịch tuần | Thêm đúng ca, phân quyền, công bố và mở lại lịch | Build, lint, 741 GraphQL operation, 48 test Vitest và 14 smoke Chromium qua. Tám bài P1 lịch qua, gồm hai bài công bố và mở lại chạy lại sau khi sửa bộ chọn trong test. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-03-schedule-staffing-mobile.md) |
 | 03/12/2026 · Màn hình thu tiền POS | Bố cục, bàn phím, chi tiết hóa đơn, tiền mặt và chuyển khoản theo đợt | Build, lint, schema và 741 GraphQL operation, 17 test frontend, 10 test backend và 14 smoke Chromium đều qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-03-pos-checkout-layout.md) |
 | 03/12/2026 · Điều kiện thanh toán POS | Nút và lý do chờ theo trạng thái món | Build, 12 test POS và 14 smoke Chromium. Luồng POS xác nhận món nháp, món đang phục vụ và món đã phục vụ. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-03-pos-payment-readiness.md) |

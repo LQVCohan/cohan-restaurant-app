@@ -6,6 +6,7 @@ Bảng giữ tiêu đề và trạng thái theo JSON nguồn. Dấu — cho bi�
 
 | Hồ sơ | Tiêu đề | Trạng thái lưu | Ngày tạo | Khu vực |
 | --- | --- | --- | --- | --- |
+| [`12-04-inventory-count-filters`](../../.trellis/tasks/12-04-inventory-count-filters/task.json) | Find uncounted and discrepant inventory lines | `completed` | 2026-12-04 | frontend |
 | [`12-03-schedule-staffing-mobile`](../../.trellis/tasks/12-03-schedule-staffing-mobile/task.json) | Surface staffing gaps and open the right shift on mobile | `completed` | 2026-12-03 | frontend |
 | [`12-03-pos-checkout-layout`](../../.trellis/tasks/12-03-pos-checkout-layout/task.json) | Prioritize cashier actions in POS checkout | `completed` | 2026-12-03 | frontend |
 | [`12-01-manager-orders-mobile-kitchen`](../../.trellis/tasks/12-01-manager-orders-mobile-kitchen/task.json) | Improve manager orders on phones and separate kitchen controls | `completed` | 2026-12-01 | frontend |

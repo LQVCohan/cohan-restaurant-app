@@ -2,6 +2,10 @@
 
 Các mốc chọn lọc từ commit và hồ sơ Trellis có thể kiểm chứng. Ngày ghi dưới đây là ngày của mốc code; thông tin phát hành theo phiên bản nằm trong [log phát hành](RELEASE_DEPLOY.md). [Lịch sử main tại mốc chốt](https://github.com/LQVCohan/cohan-restaurant-app/commits/ceebf2c913fd632035552518766f3073ad8369df)
 
+## Đã tích hợp ngày 04/12/2026
+
+- Kiểm đếm kho có ô tìm kiếm và bộ lọc theo số đã lưu. Bản nháp của cùng một nguyên liệu được giữ riêng theo kỳ. [Hồ sơ công việc](../../.trellis/tasks/12-04-inventory-count-filters/prd.md)
+
 ## Đã tích hợp ngày 03/12/2026
 
 - Lịch tuần của khu vực ca cố định có danh sách ca cần bổ sung, kèm vị trí còn thiếu và lối mở thẳng phần thêm người của đúng ca. [Hồ sơ công việc](../../.trellis/tasks/12-03-schedule-staffing-mobile/prd.md)

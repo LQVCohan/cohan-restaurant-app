@@ -66,6 +66,9 @@ const sortLabel = {
 const hasCountedQty = (value) =>
   value !== null && value !== undefined && value !== "" && Number.isFinite(Number(value));
 
+const hasCountVariance = (line) =>
+  hasCountedQty(line.countedQty) && Number(line.variance || 0) !== 0;
+
 const formatQty = (value) =>
   Number(value || 0).toLocaleString("vi-VN", { maximumFractionDigits: 3 });
 
@@ -116,6 +119,8 @@ function InventoryAuditTab({
   const [sortBy, setSortBy] = useState("name");
   const [page, setPage] = useState(1);
   const [countPage, setCountPage] = useState(1);
+  const [countSearch, setCountSearch] = useState("");
+  const [countFilter, setCountFilter] = useState("all");
   const [countTitle, setCountTitle] = useState("Kiểm kê cuối kỳ");
   const [periodStart, setPeriodStart] = useState(monthStartInput());
   const [periodEnd, setPeriodEnd] = useState(todayInput());
@@ -255,14 +260,10 @@ function InventoryAuditTab({
       (result, line) => {
         result.total += 1;
         if (hasCountedQty(line.countedQty)) result.counted += 1;
-        const variance = Number(line.variance || 0);
-        if (variance !== 0) {
-          result.varianceLines += 1;
-          result.netVariance += variance;
-        }
+        if (hasCountVariance(line)) result.varianceLines += 1;
         return result;
       },
-      { total: 0, counted: 0, varianceLines: 0, netVariance: 0 },
+      { total: 0, counted: 0, varianceLines: 0 },
     );
   }, [activeCount]);
 
@@ -270,7 +271,16 @@ function InventoryAuditTab({
   const safePage = Math.min(page, totalPages);
   const pagedRows = rows.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
-  const countLines = activeCount?.lines || [];
+  const countLines = useMemo(() => {
+    const query = countSearch.trim().toLocaleLowerCase("vi");
+    return (activeCount?.lines || []).filter((line) => {
+      if (countFilter === "uncounted" && hasCountedQty(line.countedQty)) return false;
+      if (countFilter === "variance" && !hasCountVariance(line)) return false;
+      return !query || [line.nameSnapshot, line.skuSnapshot, line.ingredientId].some(
+        (value) => String(value || "").toLocaleLowerCase("vi").includes(query),
+      );
+    });
+  }, [activeCount, countFilter, countSearch]);
   const countTotalPages = Math.max(1, Math.ceil(countLines.length / COUNT_PAGE_SIZE));
   const safeCountPage = Math.min(countPage, countTotalPages);
   const pagedCountLines = countLines.slice(
@@ -345,7 +355,7 @@ function InventoryAuditTab({
       });
       const next = data?.createInventoryCount;
       if (next?.id) setActiveCountId(next.id);
-      setCountPage(1);
+      resetCountFilters();
       await refreshAudit();
       setActiveStep("count");
       setFeedback({ tone: "success", message: `Đã tạo kỳ ${next?.code || "kiểm kê"}.` });
@@ -354,23 +364,26 @@ function InventoryAuditTab({
     }
   };
 
-  const lineDraft = (line) => {
-    const key = String(line.ingredientId);
-    return draftLines[key] || {
-      countedQty: line.countedQty ?? "",
-      note: line.note || "",
-    };
+  const lineDraftKey = (line) => `${activeCount.id}:${line.ingredientId}`;
+  const savedLine = (line) => ({ countedQty: line.countedQty ?? "", note: line.note || "" });
+  const lineDraft = (line) => draftLines[lineDraftKey(line)] || savedLine(line);
+
+  const resetCountFilters = () => {
+    setCountSearch("");
+    setCountFilter("all");
+    setCountPage(1);
   };
 
   const setLineDraft = (line, patch) => {
-    const key = String(line.ingredientId);
+    const key = lineDraftKey(line);
     setDraftLines((previous) => ({
       ...previous,
-      [key]: { ...lineDraft(line), ...patch },
+      [key]: { ...(previous[key] || savedLine(line)), ...patch },
     }));
   };
 
   const handleSaveLine = async (line) => {
+    const key = lineDraftKey(line);
     const draft = lineDraft(line);
     setFeedback(null);
     try {
@@ -385,6 +398,12 @@ function InventoryAuditTab({
         },
       });
       await refetchCounts?.();
+      setDraftLines((previous) => {
+        if (previous[key] !== draft) return previous;
+        const next = { ...previous };
+        delete next[key];
+        return next;
+      });
       setFeedback({ tone: "success", message: `Đã lưu số kiểm đếm của ${line.nameSnapshot}.` });
     } catch (actionError) {
       setFeedback({ tone: "error", message: actionError?.message || "Không thể lưu số kiểm đếm." });
@@ -557,7 +576,7 @@ function InventoryAuditTab({
 
             <div className="inv-active-count">
               <div className="inv-card-heading"><div><span>Kỳ hiện có</span><strong>{activeCount?.title || "Chưa có kỳ kiểm kê"}</strong></div></div>
-              <label className="inv-count-selector">Chọn kỳ<select name="inventory-count-select" value={activeCount?.id || ""} onChange={(event) => { setActiveCountId(event.target.value); setCountPage(1); }} disabled={!counts.length}>{counts.length ? counts.map((count) => <option key={count.id} value={count.id}>{count.code} • {countStatusLabel[count.status] || count.status}</option>) : <option value="">Chưa có kỳ kiểm kê</option>}</select></label>
+              <label className="inv-count-selector">Chọn kỳ<select name="inventory-count-select" value={activeCount?.id || ""} onChange={(event) => { setActiveCountId(event.target.value); resetCountFilters(); }} disabled={!counts.length}>{counts.length ? counts.map((count) => <option key={count.id} value={count.id}>{count.code} • {countStatusLabel[count.status] || count.status}</option>) : <option value="">Chưa có kỳ kiểm kê</option>}</select></label>
               {countsError && <div className="inv-inline-error">{countsError.message}</div>}
               {countsLoading && <div className="inv-muted">Đang tải danh sách kỳ…</div>}
               {activeCount ? (
@@ -575,8 +594,51 @@ function InventoryAuditTab({
 
       {activeStep === "count" && activeCount && activeCount.status !== "cancelled" && (
         <section className="inv-workspace-panel" aria-labelledby="inventory-count-title">
-          <div className="inv-section-heading"><div><p className="inv-section-kicker">Bước 2</p><h3 id="inventory-count-title"><Boxes size={19} /> Kiểm đếm thực tế</h3><p>Nhập số lượng thực tế; mọi dòng đều có thể truy cập qua phân trang.</p></div><div className="inv-progress-block inv-progress-block--heading"><div><span>Tiến độ</span><strong>{completionPercent}%</strong></div><progress value={countSummary.counted} max={Math.max(countSummary.total, 1)}>{completionPercent}%</progress></div></div>
-          <div className="inv-count-summary-line"><span><strong>{activeCount.code}</strong> · {countStatusLabel[activeCount.status]}</span><span>{countSummary.counted}/{countSummary.total} dòng đã đếm</span><span className={countSummary.netVariance === 0 ? "" : countSummary.netVariance > 0 ? "inv-positive" : "inv-negative"}>Lệch ròng: <strong>{formatQty(countSummary.netVariance)}</strong></span></div>
+          <div className="inv-section-heading"><div><p className="inv-section-kicker">Bước 2</p><h3 id="inventory-count-title"><Boxes size={19} /> Kiểm đếm thực tế</h3></div><div className="inv-progress-block inv-progress-block--heading"><div><span>Tiến độ</span><strong>{completionPercent}%</strong></div><progress value={countSummary.counted} max={Math.max(countSummary.total, 1)}>{completionPercent}%</progress></div></div>
+          <div className="inv-count-summary-line"><span><strong>{activeCount.code}</strong> · {countStatusLabel[activeCount.status]}</span><span>{countSummary.counted}/{countSummary.total} dòng đã đếm</span></div>
+
+          <div className="inv-toolbar inv-count-toolbar">
+            <label className="inv-search">
+              <Search size={17} aria-hidden="true" />
+              <input
+                name="inventory-count-search"
+                type="search"
+                autoComplete="off"
+                aria-label="Tìm nguyên liệu kiểm kê"
+                placeholder="Tìm theo tên hoặc SKU"
+                value={countSearch}
+                onChange={(event) => {
+                  setCountSearch(event.target.value);
+                  setCountPage(1);
+                }}
+              />
+            </label>
+            <div className="inv-filter-group" role="group" aria-label="Lọc dòng kiểm kê">
+              {[
+                ["all", "Tất cả", countSummary.total],
+                ["uncounted", "Chưa đếm", countSummary.total - countSummary.counted],
+                ["variance", "Có chênh lệch", countSummary.varianceLines],
+              ].map(([value, label, count]) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={`inv-filter-btn ${countFilter === value ? "is-active" : ""}`}
+                  aria-pressed={countFilter === value}
+                  onClick={() => {
+                    setCountFilter(value);
+                    setCountPage(1);
+                  }}
+                >
+                  {label}<span>{count}</span>
+                </button>
+              ))}
+            </div>
+            {(countSearch.trim() || countFilter !== "all") && (
+              <button type="button" className="inv-text-btn" onClick={resetCountFilters}>
+                Xóa lọc kiểm kê
+              </button>
+            )}
+          </div>
 
           <div className="inv-count-lines">
             <div className="inv-table-shell inv-count-table-shell">
@@ -589,17 +651,24 @@ function InventoryAuditTab({
                     return (
                       <tr key={line.ingredientId}>
                         <td data-label="Nguyên liệu"><strong>{line.nameSnapshot || line.ingredientId}</strong></td><td data-label="SKU">{line.skuSnapshot || "—"}</td><td data-label="Hệ thống">{formatQty(line.systemQty)} {line.unit}</td>
-                        <td data-label="Thực tế"><input name={`counted-${line.ingredientId}`} type="number" min="0" step="any" inputMode="decimal" value={draft.countedQty} onChange={(event) => setLineDraft(line, { countedQty: event.target.value })} disabled={activeCount.status === "closed"} aria-label={`Số thực tế ${line.nameSnapshot}`} /></td>
+                        <td data-label="Thực tế"><input name={`counted-${line.ingredientId}`} type="number" min="0" step="any" inputMode="decimal" value={draft.countedQty} onChange={(event) => setLineDraft(line, { countedQty: event.target.value })} disabled={activeCount.status === "closed"} aria-label={`Số thực tế ${line.nameSnapshot || line.ingredientId}`} /></td>
                         <td data-label="Chênh lệch" className={variance === 0 ? "" : variance > 0 ? "inv-positive" : "inv-negative"}>{formatQty(variance)} {line.unit}</td>
-                        <td data-label="Ghi chú"><input name={`count-note-${line.ingredientId}`} autoComplete="off" value={draft.note} onChange={(event) => setLineDraft(line, { note: event.target.value })} disabled={activeCount.status === "closed"} placeholder="Lý do chênh lệch" /></td>
+                        <td data-label="Ghi chú"><input name={`count-note-${line.ingredientId}`} autoComplete="off" value={draft.note} onChange={(event) => setLineDraft(line, { note: event.target.value })} disabled={activeCount.status === "closed"} placeholder="Lý do chênh lệch" aria-label={`Ghi chú ${line.nameSnapshot || line.ingredientId}`} /></td>
                         <td data-label="Thao tác"><button type="button" className="inv-small-btn" onClick={() => handleSaveLine(line)} disabled={activeCount.status === "closed" || updatingLine || !hasCountedQty(draft.countedQty)}>Lưu dòng</button></td>
                       </tr>
                     );
                   })}
+                  {countLines.length === 0 && (
+                    <tr>
+                      <td colSpan={7} className="inv-empty-row">
+                        {countSummary.total ? "Không có dòng phù hợp." : "Kỳ này chưa có dòng kiểm kê."}
+                      </td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>
-            <div className="inv-pagination"><span>Dòng {(safeCountPage - 1) * COUNT_PAGE_SIZE + (countLines.length ? 1 : 0)}–{Math.min(safeCountPage * COUNT_PAGE_SIZE, countLines.length)} / {countLines.length}</span><div><button type="button" disabled={safeCountPage <= 1} onClick={() => setCountPage((current) => Math.max(1, current - 1))}>Trước</button><button type="button" disabled={safeCountPage >= countTotalPages} onClick={() => setCountPage((current) => Math.min(countTotalPages, current + 1))}>Sau</button></div></div>
+            <div className="inv-pagination"><span role="status">Dòng {(safeCountPage - 1) * COUNT_PAGE_SIZE + (countLines.length ? 1 : 0)}–{Math.min(safeCountPage * COUNT_PAGE_SIZE, countLines.length)} / {countLines.length}</span><div><button type="button" disabled={safeCountPage <= 1} onClick={() => setCountPage((current) => Math.max(1, current - 1))}>Trước</button><button type="button" disabled={safeCountPage >= countTotalPages} onClick={() => setCountPage((current) => Math.min(countTotalPages, current + 1))}>Sau</button></div></div>
           </div>
 
           <div className="inv-stock-subsection">

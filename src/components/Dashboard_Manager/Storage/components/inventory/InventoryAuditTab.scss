@@ -704,6 +704,35 @@ $inv-focus: rgba(79, 113, 101, 0.22);
     margin-bottom: 9px;
   }
 
+  .inv-count-toolbar {
+    .inv-search input,
+    .inv-filter-btn,
+    .inv-text-btn {
+      min-height: 44px;
+    }
+
+    .inv-filter-group {
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 760px) {
+      .inv-search {
+        flex: none;
+      }
+
+      .inv-filter-group {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .inv-filter-btn {
+        min-width: 0;
+        padding-inline: 3px;
+        white-space: normal;
+      }
+    }
+  }
+
   .inv-search {
     position: relative;
     flex: 1 1 260px;

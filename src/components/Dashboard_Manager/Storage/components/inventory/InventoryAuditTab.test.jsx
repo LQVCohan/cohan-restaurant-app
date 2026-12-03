@@ -62,8 +62,8 @@ describe("InventoryAuditTab", () => {
       skuSnapshot: `SKU-${index + 1}`,
       unit: "kg",
       systemQty: index + 1,
-      countedQty: null,
-      variance: 0,
+      countedQty: index === 0 ? 0 : null,
+      variance: index === 0 ? -1 : 0,
       note: "",
     }));
 
@@ -80,6 +80,14 @@ describe("InventoryAuditTab", () => {
               periodStart,
               periodEnd,
               lines,
+            }, {
+              id: "count-2",
+              code: "IC-002",
+              title: "Kỳ đối chiếu",
+              status: "draft",
+              periodStart,
+              periodEnd,
+              lines: [{ ...lines[0], countedQty: 1, variance: 0 }],
             }],
           },
           loading: false,
@@ -122,5 +130,28 @@ describe("InventoryAuditTab", () => {
 
     fireEvent.click(screen.getAllByRole("button", { name: "Sau" })[0]);
     expect(screen.getByText("Nguyên liệu 81")).toBeInTheDocument();
+
+    const search = screen.getByRole("searchbox", { name: "Tìm nguyên liệu kiểm kê" });
+    fireEvent.change(search, { target: { value: "sku-41" } });
+    expect(screen.getByText("Nguyên liệu 41")).toBeInTheDocument();
+    expect(screen.queryByText("Nguyên liệu 81")).not.toBeInTheDocument();
+
+    const draft = screen.getByRole("spinbutton", { name: "Số thực tế Nguyên liệu 41" });
+    fireEvent.change(draft, { target: { value: "42" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Chưa đếm/ }));
+    expect(draft).toHaveValue(42);
+    fireEvent.click(screen.getByRole("button", { name: /^Có chênh lệch/ }));
+    expect(screen.getByText("Không có dòng phù hợp.")).toBeInTheDocument();
+    fireEvent.change(search, { target: { value: "" } });
+
+    const zeroLine = screen.getByRole("spinbutton", { name: "Số thực tế Nguyên liệu 1", exact: true });
+    expect(zeroLine).toHaveValue(0);
+    fireEvent.change(zeroLine, { target: { value: "3" } });
+    expect(screen.getByRole("button", { name: "Chốt kỳ và sang đối chiếu" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Quay lại" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Chọn kỳ" }), { target: { value: "count-2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Tiếp tục kiểm đếm" }));
+    expect(screen.getByRole("spinbutton", { name: "Số thực tế Nguyên liệu 1", exact: true })).toHaveValue(1);
+
   });
 });

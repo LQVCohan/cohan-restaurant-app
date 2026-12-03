@@ -2,6 +2,10 @@
 
 **Mốc đối chiếu ban đầu lúc 14:14 ngày 02/12/2026 (UTC+7).** Nhánh tích hợp `main` ở [`ceebf2c91`](https://github.com/LQVCohan/cohan-restaurant-app/commit/ceebf2c913fd632035552518766f3073ad8369df), commit lúc 17:45 ngày 01/12/2026 (UTC+7). Khi chốt mốc, GitHub có **3 PR mở (2 nháp) và 5 issue mở**. Trạng thái triển khai production **chưa xác minh**. [PR đang mở](https://github.com/LQVCohan/cohan-restaurant-app/pulls) · [Issue đang mở](https://github.com/LQVCohan/cohan-restaurant-app/issues)
 
+## Cập nhật ngày 04/12/2026 (UTC+7)
+
+- Màn hình kiểm đếm tìm theo tên hoặc SKU và lọc ngay các dòng chưa đếm hoặc có chênh lệch. Tiến độ và điều kiện chốt kỳ dựa trên số đã lưu. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-04-inventory-count-filters.md)
+
 ## Cập nhật ngày 03/12/2026 (UTC+7)
 
 Đã tích hợp 8 PR vào `main`. Mốc tích hợp sử dụng commit merge cho từng PR và giữ bố cục POS làm tiền đề cho thao tác thêm món cảm ứng. [Nhật ký tích hợp](../../.trellis/workspace/codex/2026-12-03-manager-main-integration.md)
