@@ -82,7 +82,7 @@ test("mobile POS keeps the draft while switching panels and opens the requested 
           tableCode: input.tableCode,
           orderType: "dine_in",
           currentStatus: "pending",
-          items: input.items.map((item, index) => ({ ...item, _id: `saved-line-${index}` })),
+          items: input.items.map((item, index) => ({ ...item, _id: `saved-line-${index}`, status: "preparing" })),
         };
         data = { createOrderForTable: { isNewOrder: true, order: savedOrder } };
         break;
@@ -103,7 +103,17 @@ test("mobile POS keeps the draft while switching panels and opens the requested 
         data = { setTableStatus: { __typename: "Table", id: tables[0].id, status: "occupied" } };
         break;
       case "OrdersGroupedByTable":
-        data = { ordersGroupedByTable: [] };
+        data = {
+          ordersGroupedByTable: savedOrder && variables.tableCode === tables[0].code
+            ? [{
+                orderCode: savedOrder.orderCode,
+                tableId: tables[0].id,
+                tableCode: tables[0].code,
+                latestStatus: savedOrder.currentStatus,
+                orders: [savedOrder],
+              }]
+            : [],
+        };
         break;
       default:
         return route.fallback();
@@ -196,6 +206,8 @@ test("mobile POS keeps the draft while switching panels and opens the requested 
   const checkout = orderPanel.getByRole("button", { name: "Thanh toán", exact: true });
   await checkout.scrollIntoViewIfNeeded();
   await expect(checkout).toBeInViewport();
+  await expect(checkout).toBeDisabled();
+  await expect(checkout).toHaveAccessibleDescription("Lưu các món mới trước khi thanh toán.");
 
   const saveDraft = orderPanel.getByRole("button", { name: "Lưu", exact: true });
   const confirmation = page.getByRole("dialog", { name: "Xác nhận lưu đơn" });
@@ -227,6 +239,8 @@ test("mobile POS keeps the draft while switching panels and opens the requested 
   await confirmSave.tap();
   await expect(confirmation).toBeHidden();
   await expect(orderPanel.getByText(/Đã gửi bếp/)).toBeVisible();
+  await expect(checkout).toBeDisabled();
+  await expect(checkout).toHaveAccessibleDescription("Chờ phục vụ xong các món trước khi thanh toán.");
   expect(submissions).toHaveLength(2);
   expect(submissions[1]).toMatchObject({
     restaurantId,
@@ -253,6 +267,23 @@ test("mobile POS keeps the draft while switching panels and opens the requested 
   await expect(notices).toBeHidden();
   await expect(orderPanel.getByText(/B02/).first()).toBeVisible();
   expect(requestedIds).toEqual([orderId, orderId]);
+
+  savedOrder = {
+    ...savedOrder,
+    currentStatus: "served",
+    items: savedOrder.items.map((item) => ({ ...item, status: "served" })),
+  };
+  await tableSwitch.click();
+  await tablesPanel.getByText("B01", { exact: true }).tap();
+  await orderSwitch.click();
+  await expect(checkout).toBeEnabled();
+  await expect(checkout).not.toHaveAttribute("aria-describedby");
+  await checkout.tap();
+  const checkoutDialog = page.getByRole("dialog").filter({ hasText: /Thanh Toán Hóa Đơn/i });
+  await expect(checkoutDialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(checkoutDialog).toBeHidden();
+  expect(submissions).toHaveLength(2);
 
   await page.setViewportSize({ width: 320, height: 640 });
   expect((await orderSwitch.boundingBox()).height).toBeGreaterThanOrEqual(44);

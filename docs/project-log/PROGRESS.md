@@ -18,7 +18,8 @@ CI frontend và backend của lần tích hợp đều qua. Đợt giao diện t
 ### Tiếp tục sau tích hợp
 
 - Đã chỉnh bước tăng giảm khối lượng của món theo kg ngay trong đơn nháp POS. Nhập trực tiếp bằng dấu phẩy hoặc dấu chấm. CI frontend và backend đều qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-03-pos-draft-weight-edit.md) · [CI main](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/47066959381)
-- Hộp xác nhận POS hiển thị bàn hoặc kênh bán, số phần hoặc kg và tổng đơn. Lỗi lưu hiện ngay trong hộp để kiểm tra lại món. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-03-pos-save-confirmation.md)
+- Hộp xác nhận POS hiển thị bàn hoặc kênh bán, số phần hoặc kg và tổng đơn. Lỗi lưu hiện ngay trong hộp để kiểm tra lại món. CI frontend và backend đều qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-03-pos-save-confirmation.md) · [CI main](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/47069944420)
+- POS hiện lý do chờ ngay cạnh nút Thanh toán khi còn món nháp, món chưa phục vụ xong hoặc thiếu thông tin nhà hàng. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-03-pos-payment-readiness.md)
 
 ## Việc cần xử lý tiếp tại mốc 02/12
 

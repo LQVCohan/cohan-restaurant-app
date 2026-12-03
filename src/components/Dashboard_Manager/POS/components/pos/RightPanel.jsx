@@ -1,5 +1,6 @@
 import React, {
   useState,
+  useId,
   useMemo,
   useCallback,
   useRef,
@@ -271,6 +272,7 @@ export default function RightPanel() {
   };
 
   const [isPaymentModalOpen, setPaymentModalOpen] = useState(false);
+  const paymentHintId = useId();
   const [receiptData, setReceiptData] = useState(null);
   const [isReceiptModalOpen, setReceiptModalOpen] = useState(false);
   const [pulse, setPulse] = useState(false);
@@ -638,28 +640,25 @@ export default function RightPanel() {
   }, [discountBreakdown]);
 
   const closePaymentModal = useCallback(() => setPaymentModalOpen(false), []);
-  const hasUnservedExistingItems = useMemo(() => {
-    return (currentOrder || []).some((item) => {
-      if (item?.isNew) return true;
+  const paymentBlockReason = useMemo(() => {
+    if (!hasItems) return "";
 
-      const status = String(item?.status || "").toLowerCase();
-
-      return ["pending", "confirmed", "preparing", "ready"].includes(status);
-    });
-  }, [currentOrder]);
-  const openPaymentModal = useCallback(async () => {
-    if (!hasItems) return;
-    if (hasUnservedExistingItems) {
-      showNotification(
-        "Không thể thanh toán khi còn món chưa phục vụ xong.",
-        "error",
-      );
-      return;
+    if (currentOrder.some((item) => item?.isNew)) {
+      return "Lưu các món mới trước khi thanh toán.";
+    }
+    if (currentOrder.some((item) =>
+      ["pending", "confirmed", "preparing", "ready"].includes(String(item?.status || "").toLowerCase()),
+    )) {
+      return "Chờ phục vụ xong các món trước khi thanh toán.";
     }
     if (!currentTable?.restaurantId) {
-      showNotification("Thiếu restaurantId.", "error");
-      return;
+      return "Chọn lại bàn hoặc đơn để xác định nhà hàng thanh toán.";
     }
+    return "";
+  }, [hasItems, currentOrder, currentTable?.restaurantId]);
+
+  const openPaymentModal = useCallback(async () => {
+    if (!hasItems || paymentBlockReason) return;
 
     const res = await preparePayment?.({
       restaurantId: currentTable.restaurantId,
@@ -676,7 +675,7 @@ export default function RightPanel() {
     setPaymentModalOpen(true);
   }, [
     hasItems,
-    hasUnservedExistingItems,
+    paymentBlockReason,
     currentTable?.restaurantId,
     preparePayment,
     showNotification,
@@ -1973,6 +1972,9 @@ export default function RightPanel() {
           </div>
         </div>
 
+        <div role="status" id={paymentHintId} className={cls.paymentHint}>
+          {paymentBlockReason}
+        </div>
         <div className={cls.actionsGrid}>
           <button
             className={`${cls.btn} ${cls.secondary}`}
@@ -2009,7 +2011,8 @@ export default function RightPanel() {
 
           <button
             className={`${cls.btn} ${cls.success}`}
-            disabled={!hasItems || saving}
+            disabled={!hasItems || saving || Boolean(paymentBlockReason)}
+            aria-describedby={paymentBlockReason ? paymentHintId : undefined}
             onClick={openPaymentModal}
           >
             Thanh toán

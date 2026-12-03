@@ -4,6 +4,8 @@ Các mốc chọn lọc từ commit và hồ sơ Trellis có thể kiểm chứn
 
 ## Đã tích hợp ngày 03/12/2026
 
+- POS cho biết lý do chưa thể thanh toán và khóa nút đến khi đáp ứng điều kiện hiện có. [Hồ sơ công việc](../../.trellis/tasks/12-03-pos-payment-readiness/prd.md)
+
 - Hộp xác nhận lưu đơn POS hiển thị đúng đơn vị và giữ lỗi cạnh nút lưu. Lưu đơn yêu cầu mọi dòng món hợp lệ. [Hồ sơ công việc](../../.trellis/tasks/12-03-pos-save-confirmation/prd.md)
 
 - Đơn nháp POS cho phép tăng giảm từng 0,1 kg hoặc nhập trực tiếp khối lượng. [Hồ sơ công việc](../../.trellis/tasks/12-03-pos-draft-weight-edit/prd.md)
