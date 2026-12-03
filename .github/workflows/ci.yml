@@ -16,7 +16,8 @@ concurrency:
 jobs:
   frontend:
     name: frontend
-    runs-on: ubuntu-latest
+    # Playwright's locked version supports Ubuntu 24.04 for Chromium.
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     defaults:
       run:

@@ -586,3 +586,27 @@ $card-shadow: 0 12px 30px rgba(99, 72, 43, 0.075);
     }
   }
 }
+
+.menu-item-card .card-actions .stock-action {
+  grid-column: 1 / -1;
+  border-color: var(--manager-border-strong, #aec3b9);
+  background: var(--manager-accent-soft, #e5f0eb);
+  color: var(--manager-text, #24312c);
+  font-weight: 750;
+
+  &:focus-visible {
+    outline: 2px solid var(--manager-accent, #2f7d68);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: wait;
+  }
+}
+
+@media (max-width: 720px) {
+  .manager-layout--menu .menu-item-card .card-actions .stock-action {
+    min-height: 44px !important;
+  }
+}

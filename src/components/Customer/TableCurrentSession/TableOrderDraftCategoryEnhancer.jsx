@@ -4,6 +4,8 @@ import { createPortal } from "react-dom";
 import { LayoutGrid } from "lucide-react";
 import { useLocation } from "react-router-dom";
 
+import { shouldShowMenuItemToCustomer } from "@/utils/menuItemAvailability";
+
 import "./TableOrderDraftCategoryEnhancer.scss";
 
 const TABLE_PATH_PATTERN = /^\/table\/([a-f\d]{24})\/([a-f\d]{24})\/?$/i;
@@ -54,6 +56,7 @@ const CATEGORY_DATA = gql`
           name
           thumbImage
           status
+          inventoryStatus
         }
       }
     }
@@ -148,12 +151,7 @@ export default function TableOrderDraftCategoryEnhancer() {
       (data?.menuItemsConnection?.edges || [])
         .map((edge) => edge?.node)
         .filter(Boolean)
-        .filter(
-          (item) =>
-            !["inactive", "archived", "hidden"].includes(
-              String(item.status || "").toLowerCase(),
-            ),
-        ),
+        .filter(shouldShowMenuItemToCustomer),
     [data?.menuItemsConnection?.edges],
   );
 

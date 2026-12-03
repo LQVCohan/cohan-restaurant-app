@@ -16,6 +16,11 @@ import { useLocation } from "react-router-dom";
 
 import Modal from "@/components/common/Modal";
 import { formatCurrency } from "@/utils/formatters";
+import {
+  canCustomerOrderMenuItem,
+  getMenuItemAvailability,
+  shouldShowMenuItemToCustomer,
+} from "@/utils/menuItemAvailability";
 import { TABLE_ORDER_ACCESS_REQUIRED_EVENT } from "./TableOrderAccessGate";
 import "./TableOrderDraftLauncher.scss";
 import "./TableOrderDraftLauncherV2.scss";
@@ -49,6 +54,7 @@ const MENU = gql`
           basePrice
           thumbImage
           status
+          inventoryStatus
           defaultServingKey
           servingVariants {
             key
@@ -257,12 +263,7 @@ export default function TableOrderDraftLauncher() {
       (menuData?.menuItemsConnection?.edges || [])
         .map((edge) => edge?.node)
         .filter(Boolean)
-        .filter(
-          (item) =>
-            !["inactive", "archived"].includes(
-              String(item.status || "").toLowerCase(),
-            ),
-        ),
+        .filter(shouldShowMenuItemToCustomer),
     [menuData?.menuItemsConnection?.edges],
   );
 
@@ -647,6 +648,8 @@ export default function TableOrderDraftLauncher() {
             ) : null}
             {filteredItems.map((item) => {
               const variant = variantOf(item);
+              const orderable = canCustomerOrderMenuItem(item);
+              const availability = getMenuItemAvailability(item);
               const selectedCount = selectedCountForItem(item.id);
               const weighted = variant.mode === "BY_WEIGHT";
               return (
@@ -675,10 +678,17 @@ export default function TableOrderDraftLauncher() {
                     <button
                       type="button"
                       onClick={() => openItemConfiguration(item)}
-                      aria-label={`Chọn khối lượng, số lượng và cách chế biến cho ${item.name}`}
+                      disabled={!orderable}
+                      aria-label={
+                        orderable
+                          ? `Chọn khối lượng, số lượng và cách chế biến cho ${item.name}`
+                          : `${availability.label}: ${item.name}`
+                      }
                     >
-                      <Settings2 aria-hidden="true" />
-                      {weighted ? "Chọn khối lượng" : "Chọn món"}
+                      {orderable && <Settings2 aria-hidden="true" />}
+                      {orderable
+                        ? (weighted ? "Chọn khối lượng" : "Chọn món")
+                        : availability.label}
                     </button>
                   </div>
                 </article>
