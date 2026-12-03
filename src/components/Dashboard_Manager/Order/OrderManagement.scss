@@ -1855,6 +1855,7 @@ body.order-kitchen-active .om-container--focus .om-grid {
   }
 
   &__fields,
+  &__extras:not([hidden]),
   &__dates > div {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1863,11 +1864,6 @@ body.order-kitchen-active .om-container--focus .om-grid {
 
   &__search {
     grid-column: 1 / -1;
-  }
-
-  &__secondary {
-    align-items: start;
-    justify-content: flex-start;
   }
 
   &__dates {
@@ -1883,12 +1879,29 @@ body.order-kitchen-active .om-container--focus .om-grid {
     }
   }
 
+  &__tools {
+    min-width: 0;
+
+    summary {
+      display: list-item;
+      align-content: center;
+    }
+  }
+
+  &__tool-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
   &__footer {
-    justify-content: flex-start;
-    align-items: flex-start;
-    flex-direction: column;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
     border-top: 1px solid var(--manager-border, #ded6cb);
-    padding-top: 10px;
+    padding-top: 8px;
   }
 
   label {
@@ -1926,7 +1939,7 @@ body.order-kitchen-active .om-container--focus .om-grid {
 
 @container (min-width: 720px) {
   .om-order-controls__fields {
-    grid-template-columns: minmax(175px, 1.45fr) repeat(4, minmax(0, 1fr));
+    grid-template-columns: minmax(175px, 1.8fr) repeat(2, minmax(0, 1fr));
   }
 
   .om-order-controls__search {
@@ -2004,47 +2017,40 @@ body.order-kitchen-active .om-container--focus .om-grid {
 }
 
 @container (max-width: 479px) {
-  .om-order-controls__buttons,
-  .om-order-controls__secondary {
+  .om-order-controls__row > .om-control-action,
+  .om-order-controls__footer > .om-order-queue-shortcut {
+    width: auto !important;
+    padding-inline: 8px;
+    font-size: 0.8125rem;
+  }
+
+  .om-order-controls__row h1 {
+    font-size: 1.125rem;
+  }
+
+  .om-order-controls__tools > summary {
+    padding-inline: 6px;
+    font-size: 0.8125rem;
+  }
+
+  .om-order-controls__buttons {
     display: grid;
-    width: 100%;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+
+    > button,
+    > details > summary {
+      width: 100%;
+    }
+
+    > details[open] {
+      grid-column: 1 / -1;
+    }
   }
 
-  .om-order-controls__buttons > .om-order-queue-shortcut,
-  .om-order-controls__dates[open] {
-    grid-column: 1 / -1;
-  }
-
-  .om-order-controls__buttons > .om-order-queue-shortcut {
-    justify-content: center;
-  }
-}
-
-.om-order-controls__fields {
-  > .om-order-controls__more {
-    display: none;
-  }
-}
-
-.om-order-controls__extras {
-  display: contents;
-}
-
-@container (max-width: 479px) {
-  .om-order-controls__fields > .om-order-controls__more {
-    display: inline-flex;
-  }
-
-  .om-order-controls__extras {
-    display: none;
-  }
-
-  .om-order-controls__extras.is-open {
+  .om-order-controls__tool-list {
     display: grid;
-    grid-column: 1 / -1;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
   }
 
   .om-order-controls__dates {

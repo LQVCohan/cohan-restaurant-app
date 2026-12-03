@@ -13,7 +13,7 @@ const orderModalSource = read(
   "src/components/Dashboard_Manager/Order/components/OrderModal.jsx",
 );
 const orderManagementSource = read(
-  "src/components/Dashboard_Manager/Order/OrderManagement.jsx",
+  "src/components/Dashboard_Manager/Order/OrderManagementCore.jsx",
 );
 
 describe("Order discount metadata display", () => {
@@ -21,8 +21,8 @@ describe("Order discount metadata display", () => {
     expect(historyModalSource).toContain("formatDiscountReasonLabel");
     expect(historyModalSource).toContain("getOrderDiscountMeta");
     expect(historyModalSource).toContain("hm-card__discount");
-    expect(historyModalSource).toContain("Coupon");
-    expect(historyModalSource).toContain("Promotion");
+    expect(historyModalSource).toContain("Mã ưu đãi");
+    expect(historyModalSource).toContain("Ưu đãi tự động");
   });
 
   it("shows discount metadata in order detail modal", () => {

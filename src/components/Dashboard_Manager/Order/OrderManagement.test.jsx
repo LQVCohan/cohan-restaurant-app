@@ -320,6 +320,7 @@ describe("OrderManagement kitchen display", () => {
       expect(cardIds()).toEqual(["OLD", "SOON", "REMOTE"]);
       expect(screen.getAllByText("Chờ lâu")).toHaveLength(2);
 
+      fireEvent.click(screen.getByRole("button", { name: "Lọc thêm" }));
       fireEvent.change(screen.getByLabelText("Loại đơn"), { target: { value: "dine_in" } });
       expect(cardIds()).toEqual(["OLD", "SOON"]);
       fireEvent.click(screen.getByRole("button", { name: "Chế độ Bếp" }));
@@ -341,6 +342,7 @@ describe("OrderManagement kitchen display", () => {
     ];
     renderOrderManagement();
 
+    fireEvent.click(screen.getByText("Tác vụ khác"));
     const counts = screen.getByRole("status");
     expect(counts).toHaveTextContent("2 đơn đang hiển thị");
     expect(counts).toHaveTextContent("Chờ xác nhận 1");
@@ -360,6 +362,29 @@ describe("OrderManagement kitchen display", () => {
     expect(counts).toHaveTextContent("2 đơn đang hiển thị");
     expect(screen.getByRole("button", { name: "Xuất CSV" })).toBeEnabled();
     expect(screen.getByLabelText("Chi nhánh")).toHaveValue("restaurant-1");
+  });
+
+  it("keeps frequent actions visible and lets users reveal secondary actions and filters", () => {
+    apolloState.edges = [mixedStationOrder];
+    renderOrderManagement();
+    const tools = screen.getByText("Tác vụ khác").closest("details");
+    expect(tools).not.toHaveAttribute("open");
+    expect(screen.getByRole("button", { name: "Đơn mới" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Chế độ Bếp" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Xóa bộ lọc" })).not.toBeInTheDocument();
+
+    const more = screen.getByRole("button", { name: "Lọc thêm" });
+    expect(more).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(more);
+    fireEvent.change(screen.getByLabelText("Loại đơn"), { target: { value: "dine_in" } });
+    fireEvent.click(more);
+    expect(more).toHaveTextContent("Đang áp dụng");
+    expect(screen.getByRole("button", { name: "Xóa bộ lọc" })).toBeVisible();
+
+    fireEvent.click(screen.getByText("Tác vụ khác"));
+    expect(tools).toHaveAttribute("open");
+    fireEvent.click(screen.getByRole("button", { name: "Lịch sử" }));
+    expect(screen.getByText("History modal")).toBeInTheDocument();
   });
 
   it("renders fullscreen kitchen display and locks body scroll when focus mode is enabled", () => {

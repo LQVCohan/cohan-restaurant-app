@@ -44,6 +44,8 @@ Mốc 02/12 của PR nháp #1533 bổ sung một hồ sơ đã hoàn thành xác
 ## Cập nhật sau mốc chốt
 
 - 02/12/2026. Đợt tinh gọn giao diện bắt đầu từ luồng **tìm bàn → mở đúng đơn** trên điện thoại. Đã hoàn thành triển khai và xác minh bằng dữ liệu demo trên nhánh `feat/mobile-table-operations`. Đợt này ưu tiên thao tác trong ca. [Hồ sơ Trellis](../../.trellis/tasks/12-02-mobile-table-operations/prd.md) · [Kết quả kiểm thử](../../.trellis/workspace/codex/2026-12-02-mobile-table-operations.md)
+- 02/12/2026. [PR Quản lý bàn #1535](https://github.com/LQVCohan/cohan-restaurant-app/pull/1535) đã qua backend. Frontend CI dừng tại hai lỗi Backup tái hiện trên baseline. [Log CI](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/46838100573)
+- 02/12/2026. Đợt tinh gọn Quản lý đơn hàng đã hoàn thành kiểm chứng trên nhánh `feat/mobile-order-operations`. Tìm kiếm và thao tác trong ca được đưa lên trước, tác vụ ít dùng gom vào một nhóm. [Hồ sơ Trellis](../../.trellis/tasks/12-02-mobile-order-operations/prd.md) · [Kết quả kiểm thử](../../.trellis/workspace/codex/2026-12-02-mobile-order-operations.md)
 
 ## Kiểm kê 318 hồ sơ Trellis trên main
 
