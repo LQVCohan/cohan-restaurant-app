@@ -4,6 +4,8 @@ Các mốc chọn lọc từ commit và hồ sơ Trellis có thể kiểm chứn
 
 ## Đã tích hợp ngày 03/12/2026
 
+- Màn hình thu tiền POS ưu tiên tổng cần thu và phương thức. Thu ngân xem tiền thối bên cạnh tiền khách đưa, mở hóa đơn khi cần và theo dõi xác nhận chuyển khoản trong hộp. Thanh toán online theo đợt dùng danh sách đơn đã chọn. [Hồ sơ công việc](../../.trellis/tasks/12-03-pos-checkout-layout/prd.md)
+
 - POS cho biết lý do chưa thể thanh toán và khóa nút đến khi đáp ứng điều kiện hiện có. [Hồ sơ công việc](../../.trellis/tasks/12-03-pos-payment-readiness/prd.md)
 
 - Hộp xác nhận lưu đơn POS hiển thị đúng đơn vị và giữ lỗi cạnh nút lưu. Lưu đơn yêu cầu mọi dòng món hợp lệ. [Hồ sơ công việc](../../.trellis/tasks/12-03-pos-save-confirmation/prd.md)

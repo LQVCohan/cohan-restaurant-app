@@ -625,3 +625,247 @@
     cursor: not-allowed;
   }
 }
+
+.checkoutDialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(100% - 32px, 700px);
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: var(--color-text-primary);
+  font-family: var(--font-family-base);
+
+  &::backdrop {
+    background: rgb(15 23 42 / 66%);
+  }
+
+  :is(button, input, select, summary, a):focus-visible {
+    outline: 2px solid var(--color-primary-dark);
+    outline-offset: 2px;
+  }
+
+  :is(button, summary) {
+    touch-action: manipulation;
+  }
+}
+
+.checkoutSurface {
+  width: 100%;
+  max-height: calc(100dvh - 32px);
+  animation: none;
+
+  .closeButton {
+    width: 44px;
+    max-width: 44px;
+    height: 44px;
+    top: 8px;
+    right: 10px;
+    color: var(--color-gray);
+  }
+
+  .orderInfo {
+    padding-bottom: 10px;
+  }
+
+  .actions {
+    flex-shrink: 0;
+
+    button {
+      padding-inline: 8px;
+      font-size: 1rem;
+    }
+
+    .success {
+      background-color: var(--color-success-hover);
+    }
+  }
+}
+
+.checkoutContent {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  .summary {
+    margin: 0;
+    background: var(--color-primary-light);
+    border: 0;
+  }
+
+  .totalRow {
+    margin: 0;
+    padding: 0;
+    gap: 8px 16px;
+    flex-wrap: wrap;
+    border: 0;
+  }
+
+  .totalAmount {
+    font-size: clamp(1.35rem, 4.8vw, 1.8rem);
+    color: var(--color-primary-dark);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .group {
+    padding-block: 12px;
+  }
+
+  .label {
+    margin-bottom: 6px;
+  }
+
+  .btn {
+    min-height: 44px;
+    padding: 8px 4px;
+    font-size: 0.875rem;
+
+    &.active {
+      background: var(--color-primary-dark);
+    }
+  }
+
+  .suggestions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 94px), 1fr));
+  }
+
+  .suggestionBtn {
+    min-height: 44px;
+    padding-inline: 6px;
+  }
+
+  .input,
+  .couponInput,
+  .promotionSelect {
+    min-width: 0;
+    font-size: 1rem;
+  }
+
+  .transferInfo {
+    grid-template-columns: minmax(0, 1fr) auto;
+    overflow-wrap: anywhere;
+  }
+
+  .detailItem {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+  }
+
+  .qrCode img {
+    object-fit: contain;
+  }
+}
+
+.methodGrid,
+.currencyGrid {
+  display: grid;
+  gap: 8px;
+}
+
+.methodGrid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.currencyGrid,
+.cashAmounts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.cashAmounts {
+  display: grid;
+  align-items: center;
+  gap: 16px;
+
+  .changeAmount {
+    color: var(--color-success-hover);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.checkoutDetails {
+  border-bottom: 1px solid var(--color-border);
+
+  summary {
+    min-height: 44px;
+    padding: 12px 24px;
+    cursor: pointer;
+    color: var(--color-primary-dark);
+    font-weight: 600;
+
+    &:focus-visible {
+      outline-offset: -3px;
+    }
+
+    &:hover {
+      background: var(--color-primary-light);
+    }
+  }
+
+  .itemsList {
+    min-height: 0;
+    padding-top: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .panelTitle {
+    padding: 10px 0;
+    background: transparent;
+  }
+
+  :global(.partial-table-payment-panel),
+  :global(.reservation-deposit-credit-panel) {
+    position: static;
+    width: auto;
+    max-height: none;
+    margin: 0 16px 12px;
+    box-shadow: none;
+    transform: none;
+  }
+}
+
+.checkoutOptions {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.checkoutError {
+  margin: 0;
+  padding: 8px 24px;
+  background: #fef2f2;
+  color: var(--color-danger);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 680px) {
+  .checkoutDialog {
+    margin: auto 0 0;
+    width: 100%;
+    border-radius: 16px 16px 0 0;
+  }
+
+  .checkoutSurface {
+    max-height: 100dvh;
+  }
+
+  .checkoutContent {
+    :is(.summary, .group, .itemsList, summary) {
+      padding-inline: 16px;
+    }
+
+    .transferInfo {
+      grid-template-columns: minmax(0, 1fr);
+      margin-inline: 16px;
+    }
+  }
+
+  .methodGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

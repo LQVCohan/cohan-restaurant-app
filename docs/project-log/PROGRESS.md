@@ -1,6 +1,6 @@
 # Tiến độ công việc
 
-**Cập nhật đến 14:14 ngày 02/12/2026 (UTC+7).** Nhánh tích hợp `main` ở [`ceebf2c91`](https://github.com/LQVCohan/cohan-restaurant-app/commit/ceebf2c913fd632035552518766f3073ad8369df), commit lúc 17:45 ngày 01/12/2026 (UTC+7). Khi chốt mốc, GitHub có **3 PR mở (2 nháp) và 5 issue mở**. Trạng thái triển khai production **chưa xác minh**. [PR đang mở](https://github.com/LQVCohan/cohan-restaurant-app/pulls) · [Issue đang mở](https://github.com/LQVCohan/cohan-restaurant-app/issues)
+**Mốc đối chiếu ban đầu lúc 14:14 ngày 02/12/2026 (UTC+7).** Nhánh tích hợp `main` ở [`ceebf2c91`](https://github.com/LQVCohan/cohan-restaurant-app/commit/ceebf2c913fd632035552518766f3073ad8369df), commit lúc 17:45 ngày 01/12/2026 (UTC+7). Khi chốt mốc, GitHub có **3 PR mở (2 nháp) và 5 issue mở**. Trạng thái triển khai production **chưa xác minh**. [PR đang mở](https://github.com/LQVCohan/cohan-restaurant-app/pulls) · [Issue đang mở](https://github.com/LQVCohan/cohan-restaurant-app/issues)
 
 ## Cập nhật ngày 03/12/2026 (UTC+7)
 
@@ -19,7 +19,8 @@ CI frontend và backend của lần tích hợp đều qua. Đợt giao diện t
 
 - Đã chỉnh bước tăng giảm khối lượng của món theo kg ngay trong đơn nháp POS. Nhập trực tiếp bằng dấu phẩy hoặc dấu chấm. CI frontend và backend đều qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-03-pos-draft-weight-edit.md) · [CI main](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/47066959381)
 - Hộp xác nhận POS hiển thị bàn hoặc kênh bán, số phần hoặc kg và tổng đơn. Lỗi lưu hiện ngay trong hộp để kiểm tra lại món. CI frontend và backend đều qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-03-pos-save-confirmation.md) · [CI main](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/47069944420)
-- POS hiện lý do chờ ngay cạnh nút Thanh toán khi còn món nháp, món chưa phục vụ xong hoặc thiếu thông tin nhà hàng. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-03-pos-payment-readiness.md)
+- POS hiện lý do chờ ngay cạnh nút Thanh toán khi còn món nháp, món chưa phục vụ xong hoặc thiếu thông tin nhà hàng. CI frontend và backend đều qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-03-pos-payment-readiness.md) · [CI main](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/47072118521)
+- Màn hình thu tiền POS đưa số tiền, phương thức và tiền thối lên đầu, giữ nút xác nhận trong tầm nhìn và cho phép mở chi tiết khi cần. Mã thanh toán online dùng đúng đợt gọi món đã chọn. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-03-pos-checkout-layout.md)
 
 ## Việc cần xử lý tiếp tại mốc 02/12
 

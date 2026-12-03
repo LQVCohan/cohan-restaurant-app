@@ -61,7 +61,7 @@ const uniqueIds = (values = []) => [
 export default function PaymentModal(props) {
   const { isOpen, order = [], table, totalAmount, onComplete } = props;
   const pos = usePos?.() || null;
-  const orderManagement = useOrderManagement(pos);
+  const { loadGroupsForTable } = useOrderManagement(pos);
   const isDineIn =
     !pos?.currentOrderType || pos?.currentOrderType === "dine_in";
 
@@ -277,7 +277,7 @@ export default function PaymentModal(props) {
     }
 
     try {
-      await orderManagement.loadGroupsForTable?.({
+      await loadGroupsForTable?.({
         restaurantId,
         tableId,
         tableCode,
@@ -291,7 +291,7 @@ export default function PaymentModal(props) {
     } catch {
       // Socket/polling will reconcile the table later.
     }
-  }, [orderManagement.loadGroupsForTable, pos, table]);
+  }, [loadGroupsForTable, pos, table]);
 
   const handleComplete = useCallback(
     (payload) => {
@@ -356,16 +356,8 @@ export default function PaymentModal(props) {
     ? ReservationDepositPaymentModal
     : PaymentModalLegacy;
 
-  return (
+  const paymentOptions = (showDepositPanel || showBatchSelector) && (
     <>
-      <PaymentComponent
-        {...props}
-        order={legacyDisplayItems}
-        totalAmount={selectedTotalAmount}
-        {...(reservationSettlement ? { reservationSettlement } : {})}
-        onComplete={handleComplete}
-      />
-
       {showDepositPanel && (
         <aside
           className={`reservation-deposit-credit-panel ${
@@ -510,6 +502,25 @@ export default function PaymentModal(props) {
           </div>
         </aside>
       )}
+    </>
+  );
+
+  return (
+    <>
+      <PaymentComponent
+        {...props}
+        order={legacyDisplayItems}
+        totalAmount={selectedTotalAmount}
+        {...(reservationSettlement ? { reservationSettlement } : {
+          paymentOptions,
+          selectedPaymentOrderIds: isPartialPayment ? selectedOrderIds : null,
+          optionsLabel: showBatchSelector
+            ? `Đợt gọi món (${selectedIdSet.size}/${allOrderIds.length})`
+            : "Tiền cọc đặt bàn",
+        })}
+        onComplete={handleComplete}
+      />
+      {reservationSettlement && paymentOptions}
     </>
   );
 }

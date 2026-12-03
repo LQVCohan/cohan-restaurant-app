@@ -5,6 +5,7 @@ import { installSmokeApiMocks } from "./graphqlMocks.js";
 test.use({ hasTouch: true });
 
 test("mobile POS keeps the draft while switching panels and opens the requested table", async ({ page }) => {
+  test.setTimeout(45_000);
   page.setDefaultTimeout(8000);
   await page.setViewportSize({ width: 390, height: 844 });
   await installSmokeApiMocks(page, { authRole: "manager" });
@@ -37,6 +38,9 @@ test("mobile POS keeps the draft while switching panels and opens the requested 
   const requestedIds = [];
   let requestedRestaurantId = "another-restaurant";
   let savedOrder;
+  let extraOrder;
+  let transferSession;
+  const transferInputs = [];
   const submissions = [];
   let rejectFirstSave;
   const rejectedSaveGate = new Promise((resolve) => { rejectFirstSave = resolve; });
@@ -94,7 +98,7 @@ test("mobile POS keeps the draft while switching panels and opens the requested 
                 tableId: tables[0].id,
                 tableCode: tables[0].code,
                 session: { id: "session-b01", orderCode: savedOrder.orderCode },
-                orders: [savedOrder],
+                orders: [savedOrder, extraOrder].filter(Boolean),
               }
             : null,
         };
@@ -110,10 +114,37 @@ test("mobile POS keeps the draft while switching panels and opens the requested 
                 tableId: tables[0].id,
                 tableCode: tables[0].code,
                 latestStatus: savedOrder.currentStatus,
-                orders: [savedOrder],
+                orders: [savedOrder, extraOrder].filter(Boolean),
               }]
             : [],
         };
+        break;
+      case "CreateOrderPayment": {
+        transferInputs.push(variables.input);
+        if (transferInputs.length === 1) {
+          return route.fulfill({ json: { errors: [{ message: "Chưa thể tạo mã chuyển khoản." }] } });
+        }
+        transferSession = {
+          id: "transfer-b01",
+          provider: "bank_transfer",
+          reference: "POS-B01-TRANSFER",
+          amount: 298000,
+          status: "pending",
+          callbackStatus: null,
+          providerTransactionId: null,
+          payUrl: null,
+          qrCodeUrl: null,
+          deeplink: null,
+          expiresAt: null,
+          cancelledAt: null,
+          cancelReason: null,
+          metadata: {},
+        };
+        data = { createOrderPayment: transferSession };
+        break;
+      }
+      case "PaymentSession":
+        data = { paymentSession: transferSession };
         break;
       default:
         return route.fallback();
@@ -273,16 +304,98 @@ test("mobile POS keeps the draft while switching panels and opens the requested 
     currentStatus: "served",
     items: savedOrder.items.map((item) => ({ ...item, status: "served" })),
   };
+  extraOrder = {
+    ...savedOrder,
+    id: "saved-pos-b01-extra",
+    orderCode: "POS-B01-02",
+    items: [{
+      ...savedOrder.items.find((item) => item.dishId === dish.id),
+      _id: "extra-line",
+      quantity: 1,
+    }],
+  };
   await tableSwitch.click();
   await tablesPanel.getByText("B01", { exact: true }).tap();
   await orderSwitch.click();
   await expect(checkout).toBeEnabled();
   await expect(checkout).not.toHaveAttribute("aria-describedby");
   await checkout.tap();
-  const checkoutDialog = page.getByRole("dialog").filter({ hasText: /Thanh Toán Hóa Đơn/i });
-  await expect(checkoutDialog).toBeVisible();
+  const checkoutDialog = page.getByRole("dialog", { name: /Thanh toán hóa đơn/i });
+  const checkoutAction = checkoutDialog.getByRole("button", { name: "Hoàn tất thanh toán" });
+  const amountDue = checkoutDialog.getByText("Số tiền cần thu").locator("..");
+  const methodGroup = checkoutDialog.getByRole("group", { name: "Phương thức thanh toán" });
+  const cashInput = checkoutDialog.getByRole("spinbutton", { name: "Tiền khách đưa" });
+  const itemsDetails = checkoutDialog.getByText(/Chi tiết hóa đơn · VND/);
+  const closeCheckout = checkoutDialog.getByRole("button", { name: "Đóng thanh toán" });
+
+  await expect(closeCheckout).toBeFocused();
+  expect((await closeCheckout.boundingBox()).width).toBe(44);
+  await page.keyboard.press("Tab");
+  await expect(methodGroup.getByRole("button", { name: "Tiền mặt" })).toBeFocused();
+  await expect(amountDue).toContainText(/377[.,]000/);
+  await expect(methodGroup.getByRole("button", { name: "Tiền mặt" })).toHaveAttribute("aria-pressed", "true");
+  await expect(checkoutAction).toBeDisabled();
+  for (const width of [390, 320, 375, 430, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: width === 320 ? 640 : 844 });
+    await expect(amountDue).toBeInViewport({ ratio: 1 });
+    await expect(methodGroup).toBeInViewport({ ratio: 1 });
+    await expect(cashInput).toBeInViewport({ ratio: 1 });
+    await expect(checkoutAction).toBeInViewport({ ratio: 1 });
+    expect(await checkoutDialog.evaluate((dialog) => dialog.scrollWidth <= dialog.clientWidth)).toBe(true);
+  }
+
+  await page.setViewportSize({ width: 320, height: 640 });
+  await expect(checkoutDialog.getByText(/x Cá cân ký/)).toBeHidden();
+  await itemsDetails.click();
+  await expect(checkoutDialog.getByText(/x Cá cân ký/)).toBeVisible();
+  await expect(checkoutDialog.getByRole("button", { name: "USD" })).toBeVisible();
+  await itemsDetails.click();
+  await expect(checkoutDialog.getByText(/x Cá cân ký/)).toBeHidden();
+
+  const batchDetails = checkoutDialog.getByText("Đợt gọi món (2/2)", { exact: true });
+  await batchDetails.click();
+  const batchOptions = checkoutDialog.getByRole("complementary", { name: "Chọn đợt gọi món cần thanh toán" });
+  await expect(batchOptions).toBeVisible();
+  await batchOptions.getByRole("checkbox").last().uncheck();
+  await expect(amountDue).toContainText(/298[.,]000/);
+  await expect(checkoutAction).toBeInViewport({ ratio: 1 });
+  await batchOptions.getByRole("button", { name: /Thanh toán toàn bộ/ }).click();
+  await batchDetails.click();
+
+  await cashInput.fill("300000");
+  await expect(cashInput).toHaveAccessibleDescription(/Còn thiếu 77[.,]000/);
+  await expect(checkoutAction).toBeDisabled();
+  await cashInput.fill("400000");
+  await expect(checkoutDialog.locator("output")).toContainText(/23[.,]000/);
+  await expect(checkoutAction).toBeEnabled();
   await page.keyboard.press("Escape");
   await expect(checkoutDialog).toBeHidden();
+  await expect(checkout).toBeFocused();
+
+  await checkout.tap();
+  await batchDetails.click();
+  await batchOptions.getByRole("checkbox").last().uncheck();
+  await checkoutDialog.getByText("Đợt gọi món (1/2)", { exact: true }).click();
+  await methodGroup.getByRole("button", { name: "Chuyển khoản" }).tap();
+  await checkoutDialog.getByRole("button", { name: "Tạo mã chuyển khoản" }).tap();
+  const confirmTransfer = checkoutDialog.getByRole("button", { name: "Xác nhận", exact: true });
+  await confirmTransfer.tap();
+  await expect(checkoutDialog.getByRole("alert")).toHaveText("Chưa thể tạo mã chuyển khoản.");
+  await confirmTransfer.tap();
+  await expect(checkoutDialog.getByRole("button", { name: "Đang chờ xác nhận", exact: true })).toBeDisabled();
+  await expect(checkoutDialog.getByRole("status").filter({ hasText: /Đang chờ hệ thống/ })).toBeVisible();
+  expect(transferInputs).toHaveLength(2);
+  expect(transferInputs[1]).toMatchObject({
+    restaurantId,
+    orderIds: [savedOrder.id],
+    provider: "bank_transfer",
+    paymentMethod: "transfer",
+  });
+  await checkoutDialog.getByText("Đợt gọi món (1/2)", { exact: true }).click();
+  await expect(batchOptions.getByRole("checkbox").last()).toBeDisabled();
+  transferSession = { ...transferSession, status: "success" };
+  await expect(checkoutDialog).toBeHidden();
+  await expect(page.getByText("Thanh toán thành công.", { exact: true })).toBeVisible();
   expect(submissions).toHaveLength(2);
 
   await page.setViewportSize({ width: 320, height: 640 });

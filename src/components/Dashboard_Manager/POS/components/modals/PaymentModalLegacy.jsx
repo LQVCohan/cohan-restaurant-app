@@ -1,12 +1,11 @@
 // src/components/Dashboard_Manager/POS/components/panels/modals/PaymentModal.jsx
-import React, { useState, useEffect, useMemo, useCallback, memo } from "react";
+import React, { useState, useEffect, useMemo, useCallback, useId, useRef, memo } from "react";
 import s from "./PaymentModal.module.scss";
 import { formatPrice } from "@/utils/formatters";
 import useOrderManagement from "@/hooks/useOrderManagement";
 import { usePos } from "@/context/PosContext";
 import { useRestaurantCurrency } from "@/hooks/useRestaurantCurrency";
 import { convertCurrencyAmount } from "@/utils/currency";
-import useModalKeyboardClose from "./useModalKeyboardClose";
 import { groupItemsByBatch } from "@/utils/orderBatchGrouping";
 import {
   getDiscountPreviewErrorMessage,
@@ -81,7 +80,16 @@ function PaymentModal({
   onConfirm,
   onComplete,
   totalAmount,
+  paymentOptions,
+  optionsLabel,
+  selectedPaymentOrderIds,
 }) {
+  const dialogRef = useRef(null);
+  const titleId = useId();
+  const cashInputId = useId();
+  const cashHintId = useId();
+  const couponInputId = useId();
+  const promotionInputId = useId();
   const [method, setMethod] = useState("cash");
   const [paidAmount, setPaidAmount] = useState(0);
   const [isConfirming, setIsConfirming] = useState(false);
@@ -93,6 +101,8 @@ function PaymentModal({
   const [onlinePayment, setOnlinePayment] = useState(null);
   const [onlinePaymentError, setOnlinePaymentError] = useState("");
   const [copyFallback, setCopyFallback] = useState("");
+  const [isCreatingPayment, setIsCreatingPayment] = useState(false);
+  const [paymentError, setPaymentError] = useState("");
 
   const pos = usePos?.() || null;
   const effectiveOrderId = pos?.currentOrderId || order?.[0]?.orderId || null;
@@ -116,7 +126,7 @@ function PaymentModal({
     });
 
   const selectedPromotionId = selectedPromotionIds[0] || "";
-  const busy = Boolean(payLoading);
+  const busy = Boolean(payLoading || isCreatingPayment);
   const groupedBatches = groupItemsByBatch(order || []);
   const orderSignature = useMemo(
     () =>
@@ -260,6 +270,7 @@ function PaymentModal({
     if (!isOpen) return;
 
     setIsConfirming(false);
+    setPaymentError("");
     if (method === "card" || method === "transfer") {
       setPaidAmount(convertedPayableTotal || 0);
     }
@@ -365,8 +376,9 @@ function PaymentModal({
 
   const executePayment = async () => {
     if (busy) return;
+    setPaymentError("");
     if (!restaurantId) {
-      alert("Thiếu restaurantId. Vui lòng chọn bàn và lưu đơn trước.");
+      setPaymentError("Thiếu thông tin nhà hàng. Vui lòng chọn bàn và lưu đơn trước.");
       return;
     }
 
@@ -376,12 +388,12 @@ function PaymentModal({
       total: Number(convertedPayableTotal || 0),
     });
     if (!check.ok) {
-      alert(check.message);
+      setPaymentError(check.message);
       return;
     }
 
     if (discountBlocksPayment) {
-      alert("Vui lòng áp dụng coupon hợp lệ trước khi xác nhận thanh toán.");
+      setPaymentError("Vui lòng áp dụng coupon hợp lệ trước khi xác nhận thanh toán.");
       return;
     }
 
@@ -400,28 +412,36 @@ function PaymentModal({
 
     let res;
     if (["transfer", "momo", "vnpay"].includes(method)) {
-      const resolvedOrderIds = await resolvePayableOrderIds({
-        restaurantId,
-        tableId: table?.id || table?._id || pos?.currentTable?.id || pos?.currentTable?._id,
-        fallbackOrderId: effectiveOrderId,
-      });
-      if (!resolvedOrderIds.length) {
-        alert("Không xác định được danh sách đơn cần thanh toán. Vui lòng tải lại danh sách đơn trên bàn.");
-        return;
+      setIsCreatingPayment(true);
+      try {
+        const resolvedOrderIds = selectedPaymentOrderIds ?? await resolvePayableOrderIds({
+          restaurantId,
+          tableId: table?.id || table?._id || pos?.currentTable?.id || pos?.currentTable?._id,
+          fallbackOrderId: effectiveOrderId,
+        });
+        if (!resolvedOrderIds.length) {
+          setPaymentError("Vui lòng tải lại danh sách đơn trên bàn để xác định các đơn cần thanh toán.");
+          return;
+        }
+        if (onlinePayment?.id && String(onlinePayment?.status || "").toLowerCase() === "pending") return;
+        const created = await createOnlineOrderPayment({
+          restaurantId,
+          orderIds: resolvedOrderIds,
+          provider: method === "transfer" ? "bank_transfer" : method,
+          paymentMethod: method,
+          pricing: hasValidDiscount
+            ? buildDiscountPricingInput({ taxRate: 0, serviceRate: 0, shippingFee: 0, couponCode })
+            : undefined,
+          promotionIds: hasValidDiscount ? selectedPromotionIds : undefined,
+        });
+        if (!created?.id) throw new Error("Chưa nhận được mã thanh toán.");
+        setOnlinePayment(created);
+        setOnlinePaymentError("");
+      } catch (error) {
+        setPaymentError(error?.message || "Không thể tạo mã thanh toán. Vui lòng thử lại.");
+      } finally {
+        setIsCreatingPayment(false);
       }
-      if (onlinePayment?.id && String(onlinePayment?.status || "").toLowerCase() === "pending") return;
-      const created = await createOnlineOrderPayment({
-        restaurantId,
-        orderIds: resolvedOrderIds,
-        provider: method === "transfer" ? "bank_transfer" : method,
-        paymentMethod: method,
-        pricing: hasValidDiscount
-          ? buildDiscountPricingInput({ taxRate: 0, serviceRate: 0, shippingFee: 0, couponCode })
-          : undefined,
-        promotionIds: hasValidDiscount ? selectedPromotionIds : undefined,
-      });
-      setOnlinePayment(created);
-      setOnlinePaymentError("");
       return;
     }
 
@@ -451,12 +471,12 @@ function PaymentModal({
         });
       }
     } catch (error) {
-      alert(error?.message || "Thanh toán thất bại.");
+      setPaymentError(error?.message || "Thanh toán thất bại.");
       return;
     }
 
     if (!res?.success) {
-      alert(res?.message || "Thanh toán thất bại.");
+      setPaymentError(res?.message || "Thanh toán thất bại.");
       return;
     }
 
@@ -464,7 +484,7 @@ function PaymentModal({
       Boolean(res?.data?.invoice) || Boolean(res?.data?.transaction);
 
     if (!hasPaymentProof) {
-      alert(
+      setPaymentError(
         res?.message ||
           "Không thể hoàn tất thanh toán. Vui lòng kiểm tra trạng thái món hoặc yêu cầu đang chờ.",
       );
@@ -504,6 +524,7 @@ function PaymentModal({
 
   const isCash = method === "cash";
   const isTransfer = method === "transfer";
+  const cashIsShort = isCash && paidAmount > 0 && paidAmount < convertedPayableTotal;
   const onlineStatus = String(onlinePayment?.status || "").toLowerCase();
   const callbackStatus = String(onlinePayment?.callbackStatus || "").toLowerCase();
   const showRejected = callbackStatus === "rejected";
@@ -526,18 +547,17 @@ function PaymentModal({
     try {
       await navigator.clipboard.writeText(String(value ?? ""));
       setCopyFallback("");
-    } catch (_) {
+    } catch {
       if (fallbackLabel) setCopyFallback(`Không thể sao chép tự động: ${fallbackLabel}`);
     }
   }, [hasClipboard]);
-  const vietQrUrl = useMemo(() => {
-    const bankCode = String(transferMeta?.bankCode || "VCB").toUpperCase();
-    const accountNumber = String(transferMeta?.bankAccountNumber || "").trim();
-    const accountName = encodeURIComponent(String(transferMeta?.accountName || "").trim());
-    const content = encodeURIComponent(String(transferMeta?.transferContent || "").trim());
-    if (!accountNumber || !transferAmount) return "";
-    return `https://img.vietqr.io/image/${bankCode}-${accountNumber}-compact2.png?amount=${Math.round(transferAmount)}&addInfo=${content}&accountName=${accountName}`;
-  }, [transferMeta, transferAmount]);
+  const bankCode = String(transferMeta.bankCode || "VCB").toUpperCase();
+  const accountNumber = String(transferMeta.bankAccountNumber || "").trim();
+  const accountName = encodeURIComponent(String(transferMeta.bankAccountName || "").trim());
+  const content = encodeURIComponent(String(transferMeta.transferContent || "").trim());
+  const vietQrUrl = accountNumber && transferAmount
+    ? `https://img.vietqr.io/image/${bankCode}-${accountNumber}-compact2.png?amount=${Math.round(transferAmount)}&addInfo=${content}&accountName=${accountName}`
+    : "";
   useEffect(() => {
     if (!onlinePayment?.id) return;
     const timer = setInterval(async () => {
@@ -558,74 +578,439 @@ function PaymentModal({
     }, 2500);
     return () => clearInterval(timer);
   }, [onlinePayment?.id, getPaymentSession, onClose, onComplete, method]);
+  const onlinePending = Boolean(onlinePayment?.id && onlineStatus === "pending");
+  const transferPending = isTransfer && onlinePending;
+  const paymentLocked = isConfirming || busy || onlinePending;
   const disableConfirm =
     busy ||
-    (onlinePayment?.id && String(onlinePayment?.status || "").toLowerCase() === "pending") ||
+    onlinePending ||
     isPreviewingDiscount ||
     discountBlocksPayment ||
     (isCash && Number(paidAmount || 0) < Number(convertedPayableTotal || 0));
-  useModalKeyboardClose({ isOpen, onClose, disabled: busy || isConfirming });
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!isOpen || !dialog) return undefined;
+    const trigger = document.activeElement;
+    dialog.showModal();
+    return () => {
+      dialog.close();
+      if (trigger instanceof HTMLElement && trigger.isConnected) {
+        trigger.focus({ preventScroll: true });
+      }
+    };
+  }, [isOpen]);
   if (!isOpen) return null;
 
   return (
-    <div
-      className={s.backdrop}
-      onClick={onClose}
+    <dialog
+      ref={dialogRef}
+      className={s.checkoutDialog}
       role="dialog"
-      aria-modal="true"
+      aria-labelledby={titleId}
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!busy && !isConfirming) onClose();
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget && !busy) onClose();
+      }}
+      data-pos-checkout
     >
-      <div
-        className={s.modal}
-        onClick={(e) => e.stopPropagation()}
-        tabIndex={-1}
-      >
-        <button className={s.closeButton} onClick={onClose} disabled={busy}>
+      <div className={`${s.modal} ${s.checkoutSurface}`} data-pos-checkout-surface>
+        <button
+          type="button"
+          className={s.closeButton}
+          aria-label="Đóng thanh toán"
+          onClick={onClose}
+          disabled={busy}
+        >
           &times;
         </button>
 
-        <h3 className={s.title}>🧾 Thanh Toán Hóa Đơn</h3>
+        <h3 id={titleId} className={s.title}>Thanh Toán Hóa Đơn</h3>
         <p className={s.orderInfo}>
-          Bàn: <b>{table?.code || "..."}</b> | Hóa đơn:{" "}
-          <b>{order?.[0]?.orderCode || "..."}</b>
+          Bàn: <b>{table?.code || "…"}</b> | Hóa đơn:{" "}
+          <b>{order?.[0]?.orderCode || order?.[0]?.sourceOrderCode || "…"}</b>
         </p>
 
-        <div className={s.group}>
-          <label className={s.label}>Tiền tệ hóa đơn</label>
-          <div className={s.grid}>
-            {["VND", "USD"].map((currency) => (
-              <button
-                key={currency}
-                className={`${s.btn} ${activeCurrency === currency ? s.active : ""}`}
-                onClick={() => {
-                  const nextPaidAmount = convertCurrencyAmount(
-                    Number(paidAmount || 0),
-                    activeCurrency,
-                    currency,
-                    usdToVndRate,
-                  );
-                  setActiveCurrency(currency);
-                  setPaidAmount(nextPaidAmount);
-                }}
-                disabled={isConfirming || busy}
-              >
-                {currency}
-              </button>
-            ))}
+        <div className={s.checkoutContent} data-pos-checkout-content>
+          <div className={s.summary}>
+            <div className={`${s.row} ${s.totalRow}`}>
+              <span className={s.label}>Số tiền cần thu</span>
+              <span className={s.totalAmount}>
+                {formatPrice(convertedPayableTotal || 0, {
+                  currency: activeCurrency,
+                })}
+              </span>
+            </div>
           </div>
-        </div>
 
-        <div className={s.mainContent}>
-          <div className={s.leftPanel}>
-            <h4 className={s.panelTitle}>Chi tiết Hóa đơn</h4>
+          <div className={s.group}>
+            <span className={s.label}>Chọn phương thức</span>
+            <div className={s.methodGrid} role="group" aria-label="Phương thức thanh toán">
+              {["cash", "card", "transfer", "momo", "vnpay"].map((paymentMethod) => (
+                <button
+                  key={paymentMethod}
+                  aria-pressed={method === paymentMethod}
+                  className={`${s.btn} ${method === paymentMethod ? s.active : ""}`}
+                  onClick={() => setMethod(paymentMethod)}
+                  disabled={paymentLocked}
+                >
+                  {paymentMethod === "cash"
+                    ? "Tiền mặt"
+                    : paymentMethod === "card"
+                      ? "Thẻ"
+                      : paymentMethod === "momo" ? "MoMo" : paymentMethod === "vnpay" ? "VNPAY" : "Chuyển khoản"}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {isCash && (
+            <div className={s.group}>
+              <div className={s.cashAmounts}>
+                <div>
+                  <label className={s.label} htmlFor={cashInputId}>Tiền khách đưa</label>
+                  <input
+                    id={cashInputId}
+                    name="paidAmount"
+                    type="number"
+                    inputMode={activeCurrency === "USD" ? "decimal" : "numeric"}
+                    className={s.input}
+                    value={paidAmount || ""}
+                    onChange={(e) => setPaidAmount(Number(e.target.value) || 0)}
+                    autoComplete="off"
+                    aria-invalid={cashIsShort || undefined}
+                    aria-describedby={cashIsShort ? cashHintId : undefined}
+                    placeholder="0"
+                    disabled={paymentLocked}
+                  />
+                </div>
+                <div>
+                  <span className={s.label}>Tiền thối lại</span>
+                  <output htmlFor={cashInputId} className={s.changeAmount}>
+                    {formatPrice(changeAmount, { currency: activeCurrency })}
+                  </output>
+                </div>
+              </div>
+              {cashIsShort && (
+                <p className={s.discountWarning} id={cashHintId}>
+                  Còn thiếu {formatPrice(convertedPayableTotal - paidAmount, { currency: activeCurrency })}.
+                </p>
+              )}
+              <div className={s.suggestions}>
+                {suggestions.map((value) => (
+                  <button
+                    key={value}
+                    className={s.suggestionBtn}
+                    onClick={() => handleSuggestion(value)}
+                    disabled={paymentLocked}
+                  >
+                    {formatPrice(value, { currency: activeCurrency })}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {isTransfer && (
+            <div className={s.transferInfo}>
+              {!onlinePayment?.id ? (
+                <div>
+                  <div><b>Tạo mã thanh toán chuyển khoản</b></div>
+                  <div>Tạo mã để khách quét QR. Trạng thái sẽ tự cập nhật khi ngân hàng xác nhận.</div>
+                </div>
+              ) : (
+                <>
+                  <div className={s.paymentDetails}>
+                    <div className={`${s.statusBadge} ${s[`status_${statusBadge.className}`]}`}>{statusBadge.label}</div>
+                    <div className={s.transferWarning}>Yêu cầu khách chuyển đúng số tiền và nội dung để hệ thống xác nhận.</div>
+                    <div className={s.detailItem}>
+                      <span>Ngân hàng:</span> <b>{transferMeta?.bankName || "Ngân hàng"}</b>
+                    </div>
+                    <div className={s.detailItem}>
+                      <span>Số tài khoản:</span> <b>{transferMeta?.bankAccountNumber || "—"}</b>
+                      {!!transferMeta?.bankAccountNumber && <button className={s.suggestionBtn} onClick={() => safeCopy(transferMeta.bankAccountNumber, "Số tài khoản")}>Copy</button>}
+                    </div>
+                    <div className={s.detailItem}>
+                      <span>Chủ tài khoản:</span> <b>{transferMeta?.accountName || "—"}</b>
+                    </div>
+                    <div className={s.detailItem}>
+                      <span>Số tiền:</span>{" "}
+                      <b>{formatPrice(transferAmount, { currency: "VND" })}</b>
+                      <button className={s.suggestionBtn} onClick={() => safeCopy(Math.round(transferAmount), "Số tiền")}>Copy</button>
+                    </div>
+                    <div className={s.detailItem}>
+                      <span>Nội dung chuyển khoản bắt buộc:</span> <b>{transferMeta?.transferContent || onlinePayment?.reference || "..."}</b>
+                      <button className={s.suggestionBtn} onClick={() => safeCopy(transferMeta?.transferContent || onlinePayment?.reference || "", "Nội dung chuyển khoản")}>Copy</button>
+                    </div>
+                    <div className={s.detailItem}>
+                      <span>Mã tham chiếu:</span> <b>{onlinePayment?.reference || "—"}</b>
+                    </div>
+                  </div>
+                  <div className={s.qrCode}>
+                    {vietQrUrl ? <img src={vietQrUrl} alt="QR chuyển khoản" width="160" height="160" /> : <QRCodePlaceholder value={onlinePayment?.reference || "QR chuyển khoản"} />}
+                  </div>
+                  {copyFallback && <div className={s.discountWarning}>{copyFallback}</div>}
+                  <div role="status">{statusMessage}</div>
+                  {expiresAtLabel && <div>Mã thanh toán hết hạn lúc <b>{expiresAtLabel}</b></div>}
+                  {onlinePaymentError && <div className={s.discountError}>{onlinePaymentError}</div>}
+                  {onlineStatus === "pending" && (
+                    <button className={s.secondary} onClick={async () => {
+                      try {
+                        const cancelled = await cancelOnlinePaymentSession({ paymentId: onlinePayment.id, reason: "cancelled_by_user" });
+                        if (cancelled) setOnlinePayment(cancelled);
+                      } catch (e) {
+                        setOnlinePaymentError(e?.message || "Không thể hủy mã thanh toán.");
+                      }
+                    }}>Hủy mã thanh toán</button>
+                  )}
+                  {canRetryOnline && <button className={s.secondary} onClick={() => { setOnlinePayment(null); setOnlinePaymentError(""); setIsConfirming(true); }}>Tạo lại mã thanh toán</button>}
+                </>
+              )}
+            </div>
+          )}
+          {(method === "momo" || method === "vnpay") && onlinePayment?.id && (
+            <div className={s.transferInfo}>
+              <div className={s.paymentDetails}>
+                <div><b>{String(onlinePayment?.provider || method || "").toUpperCase()}</b></div>
+                <div className={`${s.statusBadge} ${s[`status_${statusBadge.className}`]}`}>{statusBadge.label}</div>
+                <div>Mã tham chiếu: <b>{onlinePayment?.reference || "—"}</b></div>
+                <div>Số tiền thanh toán: <b>{formatPrice(onlinePayment?.amount || 0, { currency: "VND" })}</b></div>
+                {onlinePayment?.payUrl && <a href={onlinePayment.payUrl} target="_blank" rel="noreferrer">Mở trang thanh toán</a>}
+                {onlinePayment?.deeplink && <a href={onlinePayment.deeplink} target="_blank" rel="noreferrer">Mở ứng dụng thanh toán</a>}
+                {!onlinePayment?.payUrl && !onlinePayment?.deeplink && !onlinePayment?.qrCodeUrl && (
+                  <div className={s.discountWarning}>Chưa nhận được liên kết thanh toán từ cổng thanh toán.</div>
+                )}
+              </div>
+              <div className={s.qrCode}>
+                {onlinePayment?.qrCodeUrl && (
+                  <>
+                    <p>Quét mã để thanh toán</p>
+                    <img src={onlinePayment.qrCodeUrl} alt="QR thanh toán" width="160" height="160" />
+                  </>
+                )}
+              </div>
+              <div role="status">{statusMessage}</div>
+              {expiresAtLabel && <div>Mã thanh toán hết hạn lúc <b>{expiresAtLabel}</b></div>}
+              {onlinePaymentError && <div className={s.discountError}>{onlinePaymentError}</div>}
+              {onlineStatus === "pending" && (
+                <button className={s.secondary} onClick={async () => {
+                  try {
+                    const cancelled = await cancelOnlinePaymentSession({ paymentId: onlinePayment.id, reason: "cancelled_by_user" });
+                    if (cancelled) setOnlinePayment(cancelled);
+                  } catch (e) {
+                    setOnlinePaymentError(e?.message || "Không thể hủy mã thanh toán.");
+                  }
+                }}>Hủy mã thanh toán</button>
+              )}
+              {canRetryOnline && <button className={s.secondary} onClick={() => { setOnlinePayment(null); setOnlinePaymentError(""); setIsConfirming(true); }}>Tạo lại mã thanh toán</button>}
+            </div>
+          )}
+
+          {paymentOptions && (
+            <details className={s.checkoutDetails}>
+              <summary>{optionsLabel}</summary>
+              <fieldset className={s.checkoutOptions} disabled={paymentLocked}>
+                {paymentOptions}
+              </fieldset>
+            </details>
+          )}
+          {isDineIn && (
+            <div className={s.group}>
+              <label className={s.label} htmlFor={couponInputId}>Coupon thanh toán</label>
+              <div className={s.couponRow}>
+                <input
+                  id={couponInputId}
+                  name="couponCode"
+                  autoComplete="off"
+                  spellCheck={false}
+                  type="text"
+                  className={s.couponInput}
+                  value={couponCode}
+                  onChange={(e) => setCouponCode(e.target.value)}
+                  placeholder="Nhập mã coupon"
+                  disabled={paymentLocked}
+                />
+                <button
+                  type="button"
+                  className={s.applyButton}
+                  onClick={handleApplyDiscountPreview}
+                  disabled={paymentLocked || isPreviewingDiscount || !hasCouponInput}
+                >
+                  {isPreviewingDiscount ? "Đang kiểm…" : "Áp dụng"}
+                </button>
+              </div>
+              {activePromotions.length > 0 && (
+                <div className={s.promotionRow}>
+                  <label className={s.subLabel} htmlFor={promotionInputId}>
+                    Chương trình khuyến mãi
+                  </label>
+                  <select
+                    id={promotionInputId}
+                    name="promotionId"
+                    className={s.promotionSelect}
+                    value={selectedPromotionId}
+                    onChange={(event) =>
+                      setSelectedPromotionIds(
+                        event.target.value ? [event.target.value] : [],
+                      )
+                    }
+                    disabled={paymentLocked || promotionsLoading}
+                  >
+                    <option value="">Không áp dụng promotion</option>
+                    {activePromotions.map((promotion) => (
+                      <option key={promotion.id} value={promotion.id}>
+                        {promotion.name}
+                        {promotion.code ? ` · ${promotion.code}` : ""}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              {discountError && (
+                <div className={s.discountError} role="alert">{discountError}</div>
+              )}
+
+              {!discountError && discountNeedsReapply && hasCouponInput && (
+                <div className={s.discountWarning}>
+                  Coupon đã thay đổi hoặc hóa đơn đã đổi. Vui lòng áp dụng
+                  lại.
+                </div>
+              )}
+
+              {discountBreakdown && !discountNeedsReapply && (
+                <div className={s.breakdownCard}>
+                  {breakdownRows.map((row) => (
+                    <div
+                      key={row.label}
+                      className={`${s.breakdownRow} ${row.negative ? s.negative : ""} ${row.total ? s.breakdownTotal : ""}`}
+                    >
+                      <span>{row.label}</span>
+                      <span>
+                        {row.negative ? "-" : ""}
+                        {formatPrice(
+                          convertCurrencyAmount(
+                            Number(row.value || 0),
+                            "VND",
+                            activeCurrency,
+                            usdToVndRate,
+                          ),
+                          { currency: activeCurrency },
+                        )}
+                      </span>
+                    </div>
+                  ))}
+                  {promotionLineItems.length > 0 && (
+                    <div className={s.linePromotionBreakdown}>
+                      <div className={s.linePromotionTitle}>
+                        Ưu đãi theo món
+                      </div>
+
+                      {promotionLineItems.map((line) => (
+                        <div key={line.key} className={s.linePromotionRow}>
+                          <span>
+                            {line.itemName} · {line.promotionName}
+                          </span>
+                          <strong>
+                            -
+                            {formatPrice(
+                              convertCurrencyAmount(
+                                line.discount,
+                                "VND",
+                                activeCurrency,
+                                usdToVndRate,
+                              ),
+                              { currency: activeCurrency },
+                            )}
+                          </strong>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {promotionBreakdownRows.length > 0 && (
+                    <div className={s.linePromotionBreakdown}>
+                      <div className={s.linePromotionTitle}>Chi tiết khuyến mãi</div>
+                      {promotionBreakdownRows.map((row) => (
+                        <div key={row.key} className={s.linePromotionRow}>
+                          <span>
+                            {row.type} · {row.name}
+                            {row.code ? ` (${row.code})` : ""} · {row.source}
+                            {row.itemName ? ` · ${row.itemName}` : ""}
+                          </span>
+                          <strong>
+                            -
+                            {formatPrice(
+                              convertCurrencyAmount(
+                                row.discountAmount,
+                                "VND",
+                                activeCurrency,
+                                usdToVndRate,
+                              ),
+                              { currency: activeCurrency },
+                            )}
+                          </strong>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {formatDiscountReasonLabel(
+                    discountBreakdown?.discountReason,
+                  ) && (
+                    <div className={s.discountNote}>
+                      {formatDiscountReasonLabel(
+                        discountBreakdown?.discountReason,
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {discountBlocksPayment && (
+                <div className={s.discountError}>
+                  Vui lòng áp dụng coupon hợp lệ trước khi xác nhận thanh
+                  toán.
+                </div>
+              )}
+            </div>
+          )}
+
+          <details className={s.checkoutDetails}>
+            <summary>Chi tiết hóa đơn · {activeCurrency}</summary>
+            <div className={s.group}>
+              <span className={s.label}>Tiền tệ hóa đơn</span>
+              <div className={s.currencyGrid} role="group" aria-label="Tiền tệ hóa đơn">
+                {["VND", "USD"].map((currency) => (
+                  <button
+                    key={currency}
+                    aria-pressed={activeCurrency === currency}
+                    className={`${s.btn} ${activeCurrency === currency ? s.active : ""}`}
+                    onClick={() => {
+                      const nextPaidAmount = convertCurrencyAmount(
+                        Number(paidAmount || 0),
+                        activeCurrency,
+                        currency,
+                        usdToVndRate,
+                      );
+                      setActiveCurrency(currency);
+                      setPaidAmount(nextPaidAmount);
+                    }}
+                    disabled={paymentLocked}
+                  >
+                    {currency}
+                  </button>
+                ))}
+              </div>
+            </div>
             <div className={s.itemsList}>
               {Array.isArray(order) && order.length > 0 ? (
                 groupedBatches.map((batch, batchIndex) => (
                   <div key={batch.key || `payment_batch_${batchIndex}`}>
-                    <h5 className={s.panelTitle}>
+                    <h4 className={s.panelTitle}>
                       {batch.isDraft
                         ? "Món mới chưa gửi bếp"
                         : `Đợt gọi món ${batch.batchIndex || batchIndex + 1}${batch.orderCode ? ` · ${batch.orderCode}` : ""}`}
-                    </h5>
+                    </h4>
                     {batch.items.map((item, index) => (
                       <div
                         key={item._lineId || item.dishId || index}
@@ -665,328 +1050,15 @@ function PaymentModal({
                 ))
               ) : (
                 <div className={s.itemRow}>
-                  <span className={s.itemName}>Chưa có món nào...</span>
+                  <span className={s.itemName}>Chưa có món nào</span>
                 </div>
               )}
             </div>
-          </div>
-
-          <div className={s.rightPanel}>
-            <div className={s.summary}>
-              <div className={`${s.row} ${s.totalRow}`}>
-                <span className={s.label}>Khách cần trả</span>
-                <span className={s.totalAmount}>
-                  {formatPrice(convertedPayableTotal || 0, {
-                    currency: activeCurrency,
-                  })}
-                </span>
-              </div>
-            </div>
-
-            {isDineIn && (
-              <div className={s.group}>
-                <label className={s.label}>Coupon thanh toán</label>
-                <div className={s.couponRow}>
-                  <input
-                    type="text"
-                    className={s.couponInput}
-                    value={couponCode}
-                    onChange={(e) => setCouponCode(e.target.value)}
-                    placeholder="Nhập mã coupon"
-                    disabled={busy}
-                  />
-                  <button
-                    type="button"
-                    className={s.applyButton}
-                    onClick={handleApplyDiscountPreview}
-                    disabled={busy || isPreviewingDiscount || !hasCouponInput}
-                  >
-                    {isPreviewingDiscount ? "Đang kiểm..." : "Áp dụng"}
-                  </button>
-                </div>
-                {activePromotions.length > 0 && (
-                  <div className={s.promotionRow}>
-                    <label className={s.subLabel}>
-                      Chương trình khuyến mãi
-                    </label>
-                    <select
-                      className={s.promotionSelect}
-                      value={selectedPromotionId}
-                      onChange={(event) =>
-                        setSelectedPromotionIds(
-                          event.target.value ? [event.target.value] : [],
-                        )
-                      }
-                      disabled={busy || promotionsLoading}
-                    >
-                      <option value="">Không áp dụng promotion</option>
-                      {activePromotions.map((promotion) => (
-                        <option key={promotion.id} value={promotion.id}>
-                          {promotion.name}
-                          {promotion.code ? ` · ${promotion.code}` : ""}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-                {discountError && (
-                  <div className={s.discountError}>{discountError}</div>
-                )}
-
-                {!discountError && discountNeedsReapply && hasCouponInput && (
-                  <div className={s.discountWarning}>
-                    Coupon đã thay đổi hoặc hóa đơn đã đổi. Vui lòng áp dụng
-                    lại.
-                  </div>
-                )}
-
-                {discountBreakdown && !discountNeedsReapply && (
-                  <div className={s.breakdownCard}>
-                    {breakdownRows.map((row) => (
-                      <div
-                        key={row.label}
-                        className={`${s.breakdownRow} ${row.negative ? s.negative : ""} ${row.total ? s.breakdownTotal : ""}`}
-                      >
-                        <span>{row.label}</span>
-                        <span>
-                          {row.negative ? "-" : ""}
-                          {formatPrice(
-                            convertCurrencyAmount(
-                              Number(row.value || 0),
-                              "VND",
-                              activeCurrency,
-                              usdToVndRate,
-                            ),
-                            { currency: activeCurrency },
-                          )}
-                        </span>
-                      </div>
-                    ))}
-                    {promotionLineItems.length > 0 && (
-                      <div className={s.linePromotionBreakdown}>
-                        <div className={s.linePromotionTitle}>
-                          Ưu đãi theo món
-                        </div>
-
-                        {promotionLineItems.map((line) => (
-                          <div key={line.key} className={s.linePromotionRow}>
-                            <span>
-                              {line.itemName} · {line.promotionName}
-                            </span>
-                            <strong>
-                              -
-                              {formatPrice(
-                                convertCurrencyAmount(
-                                  line.discount,
-                                  "VND",
-                                  activeCurrency,
-                                  usdToVndRate,
-                                ),
-                                { currency: activeCurrency },
-                              )}
-                            </strong>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                    {promotionBreakdownRows.length > 0 && (
-                      <div className={s.linePromotionBreakdown}>
-                        <div className={s.linePromotionTitle}>Chi tiết khuyến mãi</div>
-                        {promotionBreakdownRows.map((row) => (
-                          <div key={row.key} className={s.linePromotionRow}>
-                            <span>
-                              {row.type} · {row.name}
-                              {row.code ? ` (${row.code})` : ""} · {row.source}
-                              {row.itemName ? ` · ${row.itemName}` : ""}
-                            </span>
-                            <strong>
-                              -
-                              {formatPrice(
-                                convertCurrencyAmount(
-                                  row.discountAmount,
-                                  "VND",
-                                  activeCurrency,
-                                  usdToVndRate,
-                                ),
-                                { currency: activeCurrency },
-                              )}
-                            </strong>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                    {formatDiscountReasonLabel(
-                      discountBreakdown?.discountReason,
-                    ) && (
-                      <div className={s.discountNote}>
-                        {formatDiscountReasonLabel(
-                          discountBreakdown?.discountReason,
-                        )}
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {discountBlocksPayment && (
-                  <div className={s.discountError}>
-                    Vui lòng áp dụng coupon hợp lệ trước khi xác nhận thanh
-                    toán.
-                  </div>
-                )}
-              </div>
-            )}
-
-            <div className={s.group}>
-              <label className={s.label}>Chọn phương thức</label>
-              <div className={s.grid}>
-                {["cash", "card", "transfer", "momo", "vnpay"].map((paymentMethod) => (
-                  <button
-                    key={paymentMethod}
-                    className={`${s.btn} ${method === paymentMethod ? s.active : ""}`}
-                    onClick={() => setMethod(paymentMethod)}
-                    disabled={isConfirming || busy}
-                  >
-                    {paymentMethod === "cash"
-                      ? "Tiền mặt"
-                      : paymentMethod === "card"
-                        ? "Thẻ"
-                        : paymentMethod === "momo" ? "MoMo" : paymentMethod === "vnpay" ? "VNPAY" : "Chuyển khoản"}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {isTransfer && (
-              <div className={s.transferInfo}>
-                {!onlinePayment?.id ? (
-                  <div>
-                    <div><b>Tạo mã thanh toán chuyển khoản</b></div>
-                    <div>Hệ thống sẽ tạo nội dung chuyển khoản bắt buộc và tự động xác nhận khi ngân hàng gửi webhook.</div>
-                  </div>
-                ) : (
-                  <>
-                <div className={s.paymentDetails}>
-                  <div className={`${s.statusBadge} ${s[`status_${statusBadge.className}`]}`}>{statusBadge.label}</div>
-                  <div className={s.transferWarning}>Vui lòng chuyển đúng số tiền và đúng nội dung. Hệ thống chỉ xác nhận khi ngân hàng gửi webhook khớp giao dịch.</div>
-                  <div className={s.detailItem}>
-                    <span>Ngân hàng:</span> <b>{transferMeta?.bankName || "Ngân hàng"}</b>
-                  </div>
-                  <div className={s.detailItem}>
-                    <span>Số tài khoản:</span> <b>{transferMeta?.bankAccountNumber || "—"}</b>
-                    {!!transferMeta?.bankAccountNumber && <button className={s.suggestionBtn} onClick={() => safeCopy(transferMeta.bankAccountNumber, "Số tài khoản")}>Copy</button>}
-                  </div>
-                  <div className={s.detailItem}>
-                    <span>Chủ tài khoản:</span> <b>{transferMeta?.accountName || "—"}</b>
-                  </div>
-                  <div className={s.detailItem}>
-                    <span>Số tiền:</span>{" "}
-                    <b>{formatPrice(transferAmount, { currency: "VND" })}</b>
-                    <button className={s.suggestionBtn} onClick={() => safeCopy(Math.round(transferAmount), "Số tiền")}>Copy</button>
-                  </div>
-                  <div className={s.detailItem}>
-                    <span>Nội dung chuyển khoản bắt buộc:</span> <b>{transferMeta?.transferContent || onlinePayment?.reference || "..."}</b>
-                    <button className={s.suggestionBtn} onClick={() => safeCopy(transferMeta?.transferContent || onlinePayment?.reference || "", "Nội dung chuyển khoản")}>Copy</button>
-                  </div>
-                  <div className={s.detailItem}>
-                    <span>Mã tham chiếu:</span> <b>{onlinePayment?.reference || "—"}</b>
-                  </div>
-                </div>
-                <div className={s.qrCode}>
-                  {vietQrUrl ? <img src={vietQrUrl} alt="QR chuyển khoản" style={{ width: 160, height: 160, objectFit: "contain" }} /> : <QRCodePlaceholder value={onlinePayment?.reference || "QR chuyển khoản"} />}
-                </div>
-                {copyFallback && <div className={s.discountWarning}>{copyFallback}</div>}
-                {statusMessage && <div>{statusMessage}</div>}
-                {expiresAtLabel && <div>Mã thanh toán hết hạn lúc <b>{expiresAtLabel}</b></div>}
-                {onlinePaymentError && <div className={s.discountError}>{onlinePaymentError}</div>}
-                {onlineStatus === "pending" && (
-                  <button className={s.secondary} onClick={async () => {
-                    try {
-                      const cancelled = await cancelOnlinePaymentSession({ paymentId: onlinePayment.id, reason: "cancelled_by_user" });
-                      if (cancelled) setOnlinePayment(cancelled);
-                    } catch (e) {
-                      setOnlinePaymentError(e?.message || "Không thể hủy mã thanh toán.");
-                    }
-                  }}>Hủy mã thanh toán</button>
-                )}
-                {canRetryOnline && <button className={s.secondary} onClick={() => { setOnlinePayment(null); setOnlinePaymentError(""); setIsConfirming(true); }}>Tạo lại mã thanh toán</button>}
-                  </>
-                )}
-              </div>
-            )}
-            {(method === "momo" || method === "vnpay") && onlinePayment?.id && (
-              <div className={s.transferInfo}>
-                <div className={s.paymentDetails}>
-                  <div><b>{String(onlinePayment?.provider || method || "").toUpperCase()}</b></div>
-                  <div className={`${s.statusBadge} ${s[`status_${statusBadge.className}`]}`}>{statusBadge.label}</div>
-                  <div>Mã tham chiếu: <b>{onlinePayment?.reference || "—"}</b></div>
-                  <div>Số tiền thanh toán: <b>{formatPrice(onlinePayment?.amount || 0, { currency: "VND" })}</b></div>
-                  {onlinePayment?.payUrl && <a href={onlinePayment.payUrl} target="_blank" rel="noreferrer">Mở trang thanh toán</a>}
-                  {onlinePayment?.deeplink && <a href={onlinePayment.deeplink} target="_blank" rel="noreferrer">Mở ứng dụng thanh toán</a>}
-                  {!onlinePayment?.payUrl && !onlinePayment?.deeplink && !onlinePayment?.qrCodeUrl && (
-                    <div className={s.discountWarning}>Chưa nhận được liên kết thanh toán từ cổng thanh toán.</div>
-                  )}
-                </div>
-                <div className={s.qrCode}>
-                  {onlinePayment?.qrCodeUrl && (
-                    <>
-                      <p>Quét mã để thanh toán</p>
-                      <img src={onlinePayment.qrCodeUrl} alt="QR thanh toán" style={{ width: 160, height: 160, objectFit: "contain" }} />
-                    </>
-                  )}
-                </div>
-                {statusMessage && <div>{statusMessage}</div>}
-                {expiresAtLabel && <div>Mã thanh toán hết hạn lúc <b>{expiresAtLabel}</b></div>}
-                {onlinePaymentError && <div className={s.discountError}>{onlinePaymentError}</div>}
-                {onlineStatus === "pending" && (
-                  <button className={s.secondary} onClick={async () => {
-                    try {
-                      const cancelled = await cancelOnlinePaymentSession({ paymentId: onlinePayment.id, reason: "cancelled_by_user" });
-                      if (cancelled) setOnlinePayment(cancelled);
-                    } catch (e) {
-                      setOnlinePaymentError(e?.message || "Không thể hủy mã thanh toán.");
-                    }
-                  }}>Hủy mã thanh toán</button>
-                )}
-                {canRetryOnline && <button className={s.secondary} onClick={() => { setOnlinePayment(null); setOnlinePaymentError(""); setIsConfirming(true); }}>Tạo lại mã thanh toán</button>}
-              </div>
-            )}
-
-            {isCash && (
-              <div className={s.group}>
-                <label className={s.label}>Số tiền khách đưa</label>
-                <input
-                  type="number"
-                  className={s.input}
-                  value={paidAmount || ""}
-                  onChange={(e) => setPaidAmount(Number(e.target.value) || 0)}
-                  placeholder="0"
-                  autoFocus
-                  disabled={isConfirming || busy}
-                />
-                <div className={s.suggestions}>
-                  {suggestions.map((value) => (
-                    <button
-                      key={value}
-                      className={s.suggestionBtn}
-                      onClick={() => handleSuggestion(value)}
-                      disabled={isConfirming || busy}
-                    >
-                      {formatPrice(value, { currency: activeCurrency })}
-                    </button>
-                  ))}
-                </div>
-                <div className={`${s.row} ${s.changeRow}`}>
-                  <span className={s.label}>Tiền thối lại</span>
-                  <span className={s.changeAmount}>
-                    {formatPrice(changeAmount, { currency: activeCurrency })}
-                  </span>
-                </div>
-              </div>
-            )}
-          </div>
+          </details>
         </div>
 
-        <div className={s.actions}>
+        {paymentError && <p className={s.checkoutError} role="alert">{paymentError}</p>}
+        <div className={s.actions} data-cohan-payment-actions="true">
           {!isConfirming ? (
             <>
               <button className={s.secondary} onClick={onClose} disabled={busy}>
@@ -997,30 +1069,34 @@ function PaymentModal({
                 onClick={handleShowConfirm}
                 disabled={disableConfirm}
               >
-                Hoàn tất thanh toán
+                {isTransfer ? "Tạo mã chuyển khoản" : "Hoàn tất thanh toán"}
               </button>
             </>
           ) : (
             <>
               <button
                 className={s.secondary}
-                onClick={() => setIsConfirming(false)}
+                onClick={() => {
+                  setPaymentError("");
+                  setIsConfirming(false);
+                }}
                 disabled={busy}
               >
                 Quay lại
               </button>
               <button
-                className={`${s.success} ${busy ? s.loading : ""}`}
+                className={s.success}
+                aria-busy={busy}
                 onClick={executePayment}
                 disabled={disableConfirm}
               >
-                {busy ? <span className={s.spinner}></span> : "XÁC NHẬN"}
+                {busy ? "Đang xử lý…" : transferPending ? "Đang chờ xác nhận" : "Xác nhận"}
               </button>
             </>
           )}
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }
 

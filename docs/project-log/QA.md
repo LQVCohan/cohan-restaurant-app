@@ -4,6 +4,7 @@ Bảng kiểm và cách chạy theo module nằm trong [QA Guide](../QA_GUIDE.md
 
 | Mốc | Phạm vi | Kết quả và bằng chứng |
 | --- | --- | --- |
+| 03/12/2026 · Màn hình thu tiền POS | Bố cục, bàn phím, chi tiết hóa đơn, tiền mặt và chuyển khoản theo đợt | Build, lint, schema và 741 GraphQL operation, 17 test frontend, 10 test backend và 14 smoke Chromium đều qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-03-pos-checkout-layout.md) |
 | 03/12/2026 · Điều kiện thanh toán POS | Nút và lý do chờ theo trạng thái món | Build, 12 test POS và 14 smoke Chromium. Luồng POS xác nhận món nháp, món đang phục vụ và món đã phục vụ. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-03-pos-payment-readiness.md) |
 | 03/12/2026 · Xác nhận lưu đơn POS | Hộp xác nhận, bàn phím và lưu lại sau lỗi | Build, 44 test component theo phạm vi và 14 smoke Chromium. Luồng POS xác minh dữ liệu 700 g gửi đi. CI frontend và backend đều qua. [CI main](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/47069944420) · [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-03-pos-save-confirmation.md) |
 | 03/12/2026 · Sửa khối lượng đơn nháp POS | Tăng giảm hoặc nhập trực tiếp số kg | Build, 12 test component POS và smoke cảm ứng đã qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-03-pos-draft-weight-edit.md) |

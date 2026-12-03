@@ -1,0 +1,9 @@
+# POS checkout layout
+
+The standard POS dialog renders currency, item lines and discounts before payment controls. The separate fixed batch selector can cover the payment footer on phones. Put the amount, tender method and relevant cashier fields first. Keep the confirmation visible and group receipt lines, currency and batch selection in native disclosures inside the dialog. Use the existing POS colors and emphasize the amount with tabular numbers.
+
+RightPanel opens checkout after `preparePayment` in `PosContext` and `useOrderManagementLegacy`. `PaymentModal` derives selected orders and chooses the standard or reservation-deposit body. The standard body passes the checkout through `useOrderManagement` to the existing cash/card mutations or `CreateOrderPayment` and `PaymentSession`. The backend guards online creation with restaurant payment permissions and persists `PaymentSession`. The existing discount and reservation-deposit settlement rules stay with their owning components. Online checkout had been resolving all active order IDs when the cashier selected part of the bill, so the standard modal must send the selected orders in that case and lock the selection while that amount is being collected.
+
+- Update `PaymentModalLegacy.jsx`, `PaymentModal.jsx`, their styles and the existing progress enhancer so the standard dialog uses one scrolling area with keyboard focus and an unobstructed footer. Surface cash change and bank-transfer states near the relevant controls.
+- Extend `manager-pos-mobile.spec.js` to verify first-view controls, receipt disclosure, selected batches, and simulated transfer states. Verify narrow and desktop widths and run focused tests, the GraphQL check, production build and smoke tests.
+- Record validation in the project logs and Trellis session notes.

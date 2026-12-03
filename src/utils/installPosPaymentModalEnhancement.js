@@ -31,6 +31,7 @@ function findModalSurface(dialog, title) {
 function markSemanticRegions(surface) {
   const directChildren = Array.from(surface.children || []);
   const content = directChildren.find((node) => {
+    if (node.hasAttribute("data-pos-checkout-content")) return false;
     const text = normalizeText(node.textContent);
     return text.includes("chi tiết hóa đơn") && text.includes("chọn phương thức");
   });
@@ -208,7 +209,9 @@ function enhanceDialog(dialog) {
   const surface = findModalSurface(dialog, title);
   if (!surface) return;
 
-  dialog.dataset.cohanPosPaymentBackdrop = "true";
+  if (!dialog.hasAttribute("data-pos-checkout")) {
+    dialog.dataset.cohanPosPaymentBackdrop = "true";
+  }
   surface.dataset.cohanPosPaymentModal = "true";
   title.dataset.cohanPaymentTitle = "true";
   markSemanticRegions(surface);
@@ -265,7 +268,7 @@ function openPaymentWindow(link, surface) {
   delete surface.dataset.cohanPaymentPopupBlocked;
   try {
     popup.opener = null;
-  } catch (_) {
+  } catch {
     // Some browsers expose a read-only opener on an already-navigated window.
   }
   popup.focus?.();
