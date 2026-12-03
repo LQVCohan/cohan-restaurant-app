@@ -23,6 +23,7 @@ import "./InventoryAuditTab.scss";
 
 const PAGE_SIZE = 10;
 const COUNT_PAGE_SIZE = 40;
+const DOCUMENT_LIMIT = 100;
 
 const movementLabel = {
   inbound: "Nhập",
@@ -37,6 +38,8 @@ const documentStatusLabel = {
   mismatch: "Lệch chứng từ",
   missing: "Thiếu chứng từ",
 };
+
+const getDocumentStatus = (movement) => movement.meta?.documentStatus || "pending";
 
 const documentStatusTone = {
   pending: "pending",
@@ -127,6 +130,9 @@ function InventoryAuditTab({
   const [activeCountId, setActiveCountId] = useState("");
   const [draftLines, setDraftLines] = useState({});
   const [documentDrafts, setDocumentDrafts] = useState({});
+  const [documentSearch, setDocumentSearch] = useState("");
+  const [documentFilter, setDocumentFilter] = useState("outstanding");
+  const [documentPage, setDocumentPage] = useState(1);
   const [feedback, setFeedback] = useState(null);
 
   const ingredientMap = useMemo(() => {
@@ -170,7 +176,7 @@ function InventoryAuditTab({
       warehouseId,
       dateFrom: activeCount?.periodStart || null,
       dateTo: activeCount?.periodEnd || null,
-      limit: 100,
+      limit: DOCUMENT_LIMIT,
     },
     skip: !canUseCount || !activeCount,
     fetchPolicy: "cache-and-network",
@@ -185,6 +191,25 @@ function InventoryAuditTab({
   );
 
   const documentMovements = documentData?.inventoryDocumentMovements || [];
+
+  const outstandingDocuments = documentMovements.filter(
+    (movement) => getDocumentStatus(movement) !== "matched",
+  ).length;
+  const documentQuery = documentSearch.trim().toLocaleLowerCase("vi");
+  const filteredDocuments = documentMovements.filter((movement) => {
+    const status = getDocumentStatus(movement);
+    if (documentFilter === "outstanding" && status === "matched") return false;
+    if (documentFilter !== "all" && documentFilter !== "outstanding" && status !== documentFilter) return false;
+
+    const ingredient = ingredientMap.get(String(movement.ingredientId || ""));
+    return !documentQuery || [ingredient?.name, movement.meta?.documentNo].some(
+      (value) => String(value || "").toLocaleLowerCase("vi").includes(documentQuery),
+    );
+  });
+  const documentTotalPages = Math.max(1, Math.ceil(filteredDocuments.length / PAGE_SIZE));
+  const safeDocumentPage = Math.min(documentPage, documentTotalPages);
+  const documentStart = (safeDocumentPage - 1) * PAGE_SIZE;
+  const pagedDocuments = filteredDocuments.slice(documentStart, documentStart + PAGE_SIZE);
 
   const inventoryRows = useMemo(() => {
     const aggregate = new Map();
@@ -444,21 +469,27 @@ function InventoryAuditTab({
     }
   };
 
-  const documentDraft = (movement) => {
-    const key = String(movement.id);
-    return documentDrafts[key] || {
-      documentNo: movement?.meta?.documentNo || "",
-      status: movement?.meta?.documentStatus || "pending",
-      note: movement?.meta?.documentNote || "",
-    };
-  };
+  const savedDocument = (movement) => ({
+    documentNo: movement.meta?.documentNo || "",
+    status: getDocumentStatus(movement),
+    note: movement.meta?.documentNote || "",
+  });
+
+  const documentDraft = (movement) =>
+    documentDrafts[String(movement.id)] || savedDocument(movement);
 
   const setDocumentDraft = (movement, patch) => {
     const key = String(movement.id);
     setDocumentDrafts((previous) => ({
       ...previous,
-      [key]: { ...documentDraft(movement), ...patch },
+      [key]: { ...(previous[key] || savedDocument(movement)), ...patch },
     }));
+  };
+
+  const resetDocumentFilters = () => {
+    setDocumentSearch("");
+    setDocumentFilter("outstanding");
+    setDocumentPage(1);
   };
 
   const handleSaveDocument = async (movement) => {
@@ -476,6 +507,13 @@ function InventoryAuditTab({
         },
       });
       await refetchDocuments?.();
+      const key = String(movement.id);
+      setDocumentDrafts((previous) => {
+        if (previous[key] !== draft) return previous;
+        const next = { ...previous };
+        delete next[key];
+        return next;
+      });
       setFeedback({ tone: "success", message: "Đã lưu kết quả đối chiếu chứng từ." });
     } catch (actionError) {
       setFeedback({ tone: "error", message: actionError?.message || "Không thể lưu đối chiếu chứng từ." });
@@ -493,6 +531,13 @@ function InventoryAuditTab({
     if (step === "documents" && !canOpenDocumentStep) return;
     setActiveStep(step);
   };
+
+  const feedbackBanner = feedback && (
+    <div className={`inv-feedback inv-feedback--${feedback.tone}`} role={feedback.tone === "error" ? "alert" : "status"}>
+      {feedback.tone === "error" ? <AlertCircle size={17} /> : <CheckCircle2 size={17} />}
+      <span>{feedback.message}</span>
+    </div>
+  );
 
   if (loading) {
     return (
@@ -540,12 +585,7 @@ function InventoryAuditTab({
         <article className="inv-overview-card inv-overview-card--danger"><span className="inv-overview-card__icon" aria-hidden="true"><AlertCircle size={17} /></span><div><span>Hết hàng</span><strong>{summary.out}</strong><small>cần xử lý</small></div></article>
       </section>
 
-      {feedback && (
-        <div className={`inv-feedback inv-feedback--${feedback.tone}`} role={feedback.tone === "error" ? "alert" : "status"} aria-live="polite">
-          {feedback.tone === "error" ? <AlertCircle size={17} /> : <CheckCircle2 size={17} />}
-          <span>{feedback.message}</span>
-        </div>
-      )}
+      {activeStep !== "documents" && feedbackBanner}
 
       {!canUseCount && (
         <div className="inv-scope-warning" role="status">
@@ -576,7 +616,7 @@ function InventoryAuditTab({
 
             <div className="inv-active-count">
               <div className="inv-card-heading"><div><span>Kỳ hiện có</span><strong>{activeCount?.title || "Chưa có kỳ kiểm kê"}</strong></div></div>
-              <label className="inv-count-selector">Chọn kỳ<select name="inventory-count-select" value={activeCount?.id || ""} onChange={(event) => { setActiveCountId(event.target.value); resetCountFilters(); }} disabled={!counts.length}>{counts.length ? counts.map((count) => <option key={count.id} value={count.id}>{count.code} • {countStatusLabel[count.status] || count.status}</option>) : <option value="">Chưa có kỳ kiểm kê</option>}</select></label>
+              <label className="inv-count-selector">Chọn kỳ<select name="inventory-count-select" value={activeCount?.id || ""} onChange={(event) => { setActiveCountId(event.target.value); resetCountFilters(); resetDocumentFilters(); }} disabled={!counts.length}>{counts.length ? counts.map((count) => <option key={count.id} value={count.id}>{count.code} • {countStatusLabel[count.status] || count.status}</option>) : <option value="">Chưa có kỳ kiểm kê</option>}</select></label>
               {countsError && <div className="inv-inline-error">{countsError.message}</div>}
               {countsLoading && <div className="inv-muted">Đang tải danh sách kỳ…</div>}
               {activeCount ? (
@@ -692,21 +732,84 @@ function InventoryAuditTab({
           <div className="inv-section-heading"><div><p className="inv-section-kicker">Bước 3</p><h3 id="inventory-document-title"><FileCheck2 size={19} /> Đối chiếu chứng từ</h3><p>Chỉ hiển thị biến động trong kỳ {formatDate(activeCount.periodStart)}–{formatDate(activeCount.periodEnd)}.</p></div></div>
           <div className="inv-operations-grid">
             <div className="inv-document-block">
-              {documentsLoading && <div className="inv-muted">Đang tải chứng từ…</div>}
-              {documentsError && <div className="inv-inline-error">{documentsError.message}</div>}
+              {feedbackBanner}
+              <div className="inv-toolbar inv-document-toolbar">
+                <label className="inv-search">
+                  <Search size={17} aria-hidden="true" />
+                  <input
+                    name="document-search"
+                    type="search"
+                    autoComplete="off"
+                    aria-label="Tìm chứng từ theo số phiếu hoặc nguyên liệu"
+                    placeholder="Tìm số phiếu hoặc nguyên liệu"
+                    value={documentSearch}
+                    onChange={(event) => {
+                      setDocumentSearch(event.target.value);
+                      setDocumentPage(1);
+                    }}
+                  />
+                </label>
+                <select
+                  name="document-filter"
+                  aria-label="Lọc trạng thái chứng từ"
+                  value={documentFilter}
+                  onChange={(event) => {
+                    setDocumentFilter(event.target.value);
+                    setDocumentPage(1);
+                  }}
+                >
+                  <option value="outstanding">Cần xử lý ({outstandingDocuments})</option>
+                  <option value="all">Tất cả ({documentMovements.length})</option>
+                  {Object.entries(documentStatusLabel).map(([value, label]) => (
+                    <option key={value} value={value}>{label}</option>
+                  ))}
+                </select>
+              </div>
+              {documentMovements.length === DOCUMENT_LIMIT && (
+                <p className="inv-muted">Đang hiển thị tối đa {DOCUMENT_LIMIT} biến động gần nhất trong kỳ.</p>
+              )}
+              {documentsLoading && <div className="inv-muted" role="status">Đang tải chứng từ…</div>}
+              {documentsError && <div className="inv-inline-error" role="alert">{documentsError.message}</div>}
               <div className="inv-document-list">
-                {documentMovements.map((movement) => {
+                {pagedDocuments.map((movement) => {
                   const draft = documentDraft(movement);
+                  const status = getDocumentStatus(movement);
+                  const tone = documentStatusTone[status] || "pending";
                   const ingredient = ingredientMap.get(String(movement.ingredientId || ""));
                   return (
-                    <article className={`inv-document-item inv-document-item--${documentStatusTone[draft.status] || "pending"}`} key={movement.id}>
-                      <div className="inv-document-item__head"><div><strong>{ingredient?.name || "Nguyên liệu chưa xác định"}</strong><span>{movementLabel[movement.type] || movement.type} · {formatQty(movement.qty)} {ingredient?.baseUnit || ""}</span><small>{formatDateTime(movement.createdAt)} · {movement.reason || "Không có lý do"}</small></div><span className={`inv-doc-status inv-doc-status--${documentStatusTone[draft.status] || "pending"}`}>{documentStatusLabel[draft.status] || draft.status}</span></div>
-                      <div className="inv-document-fields"><label>Số phiếu<input name={`doc-no-${movement.id}`} autoComplete="off" value={draft.documentNo} onChange={(event) => setDocumentDraft(movement, { documentNo: event.target.value })} /></label><label>Trạng thái<select name={`doc-status-${movement.id}`} value={draft.status} onChange={(event) => setDocumentDraft(movement, { status: event.target.value })}>{Object.entries(documentStatusLabel).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label><label>Ghi chú<input name={`doc-note-${movement.id}`} autoComplete="off" value={draft.note} onChange={(event) => setDocumentDraft(movement, { note: event.target.value })} /></label><button type="button" className="inv-small-btn" onClick={() => handleSaveDocument(movement)} disabled={reconcilingDocument}>Lưu đối chiếu</button></div>
+                    <article className={`inv-document-item inv-document-item--${tone}`} key={movement.id}>
+                      <div className="inv-document-item__head"><div><strong>{ingredient?.name || "Nguyên liệu chưa xác định"}</strong><span>{movementLabel[movement.type] || movement.type} · {formatQty(movement.qty)} {ingredient?.baseUnit || ""}</span><small>{formatDateTime(movement.createdAt)} · {movement.reason || "Không có lý do"}</small></div><span className={`inv-doc-status inv-doc-status--${tone}`}>{documentStatusLabel[status] || status}</span></div>
+                      <div className="inv-document-fields">
+                        <label>Số phiếu<input name={`doc-no-${movement.id}`} autoComplete="off" value={draft.documentNo} onChange={(event) => setDocumentDraft(movement, { documentNo: event.target.value })} /></label>
+                        <label>Trạng thái<select name={`doc-status-${movement.id}`} value={draft.status} onChange={(event) => setDocumentDraft(movement, { status: event.target.value })}>{Object.entries(documentStatusLabel).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+                        <label>Ghi chú<input name={`doc-note-${movement.id}`} autoComplete="off" value={draft.note} onChange={(event) => setDocumentDraft(movement, { note: event.target.value })} /></label>
+                        <button type="button" className="inv-small-btn" onClick={() => handleSaveDocument(movement)} disabled={reconcilingDocument}>Lưu đối chiếu</button>
+                      </div>
                     </article>
                   );
                 })}
-                {!documentsLoading && !documentMovements.length && <div className="inv-empty-state inv-empty-state--compact"><FileCheck2 size={24} /><strong>Không có biến động trong kỳ</strong><span>Không cần đối chiếu chứng từ cho khoảng thời gian này.</span></div>}
+                {!documentsLoading && !documentsError && !filteredDocuments.length && (
+                  <div className="inv-empty-state inv-empty-state--compact">
+                    <FileCheck2 size={24} aria-hidden="true" />
+                    <strong>{!documentMovements.length
+                      ? "Không có biến động trong kỳ"
+                      : documentFilter === "outstanding" && !documentQuery
+                        ? "Không còn chứng từ cần xử lý trong danh sách"
+                        : "Không có chứng từ phù hợp"}</strong>
+                  </div>
+                )}
               </div>
+              {filteredDocuments.length > 0 && (
+                <div className="inv-pagination">
+                  <span role="status">Dòng {documentStart + 1}–{Math.min(documentStart + PAGE_SIZE, filteredDocuments.length)} / {filteredDocuments.length}</span>
+                  {documentTotalPages > 1 && (
+                    <div>
+                      <button type="button" disabled={safeDocumentPage <= 1} onClick={() => setDocumentPage(safeDocumentPage - 1)}>Trước</button>
+                      <button type="button" disabled={safeDocumentPage >= documentTotalPages} onClick={() => setDocumentPage(safeDocumentPage + 1)}>Sau</button>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="inv-movement-block">

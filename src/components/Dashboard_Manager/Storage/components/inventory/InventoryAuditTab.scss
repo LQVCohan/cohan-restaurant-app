@@ -967,6 +967,24 @@ $inv-focus: rgba(79, 113, 101, 0.22);
     border-top: 1px solid rgba(67, 94, 83, 0.1);
   }
 
+  .inv-document-toolbar {
+    .inv-search,
+    select {
+      min-width: 0;
+    }
+
+    .inv-search input,
+    select {
+      min-height: 44px;
+    }
+
+    @media (max-width: 760px) {
+      .inv-search {
+        flex: none;
+      }
+    }
+  }
+
   .inv-document-list {
     max-height: 650px;
     overflow: auto;
@@ -1423,6 +1441,18 @@ $inv-focus: rgba(79, 113, 101, 0.22);
       grid-template-columns: 1fr;
       justify-items: start;
     }
+  }
+}
+
+@media (max-width: 760px) {
+  .inventory-audit-tab .inv-document-list {
+    max-height: none;
+    overflow: visible;
+    padding-right: 0;
+  }
+
+  .inventory-audit-tab .inv-document-fields .inv-small-btn {
+    min-height: 44px;
   }
 }
 

@@ -2,14 +2,13 @@ import { expect, test } from "@playwright/test";
 import { installSmokeApiMocks } from "../smoke/graphqlMocks.js";
 import { TEST_RESTAURANT } from "../smoke/fixtures.js";
 
-test("searches saved count lines on a phone and stores the selected line", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+async function openInventoryAudit(page, { status = "draft", documents = [] } = {}) {
   await installSmokeApiMocks(page, { authRole: "manager" });
   const restaurantId = TEST_RESTAURANT.id;
   const warehouse = { id: "warehouse-1", restaurantId, name: "Kho chính", code: "MAIN", isDefault: true, address: null, isActive: true, createdAt: null, updatedAt: null };
   let count = {
     __typename: "InventoryCount", id: "count-1", restaurantId, warehouseId: warehouse.id, code: "IC-001",
-    title: "Kiểm kê cuối kỳ", status: "draft", periodStart: "2026-12-01T00:00:00.000Z",
+    title: "Kiểm kê cuối kỳ", status, periodStart: "2026-12-01T00:00:00.000Z",
     periodEnd: "2026-12-03T00:00:00.000Z", note: "", createdAt: null, updatedAt: null,
     closedAt: null,
     lines: [
@@ -18,16 +17,41 @@ test("searches saved count lines on a phone and stores the selected line", async
     ],
   };
   const saved = [];
+  const savedDocuments = [];
+  const documentQueries = [];
   await page.route("**/graphql", async (route) => {
     const { operationName, variables } = route.request().postDataJSON();
     let data;
     switch (operationName) {
-      case "Ingredients": data = { ingredients: [] }; break;
+      case "Ingredients":
+        data = { ingredients: [
+          { id: "rice", name: "Gạo tám", sku: "GAO-01", baseUnit: "kg" },
+          { id: "oil", name: "Dầu ăn", sku: "DAU-02", baseUnit: "l" },
+        ] };
+        break;
       case "Warehouses": data = { warehouses: [warehouse] }; break;
       case "StockItems": data = { stockItems: [] }; break;
       case "StockMovements": data = { stockMovements: [] }; break;
       case "InventoryCounts": data = { inventoryCounts: [count] }; break;
-      case "InventoryDocumentMovements": data = { inventoryDocumentMovements: [] }; break;
+      case "InventoryDocumentMovements":
+        documentQueries.push(variables);
+        data = { inventoryDocumentMovements: documents };
+        break;
+      case "ReconcileStockMovementDocument": {
+        const input = variables.input;
+        savedDocuments.push(input);
+        const movement = documents.find(({ id }) => id === input.movementId);
+        movement.meta = {
+          ...movement.meta,
+          documentStatus: input.status,
+          documentNo: input.documentNo,
+          documentNote: input.note,
+        };
+        data = { reconcileStockMovementDocument: {
+          __typename: "StockMovement", id: movement.id, meta: movement.meta, updatedAt: count.periodEnd,
+        } };
+        break;
+      }
       case "UpdateInventoryCountLine": {
         const input = variables.input;
         saved.push(input);
@@ -43,6 +67,12 @@ test("searches saved count lines on a phone and stores the selected line", async
   });
   await page.goto("/manager#inventory");
   await page.getByRole("tab", { name: "Kiểm kê", exact: true }).click();
+  return { saved, savedDocuments, documentQueries, warehouse, count };
+}
+
+test("searches saved count lines on a phone and stores the selected line", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { saved } = await openInventoryAudit(page);
   await page.getByRole("button", { name: "Tiếp tục kiểm đếm" }).click();
   const group = page.getByRole("group", { name: "Lọc dòng kiểm kê" });
   const search = page.getByRole("searchbox", { name: "Tìm nguyên liệu kiểm kê" });
@@ -68,4 +98,69 @@ test("searches saved count lines on a phone and stores the selected line", async
   await expect(page.getByText("Không có dòng phù hợp.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Chốt kỳ và sang đối chiếu" })).toBeEnabled();
   expect(saved).toEqual([{ countId: "count-1", ingredientId: "rice", countedQty: 0, note: null }]);
+});
+
+test("filters and reconciles a discrepant document without losing the draft", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  const movements = Array.from({ length: 12 }, (_, index) => ({
+    __typename: "StockMovement",
+    id: `movement-${index}`,
+    warehouseId: "warehouse-1",
+    ingredientId: index === 10 ? "oil" : "rice",
+    type: "inbound",
+    qty: 1,
+    reason: "",
+    createdAt: "2026-12-02T01:00:00.000Z",
+    meta: {
+      documentNo: `PH-${index}`,
+      documentStatus: index === 11 ? "matched" : index === 10 ? "mismatch" : undefined,
+    },
+  }));
+  const { savedDocuments, documentQueries, warehouse, count } = await openInventoryAudit(page, {
+    status: "closed",
+    documents: movements,
+  });
+  await page.getByRole("button", { name: "Mở đối chiếu" }).click();
+  const region = page.getByRole("region", { name: "Đối chiếu chứng từ" });
+  const status = region.getByRole("combobox", { name: "Lọc trạng thái chứng từ" });
+  const search = region.getByRole("searchbox", { name: "Tìm chứng từ theo số phiếu hoặc nguyên liệu" });
+  await expect(status).toHaveValue("outstanding");
+  await expect(region.getByRole("article")).toHaveCount(10);
+  await region.getByRole("button", { name: "Sau", exact: true }).click();
+  const row = region.getByRole("article").filter({ hasText: "Dầu ăn" });
+  await expect(row).toHaveCount(1);
+
+  await search.fill("Dầu ăn");
+  await status.selectOption("mismatch");
+  await expect(row.getByText("Lệch chứng từ", { exact: true }).first()).toBeVisible();
+  await search.fill("ph-10");
+  const documentNumber = row.getByRole("textbox", { name: "Số phiếu" });
+  await documentNumber.fill("PH-10-A");
+  await row.getByRole("textbox", { name: "Ghi chú" }).fill("Khớp phiếu nhập");
+  await row.getByRole("combobox", { name: "Trạng thái", exact: true }).selectOption("matched");
+  await search.fill("không tồn tại");
+  await expect(region.getByText("Không có chứng từ phù hợp")).toBeVisible();
+  await search.fill("ph-10");
+  await expect(documentNumber).toHaveValue("PH-10-A");
+  await expect(row.locator(".inv-doc-status")).toHaveText("Lệch chứng từ");
+
+  const save = row.getByRole("button", { name: "Lưu đối chiếu" });
+  const bounds = await save.boundingBox();
+  expect(bounds.height).toBeGreaterThanOrEqual(44);
+  expect(bounds.x + bounds.width).toBeLessThanOrEqual(320);
+  await save.click();
+  await expect(region.getByText("Đã lưu kết quả đối chiếu chứng từ.")).toBeVisible();
+  await expect(row).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await status.selectOption("matched");
+  await expect(row.locator(".inv-doc-status")).toHaveText("Khớp chứng từ");
+  expect(savedDocuments).toEqual([{
+    movementId: "movement-10", documentNo: "PH-10-A", status: "matched", note: "Khớp phiếu nhập",
+  }]);
+  expect(documentQueries[0]).toMatchObject({
+    restaurantId: TEST_RESTAURANT.id,
+    warehouseId: warehouse.id,
+    dateFrom: count.periodStart,
+    dateTo: count.periodEnd,
+  });
 });

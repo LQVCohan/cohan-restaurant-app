@@ -4,6 +4,8 @@ Các mốc chọn lọc từ commit và hồ sơ Trellis có thể kiểm chứn
 
 ## Đã tích hợp ngày 04/12/2026
 
+- Đối chiếu chứng từ kho có danh sách cần xử lý, tìm kiếm, lọc và phân trang. Trạng thái hiển thị phản ánh kết quả đã lưu. [Hồ sơ công việc](../../.trellis/tasks/12-04-inventory-document-filters/prd.md)
+
 - Kiểm đếm kho có ô tìm kiếm và bộ lọc theo số đã lưu. Bản nháp của cùng một nguyên liệu được giữ riêng theo kỳ. [Hồ sơ công việc](../../.trellis/tasks/12-04-inventory-count-filters/prd.md)
 
 ## Đã tích hợp ngày 03/12/2026

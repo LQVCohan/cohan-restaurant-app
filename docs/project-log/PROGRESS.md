@@ -4,6 +4,8 @@
 
 ## Cập nhật ngày 04/12/2026 (UTC+7)
 
+- Sau khi chốt kiểm kê, màn hình đối chiếu mở danh sách chứng từ cần xử lý. Có tìm theo số phiếu hoặc nguyên liệu, lọc theo trạng thái và phân trang. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-04-inventory-document-filters.md)
+
 - Màn hình kiểm đếm tìm theo tên hoặc SKU và lọc ngay các dòng chưa đếm hoặc có chênh lệch. Tiến độ và điều kiện chốt kỳ dựa trên số đã lưu. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-04-inventory-count-filters.md)
 
 ## Cập nhật ngày 03/12/2026 (UTC+7)
