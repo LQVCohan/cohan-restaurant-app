@@ -2,7 +2,16 @@
 
 **Cập nhật đến 14:14 ngày 02/12/2026 (UTC+7).** Nhánh tích hợp `main` ở [`ceebf2c91`](https://github.com/LQVCohan/cohan-restaurant-app/commit/ceebf2c913fd632035552518766f3073ad8369df), commit lúc 17:45 ngày 01/12/2026 (UTC+7). Khi chốt mốc, GitHub có **3 PR mở (2 nháp) và 5 issue mở**. Trạng thái triển khai production **chưa xác minh**. [PR đang mở](https://github.com/LQVCohan/cohan-restaurant-app/pulls) · [Issue đang mở](https://github.com/LQVCohan/cohan-restaurant-app/issues)
 
-## Việc cần xử lý tiếp
+## Cập nhật ngày 03/12/2026 (UTC+7)
+
+| Hạng mục | Tiến độ | Bằng chứng |
+| --- | --- | --- |
+| Quản lý bàn trên điện thoại | PR nháp. Backend CI qua, frontend dừng ở hai test Backup đã tái hiện trên baseline. | [#1535](https://github.com/LQVCohan/cohan-restaurant-app/pull/1535) |
+| Quản lý đơn hàng trên điện thoại | PR nháp. CI frontend và backend đều qua. | [#1536](https://github.com/LQVCohan/cohan-restaurant-app/pull/1536) |
+| Báo hết món và mở bán lại trong ca | PR nháp. CI frontend và backend đều qua. | [#1537](https://github.com/LQVCohan/cohan-restaurant-app/pull/1537) |
+| Chuyển giữa Bàn, Thực đơn và Đơn trong POS | Đã triển khai trên nhánh tính năng. Phần Đơn giữ món đang nhập khi chuyển khu vực. Thông báo thanh toán mở bàn thuộc nhà hàng đang chọn. | [Hồ sơ công việc](../../.trellis/tasks/12-03-mobile-pos-workspace/prd.md) · [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-03-mobile-pos-workspace.md) |
+
+## Việc cần xử lý tiếp tại mốc 02/12
 
 Thứ tự dưới đây ưu tiên các việc ảnh hưởng đến xác nhận chất lượng và bàn giao tại mốc này.
 

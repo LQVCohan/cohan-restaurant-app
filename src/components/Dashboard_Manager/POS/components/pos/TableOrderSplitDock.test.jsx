@@ -49,7 +49,7 @@ describe("POS standalone table order split UI", () => {
 
     expect(layout).toContain("function RestaurantBar");
     expect(layout).toContain("{showSplitAction && <TableOrderSplitDock />}");
-    expect(layout).toContain("<RestaurantBar {...restaurantBarProps} showSplitAction />");
+    expect(layout).toMatch(/<RestaurantBar\s+\{\.\.\.restaurantBarProps\}\s+showSplitAction\b/);
 
     const contentStart = layout.indexOf("function POSContent");
     const barStart = layout.indexOf("function RestaurantBar");

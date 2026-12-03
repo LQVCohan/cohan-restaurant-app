@@ -72,6 +72,7 @@ const buildPosContext = () => ({
 
 describe("TableActionsModal customer snapshot", () => {
   beforeEach(() => {
+    vi.setSystemTime(new Date(2026, 7, 6, 12));
     vi.clearAllMocks();
 
     const timeFrom = new Date(2026, 7, 7, 18, 0, 0, 0).toISOString();
@@ -136,6 +137,7 @@ describe("TableActionsModal customer snapshot", () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
   });
 

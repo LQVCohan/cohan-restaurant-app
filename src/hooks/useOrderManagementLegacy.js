@@ -616,6 +616,7 @@ const GET_ORDER = gql`
   query GetOrder($id: ID!) {
     order(id: $id) {
       id
+      restaurantId
       orderCode
       tableCode
       orderType

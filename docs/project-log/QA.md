@@ -4,6 +4,8 @@ Bảng kiểm và cách chạy theo module nằm trong [QA Guide](../QA_GUIDE.md
 
 | Mốc | Phạm vi | Kết quả và bằng chứng |
 | --- | --- | --- |
+| 03/12/2026 · Nhánh `feat/mobile-pos-workspace` | POS màn hình hẹp | 46 component test theo phạm vi, 741 GraphQL operation tĩnh và smoke POS đã qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-03-mobile-pos-workspace.md) |
+| 03/12/2026 · PR #1537 | Báo hết món và mở bán lại | CI frontend và backend đều qua. [CI](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/47043939775) |
 | 02/12/2026 · PR #1533 · `01a167518` | GitHub Actions trên runner frontend Ubuntu 24.04 | Frontend và backend qua, gồm build và smoke. [CI](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/46823526173) |
 | 02/12/2026 · PR #1533 · `a5a56ea1a` | GitHub Actions trước khi ghim runner | Backend qua. Frontend qua bước kiểm tra mã và build, dừng ở cài Chromium trên Ubuntu 26.04, smoke bị bỏ qua. [CI](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/46822992183) |
 | 02/12/2026 · Nhánh #1533, Cloud | Kiểm tra riêng phần giao diện quản trị | Lint, conflict scan, schema và 741 GraphQL operation tĩnh, build, 63 test component trọng tâm, 13 smoke trên bản production local và 36 lượt mở trang đều qua. Sáu trang × ba viewport × hai theme. Browser dùng GraphQL mock. [Nhật ký chi tiết](https://github.com/LQVCohan/cohan-restaurant-app/blob/01a167518ee5660860440705a945b05167dc9264/.trellis/workspace/codex/2026-12-02-manager-ui-foundation.md) |

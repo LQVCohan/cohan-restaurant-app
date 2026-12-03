@@ -1207,15 +1207,13 @@ export default function PosProvider({
             await setTableStatus({ id: table.id, status: "occupied" });
           } catch {}
         }
-        return;
-      }
-
-      if (!hasOrders && statusTable === "available") {
+      } else if (statusTable === "available") {
         showNotification(`Đã chọn bàn ${code}.`, "success");
-        return;
+      } else {
+        showNotification(`Bàn ${code} đang được đặt.`, "info");
       }
 
-      showNotification(`Bàn ${code} đang được đặt.`, "info");
+      return true;
     },
     [
       allTables,
@@ -1236,34 +1234,44 @@ export default function PosProvider({
     async (request) => {
       if (!request)
         return { success: false, message: "Thiếu request thanh toán." };
-      const tableCode = request?.tableCode || null;
-      const isDineIn = (request?.orderType || "dine_in") === "dine_in";
+      let order;
+      let orderType = request.orderType || "dine_in";
+      let tableCode = request.tableCode;
 
-      if (isDineIn && tableCode) {
-        await selectTableForOrder(tableCode, request?.table?.capacity || 0, {
-          preserveDraftItems: false,
-        });
-        return { success: true };
+      if (orderType !== "dine_in" || !tableCode) {
+        if (!request.orderId)
+          return { success: false, message: "Thiếu orderId để tải đơn." };
+
+        const result = await fetchOrderById(request.orderId);
+        order = result.success ? result.data : null;
+        if (!order || String(order.restaurantId) !== String(restaurantId))
+          return { success: false, message: "Không tải được đơn thanh toán của nhà hàng này." };
+
+        orderType = order.orderType || orderType;
+        tableCode = order.tableCode;
       }
 
-      const orderId = request?.orderId;
-      if (!orderId)
-        return { success: false, message: "Thiếu orderId để tải đơn." };
-      const fetched = await fetchOrderById?.({ id: orderId, restaurantId });
-      const order = fetched?.order || fetched || null;
-      if (!order)
-        return { success: false, message: "Không tải được đơn thanh toán." };
+      if (orderType === "dine_in") {
+        const normalizedTableCode = String(tableCode || "").trim().toLowerCase();
+        const table = (allTables || []).find(
+          (entry) => entry.code?.toLowerCase() === normalizedTableCode,
+        );
+        const selected = table && await selectTableForOrder(table.code, table.capacity);
+        return selected
+          ? { success: true }
+          : { success: false, message: "Không thể mở bàn của đơn thanh toán." };
+      }
 
-      setCurrentOrderType(order.orderType || request?.orderType || "takeaway");
+      setCurrentOrderType(orderType);
       setCurrentOrderCode(order.orderCode || request?.orderCode || null);
       setCurrentOrderId(order.id || request?.orderId || null);
-      if (order.orderType === "delivery" || order.orderType === "takeaway") {
+      if (orderType === "delivery" || orderType === "takeaway") {
         setCurrentTable({
           id: null,
-          code: order.orderType === "delivery" ? "DELIVERY" : "TAKEAWAY",
-          name: order.orderType === "delivery" ? "Delivery" : "Takeaway",
+          code: orderType === "delivery" ? "DELIVERY" : "TAKEAWAY",
+          name: orderType === "delivery" ? "Delivery" : "Takeaway",
           status: "occupied",
-          type: order.orderType,
+          type: orderType,
           restaurantId,
           isVirtual: true,
         });
@@ -1279,7 +1287,7 @@ export default function PosProvider({
       setCurrentOrder(mappedItems);
       return { success: true, order };
     },
-    [fetchOrderById, restaurantId, selectTableForOrder],
+    [allTables, fetchOrderById, restaurantId, selectTableForOrder],
   );
 
   const filteredMenu = useMemo(() => {
