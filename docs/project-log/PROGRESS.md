@@ -4,11 +4,12 @@
 
 ## Cập nhật ngày 03/12/2026 (UTC+7)
 
-| Hạng mục | Tiến độ | Bước xác nhận |
+| Hạng mục | Tiến độ | Bằng chứng |
 | --- | --- | --- |
-| Quản lý bàn trên điện thoại | PR nháp. CI backend qua, frontend dừng ở hai test Backup cũng lỗi trên baseline. | Kiểm tra lại CI và nghiệm thu thao tác bàn trên thiết bị. [#1535](https://github.com/LQVCohan/cohan-restaurant-app/pull/1535) |
-| Quản lý đơn hàng trên điện thoại | PR nháp. CI frontend và backend đều qua. | Review trước khi tích hợp. [#1536](https://github.com/LQVCohan/cohan-restaurant-app/pull/1536) · [CI](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/46840854734) |
-| Báo hết món và mở bán lại trong ca | Hoàn thành ở nhánh tính năng. Có nút nhanh trên thẻ món và quy tắc hết món nhất quán ở hai luồng QR. | Review trước khi tích hợp vào main. [Hồ sơ công việc](../../.trellis/tasks/12-03-menu-stock-actions/prd.md) · [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-03-menu-stock-actions.md) |
+| Quản lý bàn trên điện thoại | PR nháp. Backend CI qua, frontend dừng ở hai test Backup đã tái hiện trên baseline. | [#1535](https://github.com/LQVCohan/cohan-restaurant-app/pull/1535) |
+| Quản lý đơn hàng trên điện thoại | PR nháp. CI frontend và backend đều qua. | [#1536](https://github.com/LQVCohan/cohan-restaurant-app/pull/1536) |
+| Báo hết món và mở bán lại trong ca | PR nháp. CI frontend và backend đều qua. | [#1537](https://github.com/LQVCohan/cohan-restaurant-app/pull/1537) |
+| Chuyển giữa Bàn, Thực đơn và Đơn trong POS | Đã triển khai trên nhánh tính năng. Phần Đơn giữ món đang nhập khi chuyển khu vực. Thông báo thanh toán mở bàn thuộc nhà hàng đang chọn. | [Hồ sơ công việc](../../.trellis/tasks/12-03-mobile-pos-workspace/prd.md) · [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-03-mobile-pos-workspace.md) |
 
 Đợt cải tiến quản trị ưu tiên thao tác trong ca, khả năng dùng trên điện thoại và bố cục gọn. Chế độ tối được dời lại.
 

@@ -36,6 +36,15 @@
   flex: 1 1 auto;
 }
 
+.restaurantActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
 .restaurantHead {
   display: contents;
 }
@@ -341,19 +350,88 @@
   flex-direction: column;
 }
 
+.panelSwitcher {
+  display: none;
+}
+
 @media (max-width: 1024px) {
+  .page {
+    width: 100%;
+    height: 100dvh;
+    overflow-y: auto;
+  }
+
   .shell {
     flex-direction: column;
+    min-height: min(32rem, 100dvh);
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
   }
+
+  .panelSwitcher {
+    position: sticky;
+    top: 0;
+    z-index: 21;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.75rem;
+    background: #f8fafc;
+
+    button {
+      min-height: 44px;
+      min-width: 0;
+      padding: 0.25rem;
+      border: 1px solid transparent;
+      border-radius: 0.55rem;
+      background: transparent;
+      color: #334155;
+      font: inherit;
+      font-size: 0.875rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button[aria-pressed="true"] {
+      border-color: #c7d2e0;
+      background: #fff;
+      color: #0f172a;
+    }
+
+    button:focus-visible {
+      outline: 2px solid #1d4ed8;
+      outline-offset: -2px;
+    }
+  }
+
+  .panelCount {
+    display: inline-block;
+    margin-inline-start: 0.3rem;
+    padding: 0.12rem 0.35rem;
+    border-radius: 0.5rem;
+    background: #e2e8f0;
+    color: #334155;
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+  }
+
   .leftCol,
   .centerCol,
   .rightCol {
+    flex: 1 1 auto;
     width: 100%;
     min-width: 0;
-    height: 50vh;
+    height: auto;
+    min-height: 0;
+
+    &[data-pos-active="false"] {
+      display: none;
+    }
   }
-  .rightCol {
-    height: 55vh;
+
+  .card {
+    min-width: 0;
   }
 }
 
@@ -362,6 +440,18 @@
     flex-direction: column;
     align-items: stretch;
     padding-top: 0.7rem;
+  }
+
+  .restaurantActions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    > button,
+    > div > button {
+      width: 100%;
+      min-height: 44px;
+      justify-content: center;
+    }
   }
 
   .restaurantSelect {

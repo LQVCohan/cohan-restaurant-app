@@ -10,6 +10,7 @@ import styles from "./PosNotificationCenter.module.scss";
 export default function PosNotificationCenter({ restaurantId, onOpenPayment }) {
   const [isOpen, setIsOpen] = useState(false);
   const rootRef = useRef(null);
+  const triggerRef = useRef(null);
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -33,12 +34,22 @@ export default function PosNotificationCenter({ restaurantId, onOpenPayment }) {
     };
   }, [isOpen]);
 
+  const openPayment = async (orderId) => {
+    if (await onOpenPayment(orderId)) {
+      if (rootRef.current?.contains(document.activeElement)) {
+        triggerRef.current?.focus();
+      }
+      setIsOpen(false);
+    }
+  };
+
   if (!restaurantId) return null;
 
   return (
     <div className={styles.notificationCenter} ref={rootRef}>
       <button
         type="button"
+        ref={triggerRef}
         className={`${styles.trigger} ${isOpen ? styles.triggerOpen : ""}`}
         aria-expanded={isOpen}
         aria-controls="pos-notification-center-popover"
@@ -81,7 +92,7 @@ export default function PosNotificationCenter({ restaurantId, onOpenPayment }) {
           <TablePaymentRequestNotice />
           <CustomerRequestQueuePanel
             restaurantId={restaurantId}
-            onOpenPayment={onOpenPayment}
+            onOpenPayment={onOpenPayment && openPayment}
           />
           <PosIncomingTableOrderQueue restaurantId={restaurantId} />
           <EligibleGiftSuggestionPanel />

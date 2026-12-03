@@ -1,0 +1,12 @@
+# POS workspace on narrow screens
+
+The manager POS route uses a viewport-height shell. At 1024 px and below the three fixed-size columns become a vertical stack, while the page still hides overflow. This forces awkward nested scrolling and can squeeze or clip the current order actions.
+
+The route renders one restaurant-scoped PosProvider. PosContext selects a table or order and stores draft items. The three panels share that context and own local UI state. The top payment notice loads orders through PosContext and useOrderManagement, which fetches the scoped order through GraphQL. The existing GET_ORDER query called by useOrderManagementLegacy sends a single ID and returns { success, data }. The POS loader passed an object and treated the result wrapper as an order. Correct the caller, request restaurantId in GET_ORDER, compare it with the active restaurant, and route dine-in requests to the scoped table selection. The payment mutation and server-side permission checks remain on the existing path.
+
+- Update POSLayout.jsx to offer always-reachable Bàn, Thực đơn and Đơn controls on narrow screens, with a selected state and the number of order lines. Keep all panels mounted. Opening an order from a payment notice should show the loaded order on narrow screens. Expose an accessible name for the restaurant selector.
+- Update POSLayout.module.scss to allow the active panel to fill the available height and keep its own scrolling. Keep all three columns visible on desktop, and allow the outer page to scroll if a short display or notices reduce the available height.
+- Update PosNotificationCenter.jsx to close after an order opens. Remove the redundant Google Fonts CSS import in PaymentModal.module.scss because a failed external font stylesheet can reject POS lazy loading. Fix the old date fixture in the affected reservation component test. Pin the frontend CI runner to Ubuntu 24.04 for Playwright.
+- Verify at phone, tablet and desktop widths. Confirm keyboard use, consistent panel state and the order actions. Exercise the existing payment component tests and build. Update project progress, QA and the session journal.
+
+Public user reviews highlight ease of order entry and handheld operations. Toast's product documentation also describes prioritizing order content on its smaller handheld display. COHAN uses its existing panels and order workflow. [Capterra user reviews](https://www.capterra.com/p/136301/Toast-POS/reviews/) · [Toast order screens](https://support.toasttab.com/en/article/New-POS-Experience-Ordering-Screens)

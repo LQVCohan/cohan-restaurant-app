@@ -1,5 +1,6 @@
-import React, { useContext, useEffect, useMemo, useState } from "react";
+import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2, Lock, Store, Unlock } from "lucide-react";
+import { useNotification } from "@/hooks/useNotification";
 import styles from "./POSLayout.module.scss";
 import LeftPanel from "./LeftPanel";
 import CenterPanel from "./CenterPanel";
@@ -17,29 +18,70 @@ import PosProvider, { usePos } from "../../../../../context/PosContext";
 import { AuthContext } from "../../../../../context/AuthContext";
 import useManagerRestaurantSelection from "../../../../../hooks/useManagerRestaurantSelection";
 
-function POSContent() {
+const POS_PANELS = [
+  { id: "tables", label: "Bàn" },
+  { id: "menu", label: "Thực đơn" },
+  { id: "order", label: "Đơn" },
+];
+
+function POSContent({ activePanel, onSelectPanel, orderLines, orderButtonRef }) {
   return (
     <div className={styles.shell}>
-      <div className={styles.leftCol}>
+      <nav className={styles.panelSwitcher} aria-label="Khu vực bán hàng">
+        {POS_PANELS.map(({ id, label }) => (
+          <button
+            key={id}
+            type="button"
+            ref={id === "order" ? orderButtonRef : undefined}
+            aria-controls={`pos-panel-${id}`}
+            aria-pressed={activePanel === id}
+            onClick={() => onSelectPanel(id)}
+          >
+            {label}
+            {id === "order" && orderLines > 0 && (
+              <span className={styles.panelCount} aria-label={`${orderLines} dòng món`}>
+                {orderLines}
+              </span>
+            )}
+          </button>
+        ))}
+      </nav>
+
+      <section
+        id="pos-panel-tables"
+        aria-label="Bàn và kênh bán"
+        className={styles.leftCol}
+        data-pos-active={activePanel === "tables"}
+      >
         <div className={styles.card}>
           <LeftPanel />
         </div>
-      </div>
+      </section>
 
-      <div className={styles.centerCol}>
+      <section
+        id="pos-panel-menu"
+        aria-label="Thực đơn"
+        className={styles.centerCol}
+        data-pos-active={activePanel === "menu"}
+      >
         <div className={styles.card}>
           <CenterPanel />
         </div>
-      </div>
+      </section>
 
-      <div className={styles.rightCol}>
+      <section
+        id="pos-panel-order"
+        aria-label="Đơn hiện tại"
+        className={styles.rightCol}
+        data-pos-active={activePanel === "order"}
+      >
         <div className={styles.card} style={{ position: "relative" }}>
           <RightPanel />
           <DiscountCouponDock />
           <ThirdPartyShippingPanel />
           <PosDiscountSummaryOverlay />
         </div>
-      </div>
+      </section>
     </div>
   );
 }
@@ -73,6 +115,7 @@ function RestaurantBar({
 
         <select
           className={styles.restaurantSelect}
+          aria-label="Nhà hàng POS"
           value={selectedRestaurantId}
           onChange={onRestaurantChange}
           disabled={isLocked}
@@ -95,16 +138,7 @@ function RestaurantBar({
         )}
       </div>
 
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "flex-end",
-          gap: "0.55rem",
-          flexWrap: "wrap",
-          flexShrink: 0,
-        }}
-      >
+      <div className={styles.restaurantActions}>
         <TransferQueueBell restaurantId={restaurantId} />
         {notificationCenter}
         {showSplitAction && <TableOrderSplitDock />}
@@ -122,25 +156,47 @@ function RestaurantBar({
   );
 }
 
-function ActiveRestaurantBar({ restaurantBarProps, restaurantId }) {
-  const { loadPaymentRequestToPOS } = usePos();
+function ActivePOS({ restaurantBarProps, restaurantId }) {
+  const { currentOrder, loadPaymentRequestToPOS } = usePos();
+  const { showNotification } = useNotification();
+  const [activePanel, setActivePanel] = useState("tables");
+  const orderButtonRef = useRef(null);
 
   const handleOpenPayment = async (orderId) => {
     if (!orderId) return;
-    await loadPaymentRequestToPOS?.({ orderId, orderType: "dine_in" });
+    const result = await loadPaymentRequestToPOS({ orderId, orderType: "dine_in" });
+    if (!result.success) {
+      showNotification(result.message, "error");
+      return false;
+    }
+
+    setActivePanel("order");
+    orderButtonRef.current?.focus();
+    return true;
   };
 
   return (
-    <RestaurantBar
-      {...restaurantBarProps}
-      showSplitAction
-      notificationCenter={
-        <PosNotificationCenter
-          restaurantId={restaurantId}
-          onOpenPayment={handleOpenPayment}
-        />
-      }
-    />
+    <>
+      <RestaurantBar
+        {...restaurantBarProps}
+        showSplitAction
+        notificationCenter={
+          <PosNotificationCenter
+            restaurantId={restaurantId}
+            onOpenPayment={handleOpenPayment}
+          />
+        }
+      />
+      <PosMenuAvailabilityRealtimeNotice restaurantId={restaurantId} />
+      <PosReservationRealtimeNotice restaurantId={restaurantId} />
+      <PosFutureReservationWatcher />
+      <POSContent
+        activePanel={activePanel}
+        onSelectPanel={setActivePanel}
+        orderLines={currentOrder.length}
+        orderButtonRef={orderButtonRef}
+      />
+    </>
   );
 }
 
@@ -271,14 +327,10 @@ export default function POSLayout() {
     <PosProvider key={restaurantId} restaurantId={restaurantId}>
       <div className={styles.page}>
         <style>{`[class*="transferReviewPanel"]{display:none!important;}`}</style>
-        <ActiveRestaurantBar
+        <ActivePOS
           restaurantBarProps={restaurantBarProps}
           restaurantId={restaurantId}
         />
-        <PosMenuAvailabilityRealtimeNotice restaurantId={restaurantId} />
-        <PosReservationRealtimeNotice restaurantId={restaurantId} />
-        <PosFutureReservationWatcher />
-        <POSContent />
       </div>
     </PosProvider>
   );
