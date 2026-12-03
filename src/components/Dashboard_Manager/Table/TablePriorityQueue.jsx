@@ -52,6 +52,8 @@ export default function TablePriorityQueue({ tables, floorLabel, getFloorName, o
   }, []);
 
   const items = getPriorityItems(tables, now);
+  if (!items.length) return null;
+
   const visibleItems = expanded ? items : items.slice(0, PREVIEW_COUNT);
 
   return (
@@ -76,41 +78,37 @@ export default function TablePriorityQueue({ tables, floorLabel, getFloorName, o
           </button>
         )}
       </header>
-      {items.length === 0 ? (
-        <p className="tm-priority__empty">Hiện không có bàn cần ưu tiên.</p>
-      ) : (
-        <ol id="tm-priority-list" className="tm-priority__list" role="list">
-          {visibleItems.map(({ table, rank, arrival, holdUntil }) => {
-            const { label, tone, Icon } = priorities[rank];
+      <ol id="tm-priority-list" className="tm-priority__list" role="list">
+        {visibleItems.map(({ table, rank, arrival, holdUntil }) => {
+          const { label, tone, Icon } = priorities[rank];
 
-            return (
-              <li key={table.id}>
-                <button
-                  type="button"
-                  className="tm-priority__item"
-                  data-tone={tone}
-                  onClick={() => onOpenTable(table)}
-                >
-                  <span className="tm-priority__icon"><Icon size={17} aria-hidden="true" /></span>
-                  <span className="tm-priority__content">
-                    <span className="tm-priority__identity">
-                      <strong translate="no">{table.number || "Bàn chưa mã"}</strong>
-                      <span>{getFloorName(table.floorId)}</span>
-                    </span>
-                    <span className="tm-priority__detail">
-                      <span>{label}{tone === "waiting" && table.status === "cleaning" ? " · Cần dọn" : ""}</span>
-                      {arrival !== null && <span>Hẹn <QueueTime timestamp={arrival} /></span>}
-                      {holdUntil !== null && <span>Giữ đến <QueueTime timestamp={holdUntil} /></span>}
-                      {arrival !== null && table.reservationStatus === "pending_payment" && <span>Chờ cọc</span>}
-                    </span>
+          return (
+            <li key={table.id}>
+              <button
+                type="button"
+                className="tm-priority__item"
+                data-tone={tone}
+                onClick={() => onOpenTable(table)}
+              >
+                <span className="tm-priority__icon"><Icon size={17} aria-hidden="true" /></span>
+                <span className="tm-priority__content">
+                  <span className="tm-priority__identity">
+                    <strong translate="no">{table.number || "Bàn chưa mã"}</strong>
+                    <span>{getFloorName(table.floorId)}</span>
                   </span>
-                  <ChevronRight className="tm-priority__arrow" size={16} aria-hidden="true" />
-                </button>
-              </li>
-            );
-          })}
-        </ol>
-      )}
+                  <span className="tm-priority__detail">
+                    <span>{label}{tone === "waiting" && table.status === "cleaning" ? " · Cần dọn" : ""}</span>
+                    {arrival !== null && <span>Hẹn <QueueTime timestamp={arrival} /></span>}
+                    {holdUntil !== null && <span>Giữ đến <QueueTime timestamp={holdUntil} /></span>}
+                    {arrival !== null && table.reservationStatus === "pending_payment" && <span>Chờ cọc</span>}
+                  </span>
+                </span>
+                <ChevronRight className="tm-priority__arrow" size={16} aria-hidden="true" />
+              </button>
+            </li>
+          );
+        })}
+      </ol>
     </section>
   );
 }

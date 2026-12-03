@@ -59,7 +59,7 @@ const resolveTableDuplicateMessage = (error, fallbackCode = "") => {
   return "";
 };
 
-const TableManagement = ({ canViewOrders = false }) => {
+const TableManagement = ({ canViewOrders = false, onOpenTableSettings }) => {
   const navigate = useNavigate();
   const { showNotification } = useNotification();
   const { restaurants } = useContext(AuthContext);
@@ -78,6 +78,9 @@ const TableManagement = ({ canViewOrders = false }) => {
   }, [restaurantList, selectedRestaurantId]);
 
   const restaurantId = selectedRestaurantId || null;
+  const restaurantName = restaurantList.find(
+    ({ id, restaurantId: branchId }) => String(id ?? branchId) === restaurantId,
+  )?.name;
   const {
     restaurant,
     updateRestaurant,
@@ -294,6 +297,10 @@ const TableManagement = ({ canViewOrders = false }) => {
   };
 
   const selectFloor = (floorId) => {
+    if (floorId === ALL_FLOORS_KEY) {
+      selectAllFloors();
+      return;
+    }
     setCurrentFloor(String(floorId));
     const level = getLevelFromId(floorId);
     if (level != null) setActiveLevel(Number(level));
@@ -364,9 +371,6 @@ const TableManagement = ({ canViewOrders = false }) => {
       : [],
   [viewMode, currentMapFloor, tablesMapped]);
 
-  const allFloorsCount = baseFilteredTables.length;
-  const getFloorTableCount = (floorId) =>
-    filterTablesByFloor(baseFilteredTables, floorId).length;
   const getFloorName = (floorId) =>
     floors.find((floor) => String(floor.id) === String(floorId))?.name ||
     "Chưa gán tầng";
@@ -619,172 +623,63 @@ const TableManagement = ({ canViewOrders = false }) => {
       <ManagementPageHeader
         density="compact"
         showTimeWidget={false}
-        eyebrow="QUẢN LÝ BÀN"
+        className="tm-operations-header"
         title="Quản lý bàn"
-        subtitle="Theo dõi trạng thái, sơ đồ tầng và không gian 360° quanh từng bàn."
-        icon="🍽️"
         selectedRestaurant={selectedRestaurantId}
         onRestaurantChange={(nextRestaurantId) => {
           setOrderLookup(null);
+          selectAllFloors();
           setSelectedRestaurantId(nextRestaurantId);
         }}
         restaurantList={restaurantList.map((item) => ({
-          id: String(item.id),
+          id: String(item.id ?? item.restaurantId),
           name: item.name,
         }))}
-        stats={[
-          {
-            id: "total",
-            icon: "🪑",
-            label: "Tổng bàn",
-            value: tablesMapped.length,
-          },
-          {
-            id: "busy",
-            icon: "🔴",
-            label: "Đang sử dụng",
-            value: tablesMapped.filter((table) => table.status === "occupied")
-              .length,
-          },
-          {
-            id: "free",
-            icon: "🟢",
-            label: "Trống",
-            value: tablesMapped.filter((table) => table.status === "available")
-              .length,
-          },
-          {
-            id: "floors",
-            icon: "🏢",
-            label: "Số tầng",
-            value: floors.length,
-          },
-        ]}
-        loading={isLoadingTables}
-        secondaryActions={[
-          {
-            label: "Thiết kế sơ đồ",
-            icon: "🗺️",
-            onClick: handleOpenFloorDesigner,
-          },
-          {
-            label: "VR toàn quán",
-            icon: "🕶️",
-            onClick: () => setShowVrModal(true),
-          },
-        ]}
-        primaryAction={{
-          label: "Thêm bàn",
-          icon: "➕",
-          onClick: handleOpenAddTableModal,
-        }}
-      />
-
-      {!tableLoadError && !isLoadingTables && tablesMapped.length > 0 && (
-        <TablePriorityQueue
-          key={`${restaurantId}:${currentFloor}`}
-          tables={isAllFloorsSelected
-            ? tablesMapped
-            : filterTablesByFloor(tablesMapped, currentFloor)}
-          floorLabel={selectedFloorName}
-          getFloorName={getFloorName}
-          onOpenTable={handleOpenTableDetail}
-        />
-      )}
-
-      <div className="tm-layout">
-        <aside className="tm-sidebar" aria-label="Chọn tầng và lọc bàn">
-          <div className="tm-panel-heading">
-            <span className="tm-panel-kicker">Điều hướng tầng</span>
-            <h2>Khu vực / Tầng</h2>
-          </div>
-
-          <nav className="tm-floor-list" aria-label="Danh sách tầng">
-            <button
-              type="button"
-              className={`tm-floor-item ${isAllFloorsSelected ? "active" : ""}`}
-              onClick={selectAllFloors}
-              aria-pressed={isAllFloorsSelected}
-            >
-              <span className="icon" aria-hidden="true">
-                🏬
-              </span>
-              <span className="name">Tất cả tầng</span>
-              <span className="count" aria-label={`${allFloorsCount} bàn`}>
-                {allFloorsCount}
-              </span>
-            </button>
-
-            {floors.map((floor) => {
-              const isActive =
-                !isAllFloorsSelected &&
-                String(currentFloor) === String(floor.id);
-              return (
-                <button
-                  type="button"
-                  key={floor.id}
-                  className={`tm-floor-item ${isActive ? "active" : ""}`}
-                  onClick={() => selectFloor(floor.id)}
-                  aria-pressed={isActive}
-                >
-                  <span className="icon" aria-hidden="true">
-                    {floor.icon}
-                  </span>
-                  <span className="name">{floor.name}</span>
-                  <span
-                    className="count"
-                    aria-label={`${getFloorTableCount(floor.id)} bàn`}
-                  >
-                    {getFloorTableCount(floor.id)}
-                  </span>
-                </button>
-              );
-            })}
-
-            <button
-              type="button"
-              className="tm-add-floor-btn"
-              onClick={() => setShowFloorModal(true)}
-            >
-              + Thêm tầng
-            </button>
-          </nav>
-
-          {!isAllFloorsSelected && (
-            <section
-              className="tm-floor-design-card"
-              aria-label="Thiết kế sơ đồ tầng đang chọn"
-            >
-              <div>
-                <span>Đang chọn</span>
-                <strong>{selectedFloorName}</strong>
-              </div>
-              <button type="button" onClick={handleOpenFloorDesigner}>
-                Thiết kế sơ đồ tầng
-              </button>
-            </section>
-          )}
-
-          <section className="tm-filter-box" aria-label="Bộ lọc bàn">
-            <div className="tm-filter-heading">
-              <span>Bộ lọc bàn</span>
-              {hasActiveFilters && (
-                <button type="button" onClick={handleResetFilters}>
-                  Reset
+        customControls={
+          <details className="tm-setup">
+            <summary>Thiết lập bàn</summary>
+            <div className="tm-setup__actions">
+              <button type="button" className="tm-control" onClick={handleOpenAddTableModal}>Thêm bàn</button>
+              <button type="button" className="tm-control" onClick={() => setShowFloorModal(true)}>Thêm tầng</button>
+              <button type="button" className="tm-control" onClick={handleOpenFloorDesigner}>Thiết kế sơ đồ</button>
+              <button type="button" className="tm-control" onClick={() => setShowVrModal(true)}>VR toàn quán</button>
+              {onOpenTableSettings && (
+                <button type="button" className="tm-control" onClick={onOpenTableSettings}>
+                  Loại bàn &amp; không gian
                 </button>
               )}
             </div>
+          </details>
+        }
+      />
 
-            <label className="tm-filter-field" htmlFor="tm-table-search">
+      <div className="tm-layout">
+        <aside className="tm-sidebar" aria-label="Chọn tầng và lọc bàn">
+          <section className="tm-filter-box" aria-label="Bộ lọc bàn">
+            <label className="tm-filter-field tm-filter-field--search" htmlFor="tm-table-search">
               <span>Tìm bàn</span>
               <input
                 id="tm-table-search"
                 type="search"
-                placeholder="Nhập mã hoặc số bàn"
+                placeholder="Mã hoặc số bàn"
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
                 aria-label="Tìm bàn theo mã hoặc số bàn"
               />
+            </label>
+
+            <label className="tm-filter-field" htmlFor="tm-floor-filter">
+              <span>Tầng</span>
+              <select
+                id="tm-floor-filter"
+                value={currentFloor}
+                onChange={(event) => selectFloor(event.target.value)}
+              >
+                <option value={ALL_FLOORS_KEY}>Tất cả tầng</option>
+                {floors.map((floor) => (
+                  <option key={floor.id} value={floor.id}>{floor.name}</option>
+                ))}
+              </select>
             </label>
 
             <label className="tm-filter-field" htmlFor="tm-status-filter">
@@ -830,15 +725,17 @@ const TableManagement = ({ canViewOrders = false }) => {
                 ))}
               </select>
             </label>
+            {hasActiveFilters && (
+              <button className="tm-clear-filters" type="button" onClick={handleResetFilters}>
+                Xóa lọc
+              </button>
+            )}
           </section>
         </aside>
 
         <section className="tm-grid-area" aria-label="Bàn vận hành">
           <div className="tm-grid-toolbar">
-            <div>
-              <span className="tm-panel-kicker">{viewMode === "map" ? "Sơ đồ vận hành" : "Danh sách bàn"}</span>
-              <h2>{selectedFloorName}</h2>
-            </div>
+            <span className="tm-result-count">{filteredTables.length} bàn</span>
             <div className="tm-view-switch" role="group" aria-label="Cách hiển thị bàn">
               <button type="button" aria-pressed={viewMode === "list"} onClick={() => setViewMode("list")}>
                 Danh sách
@@ -854,8 +751,19 @@ const TableManagement = ({ canViewOrders = false }) => {
                 Sơ đồ
               </button>
             </div>
-            <span className="tm-result-count">{filteredTables.length} bàn</span>
           </div>
+
+          {!tableLoadError && !isLoadingTables && tablesMapped.length > 0 && (
+            <TablePriorityQueue
+              key={`${restaurantId}:${currentFloor}`}
+              tables={isAllFloorsSelected
+                ? tablesMapped
+                : filterTablesByFloor(tablesMapped, currentFloor)}
+              floorLabel={selectedFloorName}
+              getFloorName={getFloorName}
+              onOpenTable={handleOpenTableDetail}
+            />
+          )}
 
           {tableLoadError ? (
             <div className="tm-empty tm-empty--error" role="alert">
@@ -1090,6 +998,7 @@ const TableManagement = ({ canViewOrders = false }) => {
         <TableActiveOrdersDialog
           table={orderLookup.table}
           restaurantId={orderLookup.restaurantId}
+          restaurantName={restaurantName}
           onClose={() => setOrderLookup(null)}
         />
       )}

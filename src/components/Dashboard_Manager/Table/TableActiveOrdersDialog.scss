@@ -82,3 +82,32 @@
     svg { margin-inline-start: auto; flex: none; }
   }
 }
+
+.tm-active-orders-dialog {
+  &__branch {
+    color: var(--manager-muted, #53645c);
+  }
+
+  &__identity {
+    display: grid;
+    flex: 1 1 0;
+    min-width: 0;
+    gap: 3px;
+  }
+
+  &__metadata {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 10px;
+    color: var(--manager-muted, #53645c);
+
+    &:empty { display: none; }
+  }
+}
+
+.tm-active-orders-dialog__note {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}

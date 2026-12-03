@@ -50,7 +50,7 @@ export default function Table3DPreviewLauncher() {
 
     const findTarget = () => {
       const nextTarget = document.querySelector(
-        ".manager-layout--tables .tm-container .mph-controls-row",
+        ".manager-layout--tables .tm-container .tm-setup__actions",
       );
       setPortalTarget((current) => (current === nextTarget ? current : nextTarget));
     };
@@ -102,7 +102,7 @@ export default function Table3DPreviewLauncher() {
         createPortal(
           <button
             type="button"
-            className="mph-btn mph-btn--secondary"
+            className="tm-control"
             onClick={openPreview}
             disabled={!restaurantId}
             title={

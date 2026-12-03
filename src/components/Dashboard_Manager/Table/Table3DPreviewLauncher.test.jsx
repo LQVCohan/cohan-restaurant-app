@@ -18,7 +18,7 @@ describe("Table3DPreviewLauncher", () => {
   beforeEach(() => {
     window.sessionStorage.clear();
   });
-  it("adds the manager header action and opens the global preview modal", async () => {
+  it("adds the table setup action and opens the global preview modal", async () => {
     render(
       <MemoryRouter initialEntries={["/manager#tables"]}>
         <AuthContext.Provider
@@ -28,7 +28,7 @@ describe("Table3DPreviewLauncher", () => {
         >
           <div className="manager-layout--tables">
             <div className="tm-container">
-              <div className="mph-controls-row" />
+              <div className="tm-setup__actions" />
             </div>
           </div>
           <Table3DPreviewLauncher />
@@ -61,7 +61,7 @@ describe("Table3DPreviewLauncher", () => {
         >
           <div className="manager-layout--tables">
             <div className="tm-container">
-              <div className="mph-controls-row" />
+              <div className="tm-setup__actions" />
             </div>
           </div>
           <Table3DPreviewLauncher />

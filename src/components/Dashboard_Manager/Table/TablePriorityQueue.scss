@@ -28,8 +28,7 @@
     font-weight: 800;
   }
 
-  &__title p,
-  &__empty {
+  &__title p {
     margin: 0;
     color: var(--manager-muted, #53645c);
     font-size: 0.8125rem;
