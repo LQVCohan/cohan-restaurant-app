@@ -9,7 +9,8 @@ import { gql, useMutation, useQuery } from "@apollo/client";
 import { useNavigate } from "react-router-dom";
 import cls from "./RightPanel.module.scss";
 import { usePos } from "../../../../../context/PosContext";
-import { useNotification } from "../../../../../hooks/useNotification";
+import { toReadableNotificationMessage, useNotification } from "../../../../../hooks/useNotification";
+import { formatOrderItemQuantity } from "../../utils/format";
 import { formatPrice } from "@/utils/formatters";
 import { PRINT_STATIONS } from "@/utils/printStations";
 import { groupPaymentRequests } from "@/utils/paymentRequestGrouping";
@@ -176,22 +177,6 @@ const shortOrderCode = (code) => {
   return last ? `#${last}` : raw;
 };
 
-const formatOrderItemQuantity = (item) => {
-  const quantity = Number(item?.quantity || 0);
-  const unit = String(
-    item?.unit || item?.servingVariant?.sellUnit || "",
-  ).toLowerCase();
-
-  const clean = Number.isInteger(quantity)
-    ? String(quantity)
-    : String(quantity).replace(/\.0+$/, "");
-
-  if (unit === "kg") return `${clean} kg`;
-  if (unit === "g") return `${clean} g`;
-
-  return `x${clean}`;
-};
-
 const TRANSFER_QUEUE = gql`
   query TransferPaymentQueue($restaurantId: ID!, $statuses: [TransferVerificationStatus!], $limit: Int) {
     transferPaymentQueue(restaurantId: $restaurantId, statuses: $statuses, limit: $limit) {
@@ -302,6 +287,8 @@ export default function RightPanel() {
   const activePaymentRequestRef = useRef(null);
   const [isConfirmOpen, setConfirmOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const saveInFlight = useRef(false);
   const [isPrintModalOpen, setPrintModalOpen] = useState(false);
   const [isPrintQueueOpen, setPrintQueueOpen] = useState(false);
   const [printMode, setPrintMode] = useState("temp");
@@ -1243,6 +1230,7 @@ export default function RightPanel() {
   const handleOpenConfirm = useCallback(() => {
     const v = validateBeforeConfirm();
     if (!v.ok) return;
+    setSaveError("");
     setConfirmOpen(true);
   }, [validateBeforeConfirm]);
   const resetOffPremiseAfterSave = useCallback(() => {
@@ -1277,17 +1265,16 @@ export default function RightPanel() {
     currentOrderType,
   ]);
   const handleConfirmSave = useCallback(async () => {
-    if (saving) return;
+    if (saveInFlight.current) return;
 
     const v = validateBeforeConfirm();
     if (!v.ok) return;
     if (shouldBlockSaveForDiscount) {
-      showNotification(
-        "Vui lòng áp dụng coupon hợp lệ trước khi lưu đơn.",
-        "error",
-      );
+      setSaveError("Vui lòng áp dụng coupon hợp lệ trước khi lưu đơn.");
       return;
     }
+    saveInFlight.current = true;
+    setSaveError("");
     setSaving(true);
     try {
       if (
@@ -1347,27 +1334,30 @@ export default function RightPanel() {
         }
         setConfirmOpen(false);
       } else {
-        if (Array.isArray(res?.errors) && res.errors.length > 0) {
-          res.errors.forEach((msg) => showNotification(String(msg), "error"));
-          console.error("POS save errors:", res.errors);
-        }
-        showNotification(res?.message || "Lưu đơn thất bại.", "error");
+        setSaveError(toReadableNotificationMessage(res?.message || "Lưu đơn thất bại.", "error"));
       }
-    } catch (e) {
-      console.error("POS save exception:", e);
-      showNotification(e?.message || "Lưu đơn thất bại.", "error");
+    } catch (error) {
+      setSaveError(toReadableNotificationMessage(error, "error"));
     } finally {
+      saveInFlight.current = false;
       setSaving(false);
     }
   }, [
-    saving,
     validateBeforeConfirm,
+    shouldBlockSaveForDiscount,
+    ensureOffPremiseSession,
+    hasItems,
     saveOrder,
-
+    isOffPremise,
+    discountBreakdown,
+    discountShippingFee,
+    couponCode,
+    selectedPromotionIds,
     currentOrderType,
     currentTable?.code,
     showNotification,
     currentOrderCode,
+    clearOffPremiseDraft,
     resetOffPremiseAfterSave,
   ]);
 
@@ -1623,6 +1613,7 @@ export default function RightPanel() {
         onClose={() => setConfirmOpen(false)}
         onConfirm={handleConfirmSave}
         isSaving={saving}
+        error={saveError}
         orderType={currentOrderType}
         orderCode={currentOrderCode}
         tableCode={

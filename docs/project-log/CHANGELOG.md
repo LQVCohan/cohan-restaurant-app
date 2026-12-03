@@ -4,6 +4,8 @@ Các mốc chọn lọc từ commit và hồ sơ Trellis có thể kiểm chứn
 
 ## Đã tích hợp ngày 03/12/2026
 
+- Hộp xác nhận lưu đơn POS hiển thị đúng đơn vị và giữ lỗi cạnh nút lưu. Lưu đơn yêu cầu mọi dòng món hợp lệ. [Hồ sơ công việc](../../.trellis/tasks/12-03-pos-save-confirmation/prd.md)
+
 - Đơn nháp POS cho phép tăng giảm từng 0,1 kg hoặc nhập trực tiếp khối lượng. [Hồ sơ công việc](../../.trellis/tasks/12-03-pos-draft-weight-edit/prd.md)
 
 - Quản lý thực đơn có nút báo hết và mở bán lại ngay trên thẻ. Hai luồng gọi món QR hiển thị trạng thái hết món hoặc thiếu nguyên liệu và khóa thao tác chọn. [Hồ sơ công việc](../../.trellis/tasks/12-03-menu-stock-actions/prd.md)

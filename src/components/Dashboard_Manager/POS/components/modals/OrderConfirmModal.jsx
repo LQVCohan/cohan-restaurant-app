@@ -1,315 +1,106 @@
-import React, { useEffect, useMemo } from "react";
+import { useEffect, useId, useRef } from "react";
+import { formatPrice, formatOrderItemQuantity } from "../../utils/format";
 import cls from "./OrderConfirmModal.module.scss";
 
 export default function OrderConfirmModal({
   isOpen,
   onClose,
   onConfirm,
-  isSaving = false,
-
-  orderType = "dine_in", // "dine_in" | "delivery" | "takeaway"
-  orderCode = "",
-  tableCode = "",
-  newItems: newItemsProp = null,
-  currentOrder = [],
-  totals = null,
-
-  shippingInfo = null,
-  deliveryCustomer = null,
-
-  note = "",
+  isSaving,
+  error,
+  orderType,
+  orderCode,
+  tableCode,
+  newItems = [],
+  totals,
+  shippingInfo,
+  deliveryCustomer,
 }) {
-  const isDelivery = orderType === "delivery";
-  const isTakeaway = orderType === "takeaway";
-
-  const typeKey = isDelivery ? "Ship" : isTakeaway ? "Take" : "Dine";
-  const badgeText = isDelivery ? "SHIP" : isTakeaway ? "TAKE" : "DINE";
-
-  // ✅ lấy đúng món mới (draft) từ currentOrder
-  const newItems = useMemo(() => {
-    if (Array.isArray(newItemsProp)) return newItemsProp;
-    return (currentOrder || []).filter((it) => it?.isNew);
-  }, [newItemsProp, currentOrder]);
-
-  const hasItems = newItems.length > 0;
-
-  // ✅ chỉ cần customer cho off-premise
-  const customerName = useMemo(() => {
-    const n =
-      shippingInfo?.fullName ||
-      deliveryCustomer?.fullName ||
-      deliveryCustomer?.name ||
-      "";
-    return String(n || "").trim();
-  }, [
-    shippingInfo?.fullName,
-    deliveryCustomer?.fullName,
-    deliveryCustomer?.name,
-  ]);
-
-  const customerPhone = useMemo(() => {
-    const p = shippingInfo?.phone || deliveryCustomer?.phone || "";
-    return String(p || "").trim();
-  }, [shippingInfo?.phone, deliveryCustomer?.phone]);
-
-  const customerEmail = useMemo(() => {
-    const e = shippingInfo?.email || deliveryCustomer?.email || "";
-    return String(e || "").trim();
-  }, [shippingInfo?.email, deliveryCustomer?.email]);
-
-  const address = useMemo(() => {
-    const a = shippingInfo?.address || "";
-    return String(a || "").trim();
-  }, [shippingInfo?.address]);
-
-  const hasCustomer = !!(customerName || customerPhone || customerEmail);
-  const hasAddress = !!address;
-  const hasIdentityConflict = !!deliveryCustomer?.conflict;
-
-  // ✅ rule save:
-  // - dine_in: chỉ cần có món mới
-  // - takeaway: cần customer
-  // - delivery: cần customer + address
-  const canSave = useMemo(() => {
-    if (!hasItems) return false;
-    if (isDelivery) return hasCustomer && hasAddress;
-    return true;
-  }, [hasItems, isDelivery, hasCustomer, hasAddress]);
-
-  const moneyTotal = useMemo(() => {
-    const t =
-      totals?.total ?? totals?.grandTotal ?? totals?.totals?.grandTotal ?? 0;
-    return Number(t || 0);
-  }, [totals]);
-
-  const countText = useMemo(
-    () => String(newItems.length || 0),
-    [newItems.length],
-  );
+  const dialogRef = useRef(null);
+  const titleId = useId();
 
   useEffect(() => {
-    if (!isOpen) return;
-
-    const onKeyDown = (e) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onClose?.();
-        return;
-      }
-
-      if (e.key === "Enter") {
-        const tag = (e.target?.tagName || "").toLowerCase();
-        if (tag === "input" || tag === "textarea") return;
-
-        if (canSave && !isSaving) {
-          e.preventDefault();
-          onConfirm?.();
-        }
+    const dialog = dialogRef.current;
+    if (!isOpen || !dialog) return undefined;
+    const trigger = document.activeElement;
+    dialog.showModal();
+    return () => {
+      dialog.close();
+      if (trigger instanceof HTMLElement && trigger.isConnected) {
+        trigger.focus({ preventScroll: true });
       }
     };
-
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isOpen, canSave, isSaving, onClose, onConfirm]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
-  const Check = ({ ok }) => (
-    <span
-      className={`${cls.checkIcon} ${ok ? cls.checkIconOk : cls.checkIconBad}`}
-      aria-hidden="true"
-    >
-      {ok ? "✓" : "✕"}
-    </span>
-  );
+  const isDelivery = orderType === "delivery";
+  const isTakeaway = orderType === "takeaway";
+  const customerName = shippingInfo?.fullName || deliveryCustomer?.fullName || deliveryCustomer?.name;
+  const customerPhone = shippingInfo?.phone || deliveryCustomer?.phone;
+  const address = shippingInfo?.address;
+  const destination = isDelivery ? "Giao hàng" : isTakeaway ? "Mang đi" : `Bàn ${tableCode}`;
+  const total = totals?.total ?? totals?.grandTotal ?? totals?.totals?.grandTotal ?? 0;
 
   return (
-    <div
-      className={cls.overlay}
-      onMouseDown={onClose}
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      ref={dialogRef}
+      className={cls.modal}
+      aria-labelledby={titleId}
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!isSaving) onClose();
+      }}
     >
-      <div
-        className={`${cls.modal} ${cls["accent" + typeKey]}`}
-        onMouseDown={(e) => e.stopPropagation()}
-      >
-        <div className={cls.header}>
-          <div className={cls.titleWrap}>
-            <div className={cls.title}>
-              Xác nhận lưu đơn {badgeText}
-              {orderCode ? ` · ${orderCode}` : ""}
-            </div>
-            <div className={cls.subTitle}>
-              {isDelivery
-                ? "Đơn giao đi (bắt buộc có địa chỉ)"
-                : isTakeaway
-                  ? "Đơn mang đi (không bắt buộc địa chỉ)"
-                  : "Đơn tại bàn"}
-              {tableCode ? ` · Table: ${tableCode}` : ""}
-            </div>
-          </div>
+      <header className={cls.header}>
+        <h2 id={titleId}>Xác nhận lưu đơn</h2>
+        <p>{destination}{orderCode && ` · ${orderCode}`}</p>
+      </header>
 
-          <span className={`${cls.badge} ${cls["badge" + typeKey]}`}>
-            {badgeText}
-          </span>
-        </div>
+      <div className={cls.body}>
+        {(isDelivery || isTakeaway) && (customerName || customerPhone || address) && (
+          <p className={cls.customer}>
+            {[customerName, customerPhone, isDelivery && address].filter(Boolean).join(" · ")}
+          </p>
+        )}
+        {deliveryCustomer?.conflict && (
+          <p className={cls.customer}>Đơn sẽ lưu thông tin liên hệ mà không gắn hồ sơ khách hàng.</p>
+        )}
 
-        <div className={cls.body}>
-          <div className={cls.section}>
-            <div className={cls.sectionTitle}>Checklist</div>
-
-            <div className={cls.checklist}>
-              <div
-                className={`${cls.checkItem} ${
-                  hasItems ? cls.checkItemOk : cls.checkItemBad
-                }`}
-              >
-                <Check ok={hasItems} />
-                <div className={cls.checkText}>
-                  <div className={cls.checkTitle}>Có món mới để lưu</div>
-                  <div className={cls.checkDesc}>
-                    Hiện có <b>{countText}</b> món draft (isNew).
-                  </div>
-                </div>
+        <h3>Món mới ({newItems.length})</h3>
+        <ul className={cls.items}>
+          {newItems.map((item, index) => (
+            <li key={item._lineId || item.id || index}>
+              <div>
+                <strong>{item.name}</strong>
+                {(item.method || item.cookingOption) && (
+                  <small>{item.method || item.cookingOption}</small>
+                )}
               </div>
-
-              {/* ✅ Chỉ OFF-PREMISE mới cần khách */}
-              {isDelivery && (
-                <div
-                  className={`${cls.checkItem} ${hasCustomer ? cls.checkItemOk : cls.checkItemBad}`}
-                >
-                  <Check ok={hasCustomer} />
-                  <div className={cls.checkText}>
-                    <div className={cls.checkTitle}>
-                      Có thông tin khách hàng
-                    </div>
-                    <div className={cls.checkDesc}>
-                      Tối thiểu tên/SĐT/email để tạo đơn.
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {isDelivery && (
-                <div
-                  className={`${cls.checkItem} ${
-                    hasAddress ? cls.checkItemOk : cls.checkItemBad
-                  }`}
-                >
-                  <Check ok={hasAddress} />
-                  <div className={cls.checkText}>
-                    <div className={cls.checkTitle}>Có địa chỉ giao hàng</div>
-                    <div className={cls.checkDesc}>
-                      Đơn SHIP bắt buộc phải có địa chỉ.
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* ✅ Thông tin khách chỉ cần show cho off-premise (đỡ rối UI) */}
-          {(isDelivery || (isTakeaway && hasCustomer)) && (
-            <div className={cls.section}>
-              <div className={cls.sectionTitle}>Thông tin khách</div>
-
-              <div className={cls.row}>
-                <div className={cls.label}>Tên</div>
-                <div className={cls.value}>{customerName || "—"}</div>
-              </div>
-              <div className={cls.row}>
-                <div className={cls.label}>SĐT</div>
-                <div className={cls.value}>{customerPhone || "—"}</div>
-              </div>
-              <div className={cls.row}>
-                <div className={cls.label}>Email</div>
-                <div className={cls.value}>{customerEmail || "—"}</div>
-              </div>
-
-              {isDelivery && (
-                <div style={{ marginTop: 8 }}>
-                  <div className={cls.sectionTitle} style={{ marginBottom: 6 }}>
-                    Địa chỉ giao hàng
-                  </div>
-                  <div className={cls.address}>
-                    {address || "Chưa có địa chỉ"}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {hasIdentityConflict && (
-            <div className={cls.section}>
-              <div className={cls.sectionTitle}>Cảnh báo định danh</div>
-              <div className={cls.address}>Lưu snapshot-only, không gắn hồ sơ khách.</div>
-            </div>
-          )}
-
-          {!!note && (
-            <div className={cls.section}>
-              <div className={cls.sectionTitle}>Ghi chú</div>
-              <div className={cls.address}>{note}</div>
-            </div>
-          )}
-
-          {hasItems && (
-            <div className={cls.section}>
-              <div className={cls.sectionTitle}>Món sẽ lưu</div>
-              <div className={cls.itemList}>
-                {newItems.map((item, idx) => (
-                  <div
-                    key={item._lineId || item.dishId || item.id || idx}
-                    className={cls.itemRow}
-                  >
-                    <div className={cls.itemInfo}>
-                      <span className={cls.itemName}>{item.name}</span>
-                      {(item.method || item.cookingOption) && (
-                        <span className={cls.itemMeta}>
-                          {item.method || item.cookingOption}
-                        </span>
-                      )}
-                    </div>
-                    <span className={cls.itemQty}>x{item.quantity || 1}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <div className={cls.summary}>
-            <div className={cls.totalRow}>
-              <span>Tổng cộng</span>
-              <span>{moneyTotal.toLocaleString("vi-VN")}₫</span>
-            </div>
-          </div>
-        </div>
-
-        <div className={cls.footer}>
-          <button
-            type="button"
-            className={`${cls.btn} ${cls.btnCancel}`}
-            onClick={onClose}
-            disabled={isSaving}
-            title="ESC"
-          >
-            Hủy (Esc)
-          </button>
-
-          <button
-            type="button"
-            className={`${cls.btn} ${cls.btnConfirm} ${
-              cls["btnConfirm" + typeKey]
-            }`}
-            onClick={onConfirm}
-            disabled={!canSave || isSaving}
-            title="Enter"
-          >
-            Xác nhận (Enter)
-          </button>
-        </div>
+              <span>{formatOrderItemQuantity(item)}</span>
+            </li>
+          ))}
+        </ul>
       </div>
-    </div>
+
+      <footer className={cls.footer}>
+        <div className={cls.total}>
+          <span>Tổng đơn</span>
+          <strong>{formatPrice(total)}</strong>
+        </div>
+        {error && <p className={cls.error} role="alert">{error}</p>}
+        <div className={cls.actions}>
+          <button type="button" onClick={onClose} disabled={isSaving}>Quay lại</button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={isSaving || !newItems.length}
+            aria-busy={isSaving}
+          >
+            {isSaving ? "Đang lưu…" : "Lưu đơn"}
+          </button>
+        </div>
+      </footer>
+    </dialog>
   );
 }

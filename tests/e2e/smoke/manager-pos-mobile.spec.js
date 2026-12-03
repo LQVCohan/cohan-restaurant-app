@@ -36,6 +36,10 @@ test("mobile POS keeps the draft while switching panels and opens the requested 
   };
   const requestedIds = [];
   let requestedRestaurantId = "another-restaurant";
+  let savedOrder;
+  const submissions = [];
+  let rejectFirstSave;
+  const rejectedSaveGate = new Promise((resolve) => { rejectFirstSave = resolve; });
 
   await page.route("**/graphql", async (route) => {
     const { operationName, variables } = route.request().postDataJSON();
@@ -63,8 +67,40 @@ test("mobile POS keeps the draft while switching panels and opens the requested 
           },
         };
         break;
+      case "CreateOrderForTable": {
+        const { input } = variables;
+        submissions.push(input);
+        if (submissions.length === 1) {
+          await rejectedSaveGate;
+          return route.fulfill({ json: { errors: [{ message: "Kho vừa hết nguyên liệu." }] } });
+        }
+        savedOrder = {
+          __typename: "Order",
+          id: "saved-pos-b01",
+          orderCode: "POS-B01",
+          restaurantId,
+          tableCode: input.tableCode,
+          orderType: "dine_in",
+          currentStatus: "pending",
+          items: input.items.map((item, index) => ({ ...item, _id: `saved-line-${index}` })),
+        };
+        data = { createOrderForTable: { isNewOrder: true, order: savedOrder } };
+        break;
+      }
       case "ActiveTableSessionOrders":
-        data = { activeTableSessionOrders: null };
+        data = {
+          activeTableSessionOrders: savedOrder && variables.tableId === tables[0].id
+            ? {
+                tableId: tables[0].id,
+                tableCode: tables[0].code,
+                session: { id: "session-b01", orderCode: savedOrder.orderCode },
+                orders: [savedOrder],
+              }
+            : null,
+        };
+        break;
+      case "SetTableStatus":
+        data = { setTableStatus: { __typename: "Table", id: tables[0].id, status: "occupied" } };
         break;
       case "OrdersGroupedByTable":
         data = { ordersGroupedByTable: [] };
@@ -161,6 +197,47 @@ test("mobile POS keeps the draft while switching panels and opens the requested 
   await checkout.scrollIntoViewIfNeeded();
   await expect(checkout).toBeInViewport();
 
+  const saveDraft = orderPanel.getByRole("button", { name: "Lưu", exact: true });
+  const confirmation = page.getByRole("dialog", { name: "Xác nhận lưu đơn" });
+  await saveDraft.focus();
+  await page.keyboard.press("Enter");
+  await expect(confirmation.getByText("Bàn B01")).toBeVisible();
+  await expect(confirmation.getByText("0,7 kg", { exact: true })).toBeVisible();
+  await expect(confirmation.getByText("2 phần", { exact: true })).toBeVisible();
+  const cancelSave = confirmation.getByRole("button", { name: "Quay lại" });
+  await expect(cancelSave).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(confirmation).toBeHidden();
+  await expect(saveDraft).toBeFocused();
+  expect(submissions).toHaveLength(0);
+
+  await page.setViewportSize({ width: 320, height: 640 });
+  await saveDraft.tap();
+  const confirmSave = confirmation.getByRole("button", { name: "Lưu đơn", exact: true });
+  await expect(confirmSave).toBeInViewport();
+  await confirmSave.tap();
+  await expect(confirmation.getByRole("button", { name: "Đang lưu…" })).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await expect(confirmation).toBeVisible();
+  expect(submissions).toHaveLength(1);
+  rejectFirstSave();
+  await expect(confirmation.getByRole("alert")).toHaveText("Kho vừa hết nguyên liệu.");
+  await expect(confirmation.getByText("0,7 kg", { exact: true })).toBeVisible();
+
+  await confirmSave.tap();
+  await expect(confirmation).toBeHidden();
+  await expect(orderPanel.getByText(/Đã gửi bếp/)).toBeVisible();
+  expect(submissions).toHaveLength(2);
+  expect(submissions[1]).toMatchObject({
+    restaurantId,
+    tableCode: "B01",
+    items: expect.arrayContaining([
+      expect.objectContaining({ dishId: weighted.id, weightGrams: 700, servingKey: "kg" }),
+      expect.objectContaining({ dishId: dish.id, quantity: 2 }),
+    ]),
+  });
+
+  await page.setViewportSize({ width: 390, height: 844 });
   await tableSwitch.click();
   await page.getByRole("button", { name: "Mở trung tâm thông báo POS" }).click();
   const notices = page.getByRole("dialog", { name: "Trung tâm thông báo POS" });

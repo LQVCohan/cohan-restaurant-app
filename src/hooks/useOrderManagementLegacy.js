@@ -2727,6 +2727,15 @@ export default function useOrderManagement(pos = null) {
         else outgoing.push(n);
       });
 
+      if (skipped.length) {
+        const names = skipped.map(({ original, _index }) => original?.name || `Món ${_index + 1}`);
+        return {
+          success: false,
+          message: `Vui lòng kiểm tra định lượng hoặc thông tin món: ${names.join(", ")}.`,
+          skipped,
+        };
+      }
+
       if (!outgoing.length) {
         return {
           success: true,
@@ -2766,24 +2775,24 @@ export default function useOrderManagement(pos = null) {
 
           const serverOrder = res?.data?.createOrderForTable?.order || null;
 
-          if (serverOrder) {
-            writeOrderIntoCache(serverOrder);
+          if (!serverOrder) {
+            return { success: false, message: "Máy chủ chưa xác nhận đã lưu đơn." };
           }
 
-          if (currentTable?.code) {
+          writeOrderIntoCache(serverOrder);
+          try {
             await loadGroupsForTable({
               restaurantId,
               tableId: currentTable.id,
               tableCode: currentTable.code,
             });
+          } catch (error) {
+            console.warn("Đã lưu đơn nhưng chưa tải lại được bàn.", error);
           }
 
           return {
             success: true,
-            message:
-              skipped.length > 0
-                ? `Đã lưu đợt mới (dine-in). Bỏ qua ${skipped.length} món không hợp lệ.`
-                : "Đã lưu đợt mới (dine-in) lên server.",
+            message: "Đã lưu đợt mới (dine-in) lên server.",
             skipped,
             data: serverOrder,
           };
@@ -2894,7 +2903,10 @@ export default function useOrderManagement(pos = null) {
         });
 
         const serverOrder = res?.data?.createOffPremiseOrder?.order || null;
-        if (serverOrder?.id) {
+        if (!serverOrder) {
+          return { success: false, message: "Máy chủ chưa xác nhận đã lưu đơn." };
+        }
+        if (serverOrder.id) {
           setCurrentOrderId?.(serverOrder.id);
         }
 
@@ -2912,10 +2924,7 @@ export default function useOrderManagement(pos = null) {
 
         return {
           success: true,
-          message:
-            skipped.length > 0
-              ? `Đã tạo đơn ${currentOrderType} mới. Bỏ qua ${skipped.length} món không hợp lệ.`
-              : `Đã tạo đơn ${currentOrderType} mới thành công.`,
+          message: `Đã tạo đơn ${currentOrderType} mới thành công.`,
           skipped,
           data: serverOrder,
         };
