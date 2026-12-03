@@ -9,7 +9,8 @@
 | Quản lý bàn trên điện thoại | PR nháp. Backend CI qua, frontend dừng ở hai test Backup đã tái hiện trên baseline. | [#1535](https://github.com/LQVCohan/cohan-restaurant-app/pull/1535) |
 | Quản lý đơn hàng trên điện thoại | PR nháp. CI frontend và backend đều qua. | [#1536](https://github.com/LQVCohan/cohan-restaurant-app/pull/1536) |
 | Báo hết món và mở bán lại trong ca | PR nháp. CI frontend và backend đều qua. | [#1537](https://github.com/LQVCohan/cohan-restaurant-app/pull/1537) |
-| Chuyển giữa Bàn, Thực đơn và Đơn trong POS | Đã triển khai trên nhánh tính năng. Phần Đơn giữ món đang nhập khi chuyển khu vực. Thông báo thanh toán mở bàn thuộc nhà hàng đang chọn. | [Hồ sơ công việc](../../.trellis/tasks/12-03-mobile-pos-workspace/prd.md) · [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-03-mobile-pos-workspace.md) |
+| Chuyển giữa Bàn, Thực đơn và Đơn trong POS | PR nháp. CI frontend và backend đều qua. Phần Đơn giữ món đang nhập khi chuyển khu vực. | [#1538](https://github.com/LQVCohan/cohan-restaurant-app/pull/1538) · [CI](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/47047799574) |
+| Thêm món POS bằng cảm ứng | Nút thêm hiện trên thẻ món một phần. Món cân ký hoặc nhiều lựa chọn mở hộp chọn món. | [Hồ sơ công việc](../../.trellis/tasks/12-03-pos-touch-menu/prd.md) · [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-03-pos-touch-menu.md) |
 
 ## Việc cần xử lý tiếp tại mốc 02/12
 

@@ -4,6 +4,8 @@ Các mốc chọn lọc từ commit và hồ sơ Trellis có thể kiểm chứn
 
 ## Đang chờ tích hợp ngày 03/12/2026
 
+- POS hiển thị nút Thêm trên thẻ món có một lựa chọn bán theo phần. Món cân ký hoặc có nhiều lựa chọn mở hộp chọn món. Món hết nguyên liệu giữ trạng thái hết và khóa thêm. [Hồ sơ công việc](../../.trellis/tasks/12-03-pos-touch-menu/prd.md)
+
 - POS màn hình hẹp có thanh chuyển Bàn, Thực đơn và Đơn. Mở yêu cầu thanh toán từ thông báo sẽ tải đúng bàn và đưa người dùng về khu vực Đơn. [Hồ sơ công việc](../../.trellis/tasks/12-03-mobile-pos-workspace/prd.md)
 
 ## Đang chờ tích hợp ngày 02/12/2026
