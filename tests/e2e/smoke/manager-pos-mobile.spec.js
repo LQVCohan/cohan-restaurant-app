@@ -2,6 +2,8 @@ import { expect, test } from "@playwright/test";
 import { TEST_MENU_ITEMS, TEST_RESTAURANT } from "./fixtures.js";
 import { installSmokeApiMocks } from "./graphqlMocks.js";
 
+test.use({ hasTouch: true });
+
 test("mobile POS keeps the draft while switching panels and opens the requested table", async ({ page }) => {
   page.setDefaultTimeout(8000);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -12,7 +14,17 @@ test("mobile POS keeps the draft while switching panels and opens the requested 
     { id: "table-draft", code: "B01", status: "available" },
     { id: "table-request", code: "B02", status: "occupied" },
   ].map((table) => ({ ...table, __typename: "Table", restaurantId, capacity: 4, type: "standard" }));
-  const dish = { ...TEST_MENU_ITEMS[0], __typename: "MenuItem" };
+  const multiple = { ...TEST_MENU_ITEMS[0], __typename: "MenuItem" };
+  const dish = { ...multiple, id: "test-portion", name: "Cơm gà", servingVariants: [multiple.servingVariants[0]] };
+  const weighted = {
+    ...multiple,
+    id: "test-weight",
+    name: "Cá cân ký",
+    servingVariants: [{ key: "kg", name: "Cân ký", mode: "BY_WEIGHT", sellUnit: "kg", price: 200000 }],
+  };
+  const unavailable = { ...dish, id: "test-sold-out", name: "Cơm sườn", inventoryStatus: "OUT_OF_STOCK" };
+  const unpriced = { ...dish, id: "test-unpriced", name: "Canh bí", basePrice: null, servingVariants: [] };
+  const free = { ...unpriced, id: "test-free", name: "Trà đá", basePrice: 0, defaultServingKey: "portion" };
   const orderId = "order-request";
   const request = {
     orderId,
@@ -33,7 +45,7 @@ test("mobile POS keeps the draft while switching panels and opens the requested 
         data = { tables };
         break;
       case "MenuItems":
-        data = { menuItems: [dish] };
+        data = { menuItems: [dish, multiple, weighted, unavailable, unpriced, free] };
         break;
       case "CustomerServiceRequests":
         data = { customerServiceRequests: variables.status === "ACKNOWLEDGED" ? [request] : [] };
@@ -63,7 +75,7 @@ test("mobile POS keeps the draft while switching panels and opens the requested 
     await route.fulfill({ json: { data } });
   });
 
-  await page.goto("/manager/dashboard/POS");
+  await page.goto("/manager/dashboard/POS", { waitUntil: "domcontentloaded" });
   const switcher = page.getByRole("navigation", { name: "Khu vực bán hàng" });
   const tableSwitch = switcher.getByRole("button", { name: "Bàn", exact: true });
   const menuSwitch = switcher.getByRole("button", { name: "Thực đơn", exact: true });
@@ -80,14 +92,55 @@ test("mobile POS keeps the draft while switching panels and opens the requested 
   await page.keyboard.press("Enter");
   await expect(menuSwitch).toHaveAttribute("aria-pressed", "true");
   await expect(tablesPanel).toBeHidden();
-  await menuPanel.getByRole("heading", { name: dish.name, exact: true }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Thêm vào đơn", exact: true }).click();
+  const add = menuPanel.getByRole("button", { name: `Thêm món ${dish.name}`, exact: true });
+  await expect(add).toBeVisible();
+  const addBounds = await add.boundingBox();
+  expect(addBounds.width).toBeGreaterThanOrEqual(44);
+  expect(addBounds.height).toBeGreaterThanOrEqual(44);
+  await add.tap();
   await expect(orderSwitch).toContainText("1");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  const multipleChoice = menuPanel.getByRole("button", { name: `Chọn món ${multiple.name}`, exact: true });
+  await multipleChoice.focus();
+  await page.keyboard.press("Space");
+  const variantDialog = page.getByRole("dialog", { name: multiple.name, exact: true });
+  await expect(variantDialog).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(variantDialog.getByRole("button", { name: "Thêm vào đơn", exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(variantDialog.getByRole("button", { name: "Đóng tùy chọn món", exact: true })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(multipleChoice).toBeFocused();
+
+  const soldOutCard = menuPanel.locator(`[data-menu-id="${unavailable.id}"]`);
+  await expect(soldOutCard.getByText("Hết món", { exact: true })).toBeVisible();
+  await expect(soldOutCard.getByRole("button")).toHaveCount(0);
+
+  const unpricedCard = menuPanel.locator(`[data-menu-id="${unpriced.id}"]`);
+  await expect(unpricedCard.getByText("Chưa có giá", { exact: true })).toBeVisible();
+  await expect(unpricedCard.getByRole("button", { name: /^Thêm món/ })).toHaveCount(0);
+  await unpricedCard.getByRole("button", { name: `Chọn món ${unpriced.name}`, exact: true }).tap();
+  const unpricedDialog = page.getByRole("dialog", { name: unpriced.name, exact: true });
+  await expect(unpricedDialog.getByRole("button", { name: "Thêm vào đơn", exact: true })).toBeDisabled();
+  await unpricedDialog.getByRole("button", { name: "Đóng tùy chọn món", exact: true }).tap();
+  await expect(menuPanel.getByRole("button", { name: `Thêm món ${free.name}`, exact: true })).toBeVisible();
+
+  const weightChoice = menuPanel.getByRole("button", { name: `Chọn món ${weighted.name}`, exact: true });
+  await weightChoice.tap();
+  const weightDialog = page.getByRole("dialog", { name: weighted.name, exact: true });
+  await expect(weightDialog).toBeVisible();
+  await expect(orderSwitch).toContainText("1");
+  await weightDialog.getByRole("textbox", { name: "Số lượng (Kg)" }).fill("0,6");
+  await weightDialog.getByRole("button", { name: "Thêm vào đơn", exact: true }).tap();
+  await expect(orderSwitch).toContainText("2");
   await orderSwitch.click();
   await expect(orderPanel.getByText(dish.name, { exact: true })).toBeVisible();
   await tableSwitch.click();
   await orderSwitch.click();
   await expect(orderPanel.getByText(dish.name, { exact: true })).toBeVisible();
+  await expect(orderPanel.getByText(weighted.name, { exact: true })).toBeVisible();
+  await expect(orderPanel.getByRole("spinbutton").nth(1)).toHaveValue("0.6");
   const checkout = orderPanel.getByRole("button", { name: "Thanh toán", exact: true });
   await checkout.scrollIntoViewIfNeeded();
   await expect(checkout).toBeInViewport();

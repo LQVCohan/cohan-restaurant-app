@@ -12,6 +12,8 @@ import { usePos } from "../../../../../context/PosContext";
 import { formatPrice } from "../../utils/format";
 import MenuItemModal from "../modals/MenuItemModal";
 import { useActiveMenuPromotions } from "@/hooks/useActiveMenuPromotions";
+import { useNotification } from "@/hooks/useNotification";
+import { MENU_ITEM_INVENTORY_STATUS } from "@/utils/menuItemAvailability";
 import { MENU_AVAILABILITY_SOCKET_EVENT } from "@/hooks/useSocketOrder";
 import {
   buildPosCategoryTabs,
@@ -68,6 +70,12 @@ function getMenuItemIdFromAvailabilityEvent(evt) {
   return evt?.menuItemId || evt?.menuId || evt?.dishId || null;
 }
 
+function parseMenuPrice(value) {
+  if (value == null || (typeof value === "string" && !value.trim())) return null;
+  const price = Number(value);
+  return Number.isFinite(price) && price >= 0 ? price : null;
+}
+
 export default function CenterPanel() {
   const {
     restaurantId,
@@ -79,6 +87,7 @@ export default function CenterPanel() {
     setSelectedTimeSlot,
   } = usePos();
 
+  const { showNotification } = useNotification();
   const [searchValue, setSearchValue] = useState("");
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [recentSearches, setRecentSearches] = useState([]);
@@ -238,11 +247,6 @@ export default function CenterPanel() {
   const { getPromotionForMenuItem, getPromotionLabel } =
     useActiveMenuPromotions(restaurantId);
   const withDisplay = useMemo(() => {
-    const toNumberOrNull = (v) => {
-      const n = Number(v);
-      return Number.isFinite(n) ? n : null;
-    };
-
     return (menuBySelectedCategory || []).map((it) => {
       const variants = Array.isArray(it._normalizedVariants)
         ? it._normalizedVariants
@@ -255,8 +259,8 @@ export default function CenterPanel() {
         (variants.length === 1 ? variants[0] : null);
 
       const prices = variants
-        .map((v) => toNumberOrNull(v?.price))
-        .filter((p) => p !== null && p >= 0);
+        .map((v) => parseMenuPrice(v?.price))
+        .filter((p) => p !== null);
       const minPrice = prices.length ? Math.min(...prices) : null;
       const maxPrice = prices.length ? Math.max(...prices) : null;
 
@@ -266,9 +270,9 @@ export default function CenterPanel() {
           : null;
 
       const displayPrice =
-        toNumberOrNull(defaultVariant?.price) ??
-        toNumberOrNull(it._displayPrice) ??
-        toNumberOrNull(minPrice);
+        parseMenuPrice(defaultVariant?.price) ??
+        parseMenuPrice(it._displayPrice) ??
+        parseMenuPrice(minPrice);
 
       const priceRange = it._priceRange || computedRange;
       const hasRange =
@@ -296,17 +300,25 @@ export default function CenterPanel() {
       const baseStatus = String(
         it.status || it.availabilityStatus || "",
       ).toLowerCase();
+      const isInventoryEmpty =
+        it.inventoryStatus === MENU_ITEM_INVENTORY_STATUS.OUT_OF_STOCK;
       const isOutOfStock =
         availabilityOverride?.status === "out_of_stock" ||
+        ["unavailable", "hidden"].includes(baseStatus) ||
         (!availabilityOverride &&
-          ["out_of_stock", "unavailable", "sold_out"].includes(baseStatus));
+          (isInventoryEmpty || ["out_of_stock", "sold_out"].includes(baseStatus)));
+      const canQuickAdd =
+        !isByWeight &&
+        variants.length <= 1 &&
+        Boolean(defaultVariant?.key || it.defaultServingKey) &&
+        parseMenuPrice(defaultVariant ? defaultVariant.price : displayPrice) !== null;
       return {
         ...it,
         _displayPrice: displayPrice,
         _priceText: priceText,
         _priceRange: priceRange,
         _defaultVariant: defaultVariant,
-        _variants: variants,
+        _canQuickAdd: canQuickAdd,
         _unit: unit,
         _defaultCooking: cookingOption,
         _promotion: activePromotion,
@@ -337,14 +349,14 @@ export default function CenterPanel() {
     setSelectedItem(null);
   }, []);
 
-  const toFinitePrice = useCallback((v) => {
-    const n = Number(v);
-    return Number.isFinite(n) ? n : null;
-  }, []);
-
   const addMenuItemToOrder = useCallback(
     (menuItem, options = {}) => {
-      if (!menuItem || menuItem?._isOutOfStock) return;
+      if (!menuItem || typeof addToOrder !== "function") return false;
+      const latestItem = withDisplay.find((item) => item.id === menuItem.id);
+      if ((latestItem || menuItem)._isOutOfStock) {
+        showNotification("Món này đã hết. Vui lòng chọn món khác.", "warning");
+        return false;
+      }
 
       const {
         variant = null,
@@ -360,13 +372,19 @@ export default function CenterPanel() {
       } = options;
 
       const resolvedPrice =
-        toFinitePrice(price) ??
-        toFinitePrice(variant?.price) ??
-        toFinitePrice(menuItem._displayPrice ?? menuItem.price);
+        parseMenuPrice(price) ??
+        parseMenuPrice(variant?.price) ??
+        parseMenuPrice(menuItem._displayPrice ?? menuItem.price);
 
       if (resolvedPrice === null) {
-        openModal(menuItem);
-        return;
+        showNotification("Món này chưa có giá bán.", "warning");
+        return false;
+      }
+      const resolvedServingKey =
+        servingKey || variant?.key || menuItem.defaultServingKey || menuItem._defaultVariant?.key;
+      if (!resolvedServingKey) {
+        showNotification("Món này chưa có định lượng bán hợp lệ.", "warning");
+        return false;
       }
 
       const chosenUnit =
@@ -388,20 +406,21 @@ export default function CenterPanel() {
           menuItem?.defaultServingKey || menuItem?._defaultVariant?.key || "",
       };
 
-      addToOrder?.({
+      addToOrder({
         menuItem: core,
         cookingOption: cookingOption || variant?.name || variantName || "",
         variantName: variantName || cookingOption || variant?.name || "",
         variantKey: variantKey || variant?.key || "",
-        servingKey: servingKey || variant?.key || core.defaultServingKey,
+        servingKey: resolvedServingKey,
         unit: chosenUnit,
         note,
         quantity,
         price: resolvedPrice,
         proofImages: proofImages || [],
       });
+      return true;
     },
-    [addToOrder, openModal, toFinitePrice],
+    [addToOrder, showNotification, withDisplay],
   );
 
   const handleModalAdd = useCallback(
@@ -420,7 +439,7 @@ export default function CenterPanel() {
         variant,
       } = payload || {};
 
-      addMenuItemToOrder(menuItem, {
+      const added = addMenuItemToOrder(menuItem, {
         variant: variant || null,
         variantName: variantName || cookingOption,
         variantKey,
@@ -432,7 +451,7 @@ export default function CenterPanel() {
         proofImages: proofImages || [],
         cookingOption,
       });
-      closeModal();
+      if (added) closeModal();
     },
     [addMenuItemToOrder, closeModal],
   );
@@ -637,17 +656,12 @@ export default function CenterPanel() {
             const isOutOfStock = Boolean(item._isOutOfStock);
 
             return (
-              <div
+              <article
                 key={item.id}
                 className={`${cls.card} ${
                   isOutOfStock ? cls.cardOutOfStock : ""
                 }`}
                 data-menu-id={item.id}
-                onClick={() => openModal(item)}
-                role="button"
-                tabIndex={isOutOfStock ? -1 : 0}
-                aria-disabled={isOutOfStock}
-                onKeyDown={(e) => e.key === "Enter" && openModal(item)}
               >
                 {/* Image Area */}
                 <div className={cls.cardImageWrapper}>
@@ -676,39 +690,21 @@ export default function CenterPanel() {
                       {item._promotionLabel}
                     </div>
                   )}
-                  {/* Quick Add Overlay Button */}
-                  {!isOutOfStock && (
-                    <div
-                      className={cls.overlayAdd}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        const variant =
-                          item._defaultVariant ||
-                          (Array.isArray(item._variants) &&
-                          item._variants.length === 1
-                            ? item._variants[0]
-                            : null);
-
-                        if (!variant && item._priceRange) {
-                          openModal(item);
-                          return;
-                        }
-
-                        addMenuItemToOrder(item, { variant });
-                      }}
-                      role="button"
-                      tabIndex={-1}
-                      title="Thêm nhanh"
-                    >
-                      <span>+</span>
-                    </div>
-                  )}
                 </div>
 
                 {/* Content Area */}
                 <div className={cls.cardContent}>
                   <h3 className={cls.cardName} title={item.name}>
-                    {item.name}
+                    {item._canQuickAdd && !isOutOfStock ? (
+                      <button
+                        type="button"
+                        className={cls.cardDetails}
+                        aria-label={`Tùy chọn món ${item.name}`}
+                        onClick={() => openModal(item)}
+                      >
+                        {item.name}
+                      </button>
+                    ) : item.name}
                   </h3>
                   {item._promotion?.name && !isOutOfStock && (
                     <div className={cls.promoName}>{item._promotion.name}</div>
@@ -730,9 +726,25 @@ export default function CenterPanel() {
                         <span className={cls.unit}> /{weightUnit}</span>
                       )}
                     </div>
+                    {!isOutOfStock && (
+                      <button
+                        type="button"
+                        className={item._canQuickAdd ? cls.quickAdd : cls.chooseItem}
+                        aria-label={item._canQuickAdd ? `Thêm món ${item.name}` : `Chọn món ${item.name}`}
+                        onClick={() => {
+                          if (item._canQuickAdd) {
+                            addMenuItemToOrder(item, { variant: item._defaultVariant });
+                          } else {
+                            openModal(item);
+                          }
+                        }}
+                      >
+                        {item._canQuickAdd ? "Thêm" : "Chọn"}
+                      </button>
+                    )}
                   </div>
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>

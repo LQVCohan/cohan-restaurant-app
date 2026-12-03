@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback, useId, useRef } from "react";
 import s from "./MenuItemModal.module.scss";
 import { formatPrice } from "../../utils/format";
 import { flyToOrder } from "../../../../../utils/flyToOrder";
@@ -91,6 +91,8 @@ export default function MenuItemModal({
   isReviewMode = false,
 }) {
   // --- STATE ---
+  const dialogRef = useRef(null);
+  const quantityId = useId();
   const [qty, setQty] = useState(1);
   const [qtyInput, setQtyInput] = useState("1");
   const [selectedVariantKey, setSelectedVariantKey] = useState(null);
@@ -128,17 +130,14 @@ export default function MenuItemModal({
   const currentPrice = useMemo(() => {
     if (isReviewMode) return Number(item?.price ?? 0);
 
-    if (activeVariant) {
-      // ✅ null nghĩa là "chưa có giá"
-      if (activeVariant.price === null) return null;
-      return Number(activeVariant.price ?? 0);
+    const rawPrice = activeVariant
+      ? activeVariant.price
+      : item?._displayPrice ?? item?.basePrice;
+    if (rawPrice == null || (typeof rawPrice === "string" && !rawPrice.trim())) {
+      return null;
     }
-
-    if (item?._displayPrice !== undefined && item?._displayPrice !== null) {
-      return Number(item._displayPrice);
-    }
-
-    return Number(item?.basePrice ?? 0);
+    const price = Number(rawPrice);
+    return Number.isFinite(price) && price >= 0 ? price : null;
   }, [isReviewMode, item, activeVariant]);
 
   // --- LOGIC HELPERS ---
@@ -325,6 +324,17 @@ export default function MenuItemModal({
     });
   };
 
+  const showDialog = Boolean(isOpen && item);
+
+  useEffect(() => {
+    if (!showDialog) return undefined;
+    const trigger = document.activeElement;
+    dialogRef.current?.focus();
+    return () => {
+      if (trigger?.isConnected) trigger.focus();
+    };
+  }, [showDialog]);
+
   useModalKeyboardClose({ isOpen, onClose, disabled: isUploading });
   if (!isOpen || !item) return null;
 
@@ -333,10 +343,31 @@ export default function MenuItemModal({
       <div
         className={s.backdrop}
         onClick={!isUploading ? onClose : undefined}
-        role="dialog"
-        aria-modal="true"
       >
-        <div className={s.modal} onClick={(e) => e.stopPropagation()} tabIndex={-1}>
+        <div
+          ref={dialogRef}
+          className={s.modal}
+          onClick={(e) => e.stopPropagation()}
+          tabIndex={-1}
+          role="dialog"
+          aria-modal="true"
+          aria-label={item.name}
+          onKeyDown={(event) => {
+            if (event.key !== "Tab") return;
+            const controls = Array.from(event.currentTarget.querySelectorAll(
+              "button:not(:disabled), input:not(:disabled):not([hidden]), textarea:not(:disabled)",
+            )).filter((control) => control.getClientRects().length > 0);
+            const first = controls[0];
+            const last = controls.at(-1);
+            if (event.shiftKey && (event.target === first || event.target === event.currentTarget)) {
+              event.preventDefault();
+              last?.focus();
+            } else if (!event.shiftKey && event.target === last) {
+              event.preventDefault();
+              first?.focus();
+            }
+          }}
+        >
           {/* HEADER IMAGE */}
           <div className={s.header}>
             {item.thumbImage ? (
@@ -346,6 +377,8 @@ export default function MenuItemModal({
             )}
             <button
               className={s.closeBtn}
+              type="button"
+              aria-label="Đóng tùy chọn món"
               onClick={onClose}
               disabled={isUploading}
             >
@@ -413,7 +446,7 @@ export default function MenuItemModal({
 
               {/* === 2. QUANTITY CONTROL === */}
               <div className={s.section}>
-                <label className={s.sectionTitle}>
+                <label className={s.sectionTitle} htmlFor={quantityId}>
                   Số lượng ({currentUnit === "kg" ? "Kg" : "Phần"})
                 </label>
                 <div
@@ -423,12 +456,14 @@ export default function MenuItemModal({
                 >
                   <button
                     className={s.qtyControl}
+                    aria-label="Giảm số lượng"
                     onClick={() => bump(currentUnit === "kg" ? -0.1 : -1)}
                     disabled={isUploading || isReviewMode}
                   >
                     <IconMinus />
                   </button>
                   <input
+                    id={quantityId}
                     className={s.qtyInput}
                     type="text"
                     inputMode="decimal"
@@ -442,6 +477,7 @@ export default function MenuItemModal({
                   />
                   <button
                     className={s.qtyControl}
+                    aria-label="Tăng số lượng"
                     onClick={() => bump(currentUnit === "kg" ? +0.1 : +1)}
                     disabled={isUploading || isReviewMode}
                   >

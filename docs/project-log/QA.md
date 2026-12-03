@@ -4,10 +4,11 @@ Bảng kiểm và cách chạy theo module nằm trong [QA Guide](../QA_GUIDE.md
 
 | Mốc | Phạm vi | Kết quả và bằng chứng |
 | --- | --- | --- |
+| 03/12/2026 · Nhánh `feat/pos-touch-menu` | Thêm món POS bằng cảm ứng | Build production, 8 test component POS, 741 GraphQL operation tĩnh và 12 smoke test Chromium, gồm luồng POS cảm ứng đã qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-03-pos-touch-menu.md) |
+| 03/12/2026 · PR #1538 | POS màn hình hẹp | 46 component test theo phạm vi, 741 GraphQL operation tĩnh và smoke POS đã qua. CI frontend và backend đều qua. [CI](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/47047799574) |
 | 03/12/2026 · Nhánh `feat/menu-stock-actions` | Thẻ món quản trị và hai luồng QR | Build, 15 test component theo phần thay đổi, 3 test backend gọi món QR demo, 11 smoke Chromium và 741 GraphQL operation tĩnh đều qua. [Nhật ký kiểm thử](../../.trellis/workspace/codex/2026-12-03-menu-stock-actions.md) |
 | 03/12/2026 · PR #1536 | Giao diện Đơn hàng trên điện thoại | CI frontend và backend đều qua. [CI](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/46840854734) |
 | 03/12/2026 · PR #1535 | Quản lý bàn trên điện thoại | CI backend qua. Frontend dừng ở hai test Backup cũng lỗi trên baseline. [CI](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/46838100573) |
-| 03/12/2026 · Nhánh `feat/mobile-pos-workspace` | POS màn hình hẹp | 46 component test theo phạm vi, 741 GraphQL operation tĩnh và smoke POS đã qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-03-mobile-pos-workspace.md) |
 | 03/12/2026 · PR #1537 | Báo hết món và mở bán lại | CI frontend và backend đều qua. [CI](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/47043939775) |
 | 02/12/2026 · PR #1533 · `01a167518` | GitHub Actions trên runner frontend Ubuntu 24.04 | Frontend và backend qua, gồm build và smoke. [CI](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/46823526173) |
 | 02/12/2026 · PR #1533 · `a5a56ea1a` | GitHub Actions trước khi ghim runner | Backend qua. Frontend qua bước kiểm tra mã và build, dừng ở cài Chromium trên Ubuntu 26.04, smoke bị bỏ qua. [CI](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/46822992183) |
