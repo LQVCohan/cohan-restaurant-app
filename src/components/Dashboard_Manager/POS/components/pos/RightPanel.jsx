@@ -853,7 +853,8 @@ export default function RightPanel() {
     e.stopPropagation();
     if (item.isExisting && !item.isNew) return;
 
-    const next = Math.max(1, Number(item.quantity || 1) + change);
+    const step = item.unit === "kg" ? 0.1 : 1;
+    const next = Math.max(step, Number(item.quantity || step) + change * step);
     updateItemQty(item._lineId || item.dishId || item.id, next);
   };
 
@@ -863,6 +864,22 @@ export default function RightPanel() {
 
     const v = Math.max(1, Number(e.target.value) || 1);
     updateItemQty(item._lineId || item.dishId || item.id, v);
+  };
+
+  const commitWeightInput = (event, item) => {
+    const input = event.currentTarget;
+    const value = input.value.trim();
+    const weight = Number(value.replace(",", "."));
+    const next = Math.max(0.1, Math.round(weight * 10) / 10);
+    if (!/^(?:\d+([.,]\d*)?|[.,]\d+)$/.test(value) || !Number.isFinite(next) || weight <= 0) {
+      input.value = String(item.quantity);
+      return;
+    }
+
+    input.value = String(next);
+    if (next !== Number(item.quantity)) {
+      updateItemQty(item._lineId || item.dishId || item.id, next);
+    }
   };
 
   const handleDeleteClick = (e, item) => {
@@ -1773,19 +1790,43 @@ export default function RightPanel() {
                     >
                       <button
                         className={cls.qtyBtn}
+                        aria-label={`Giảm ${item.unit === "kg" ? "khối lượng" : "số phần"} món ${item.name}`}
                         onClick={(e) => handleQtyChange(e, item, -1)}
                       >
                         −
                       </button>
-                      <input
-                        className={cls.qtyInput}
-                        type="number"
-                        min="1"
-                        value={item.quantity}
-                        onChange={(e) => handleQtyInput(e, item)}
-                      />
+                      {item.unit === "kg" ? (
+                        <input
+                          key={item.quantity}
+                          className={cls.qtyInput}
+                          type="text"
+                          inputMode="decimal"
+                          aria-label={`Khối lượng món ${item.name} (kg)`}
+                          defaultValue={item.quantity}
+                          onBlur={(e) => commitWeightInput(e, item)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Escape") {
+                              e.currentTarget.value = String(item.quantity);
+                            } else if (e.key !== "Enter") {
+                              return;
+                            }
+                            e.preventDefault();
+                            e.currentTarget.blur();
+                          }}
+                        />
+                      ) : (
+                        <input
+                          className={cls.qtyInput}
+                          type="number"
+                          min="1"
+                          aria-label={`Số phần món ${item.name}`}
+                          value={item.quantity}
+                          onChange={(e) => handleQtyInput(e, item)}
+                        />
+                      )}
                       <button
                         className={cls.qtyBtn}
+                        aria-label={`Tăng ${item.unit === "kg" ? "khối lượng" : "số phần"} món ${item.name}`}
                         onClick={(e) => handleQtyChange(e, item, +1)}
                       >
                         +

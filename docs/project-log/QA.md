@@ -4,7 +4,8 @@ Bảng kiểm và cách chạy theo module nằm trong [QA Guide](../QA_GUIDE.md
 
 | Mốc | Phạm vi | Kết quả và bằng chứng |
 | --- | --- | --- |
-| 03/12/2026 · Tích hợp 8 PR | Bản dựng kết hợp | Build, 500 unit test, 45 test trọng tâm và 14 smoke Chromium qua. Hai smoke được chạy lại tuần tự sau khi vượt thời gian ở lượt chạy đồng thời. [Nhật ký tích hợp](../../.trellis/workspace/codex/2026-12-03-manager-main-integration.md) |
+| 03/12/2026 · Sửa khối lượng đơn nháp POS | Tăng giảm hoặc nhập trực tiếp số kg | Build, 12 test component POS và smoke cảm ứng đã qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-03-pos-draft-weight-edit.md) |
+| 03/12/2026 · Tích hợp 8 PR | Bản dựng kết hợp | Build, 500 unit test, 45 test trọng tâm và 14 smoke Chromium qua. Hai smoke được chạy lại tuần tự sau khi vượt thời gian ở lượt chạy đồng thời. CI push main đã qua cả frontend và backend. [CI main](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/47052978746) · [Nhật ký tích hợp](../../.trellis/workspace/codex/2026-12-03-manager-main-integration.md) |
 | 03/12/2026 · Nhánh `feat/pos-touch-menu` | Thêm món POS bằng cảm ứng | Build production, 8 test component POS, 741 GraphQL operation tĩnh và 12 smoke test Chromium, gồm luồng POS cảm ứng đã qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-03-pos-touch-menu.md) |
 | 03/12/2026 · PR #1538 | POS màn hình hẹp | 46 component test theo phạm vi, 741 GraphQL operation tĩnh và smoke POS đã qua. CI frontend và backend đều qua. [CI](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/47047799574) |
 | 03/12/2026 · Nhánh `feat/menu-stock-actions` | Thẻ món quản trị và hai luồng QR | Build, 15 test component theo phần thay đổi, 3 test backend gọi món QR demo, 11 smoke Chromium và 741 GraphQL operation tĩnh đều qua. [Nhật ký kiểm thử](../../.trellis/workspace/codex/2026-12-03-menu-stock-actions.md) |

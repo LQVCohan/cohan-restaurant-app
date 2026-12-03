@@ -13,7 +13,11 @@
 | POS trên điện thoại | Có thanh chuyển Bàn, Thực đơn và Đơn, mở đúng bàn từ thông báo và thêm món bằng cảm ứng hoặc bàn phím. [#1538](https://github.com/LQVCohan/cohan-restaurant-app/pull/1538) · [#1539](https://github.com/LQVCohan/cohan-restaurant-app/pull/1539) |
 | QR nhân viên và cấu hình thanh toán | Khôi phục lối quay lại máy quét QR sau đăng nhập và ẩn mã tài khoản thanh toán nội bộ khỏi trang nhà hàng. [#1491](https://github.com/LQVCohan/cohan-restaurant-app/pull/1491) · [#1480](https://github.com/LQVCohan/cohan-restaurant-app/pull/1480) |
 
-Kiểm thử CI trên lần push main và trạng thái triển khai được theo dõi riêng. Đợt giao diện tiếp tục ưu tiên thao tác trong ca và khả năng dùng trên điện thoại.
+CI frontend và backend của lần tích hợp đều qua. Đợt giao diện tiếp tục ưu tiên thao tác trong ca và khả năng dùng trên điện thoại. [CI main](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/47052978746)
+
+### Tiếp tục sau tích hợp
+
+- Đã chỉnh bước tăng giảm khối lượng của món theo kg ngay trong đơn nháp POS. Nhập trực tiếp bằng dấu phẩy hoặc dấu chấm. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-03-pos-draft-weight-edit.md)
 
 ## Việc cần xử lý tiếp tại mốc 02/12
 
