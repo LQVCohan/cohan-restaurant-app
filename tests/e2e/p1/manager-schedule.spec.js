@@ -1,21 +1,26 @@
 import { expect, test } from "./p1Fixtures.js";
-
-const TEST_RESTAURANT = {
-  id: "test-restaurant-active",
-  name: "Cohan Smoke Bistro",
-  avatar: "/default-restaurant.jpg",
-};
+import { TEST_RESTAURANT, TEST_USERS } from "../smoke/fixtures.js";
+import { installSmokeApiMocks } from "../smoke/graphqlMocks.js";
 
 const MANAGER_USER = {
-  id: "test-manager-1",
-  fullName: "Cohan Test Manager",
-  username: "cohan_manager",
-  email: "manager.test@cohan.local",
-  phone: "0900000002",
-  roleName: "manager",
-  status: "active",
-  emailVerified: true,
-  phoneVerified: true,
+  ...TEST_USERS.manager,
+  __typename: "User",
+  avatarUrl: null,
+  verifiedAt: null,
+  emailVerifiedAt: null,
+  phoneVerifiedAt: null,
+  wallet: null,
+  refRestaurants: [],
+  employmentType: null,
+  department: null,
+  positionTitle: null,
+};
+
+const RESTAURANT_NODE = {
+  ...TEST_RESTAURANT,
+  __typename: "Restaurant",
+  brandId: null,
+  initialSetup: null,
 };
 
 const STAFF_USER = {
@@ -37,11 +42,14 @@ const STAFF_USER = {
   baseSalary: 8000000,
 };
 
-const jwtLikeToken = (roleName) => {
-  const payload = Buffer.from(
-    JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600, roleName }),
-  ).toString("base64url");
-  return `p1.${payload}.token`;
+const CASHIER = {
+  ...STAFF_USER,
+  id: "test-cashier",
+  fullName: "Mai Thu Ngân",
+  employeeCode: "ST-002",
+  department: "cashier",
+  role: { id: "role-cashier", slug: "cashier", name: "Thu ngân", department: "cashier" },
+  positionTitle: "Thu ngân",
 };
 
 const schedulePermissions = {
@@ -158,9 +166,14 @@ const makeShift = (overrides = {}) => ({
   ...overrides,
 });
 
-const installManagerScheduleMocks = async (page) => {
-  const token = jwtLikeToken(MANAGER_USER.roleName);
-  let shifts = [];
+const installManagerScheduleMocks = async (page, {
+  initialShifts = [],
+  staff = [STAFF_USER],
+  mandatoryShiftRoles = [],
+  permissions = schedulePermissions,
+} = {}) => {
+  await installSmokeApiMocks(page, { authRole: "manager" });
+  let shifts = initialShifts;
   let publication = {
     id: "schedule-publication-p1",
     status: "draft",
@@ -180,26 +193,8 @@ const installManagerScheduleMocks = async (page) => {
     reopenCount: 0,
     reminderSentAt: null,
     lastChangedAt: null,
-    permissions: schedulePermissions,
+    permissions,
   };
-
-  await page.addInitScript((accessToken) => {
-    window.sessionStorage.setItem("cohan_access_token", accessToken);
-  }, token);
-
-  await page.route("**/auth/refresh**", async (route) => {
-    if (route.request().method() === "OPTIONS") return fulfillOptions(route);
-    return fulfillJson(route, { token, user: MANAGER_USER });
-  });
-
-  await page.route("**/auth/logout**", async (route) => {
-    if (route.request().method() === "OPTIONS") return fulfillOptions(route);
-    return route.fulfill({
-      status: 204,
-      headers: corsHeadersFor(route),
-      body: "",
-    });
-  });
 
   await page.route("**/graphql**", async (route) => {
     if (route.request().method() === "OPTIONS") return fulfillOptions(route);
@@ -210,21 +205,38 @@ const installManagerScheduleMocks = async (page) => {
 
     switch (operationName) {
       case "Me":
+      case "ScheduleScopeMe":
         data = { me: MANAGER_USER };
         break;
+      case "AuthBusinessContext":
+      case "ScheduleScopeRestaurants":
       case "GetRestaurants":
       case "ScopedRestaurants":
-      case "ScopedRestaurants":
         data = {
+          myBrandMemberships: [],
           refRestaurants: [],
           scopedRestaurants: {
-            edges: [{ cursor: TEST_RESTAURANT.id, node: TEST_RESTAURANT }],
+            edges: [{ cursor: TEST_RESTAURANT.id, node: RESTAURANT_NODE }],
             pageInfo: { endCursor: TEST_RESTAURANT.id, hasNextPage: false },
           },
         };
         break;
+      case "Notifications":
+        data = { notifications: [] };
+        break;
+      case "UnreadNotificationCount":
+        data = { unreadNotificationCount: 0 };
+        break;
+      case "MyBrands":
+        data = { myBrands: [] };
+        break;
       case "StaffList":
-        data = { staffList: [STAFF_USER] };
+      case "ScheduleStaffShiftTypes":
+        data = { staffList: staff.map((person) => ({
+          ...person,
+          __typename: "StaffPrivateProfile",
+          shiftType: "fixed",
+        })) };
         break;
       case "StaffShifts":
         data = { staffShifts: shifts };
@@ -246,7 +258,7 @@ const installManagerScheduleMocks = async (page) => {
         data = { shiftAcknowledgements: [] };
         break;
       case "SchedulingPolicy":
-        data = { schedulingPolicy: makeSchedulingPolicy() };
+        data = { schedulingPolicy: { ...makeSchedulingPolicy(), mandatoryShiftRoles } };
         break;
       case "ScheduleAvailabilityWindows":
         data = { availabilityWindows: [] };
@@ -282,6 +294,16 @@ const installManagerScheduleMocks = async (page) => {
         });
         shifts = [created];
         data = { createStaffShift: created };
+        break;
+      }
+      case "CreateStaffShifts": {
+        const added = payload.variables.inputs.map((input) => makeShift({
+          ...input,
+          id: `shift-${input.employeeId}`,
+          employeeName: staff.find(({ id }) => id === input.employeeId)?.fullName,
+        }));
+        shifts = [...shifts, ...added];
+        data = { createStaffShifts: { shifts: added, successCount: added.length, failedCount: 0, errors: [] } };
         break;
       }
       case "PublishSchedule":
@@ -327,7 +349,7 @@ const installManagerScheduleMocks = async (page) => {
         data = { attendanceCorrectionRequests: [] };
         break;
       default:
-        data = {};
+        return route.fallback();
     }
 
     return fulfillJson(route, { data });
@@ -335,28 +357,18 @@ const installManagerScheduleMocks = async (page) => {
 };
 
 const openManagerSchedulePage = async (page) => {
-  await page.goto("/manager#dashboard");
-  await expect(page.locator(".manager-layout")).toBeVisible();
-  await page.evaluate(() => {
-    window.dispatchEvent(
-      new CustomEvent("manager:navigate", {
-        detail: { page: "schedules", source: "p1" },
-      }),
-    );
-  });
+  await page.goto("/manager#schedules");
   await expect(
-    page.getByRole("heading", { name: "Lịch làm việc" }),
+    page.getByRole("heading", { name: "Ca cố định theo ngày làm việc" }),
   ).toBeVisible();
 };
 
 const createOneShift = async (page) => {
-  await page.getByRole("button", { name: /Tạo ca/ }).click();
+  await page.getByRole("button", { name: "Tạo ca", exact: true }).click();
   await expect(page.getByText("Thêm ca làm việc")).toBeVisible();
   await page.locator(".staff-item", { hasText: STAFF_USER.fullName }).click();
   await page.getByRole("button", { name: "Tạo ca làm việc" }).click();
-  await expect(page.getByRole("status")).toContainText(
-    "Đã tạo ca cho 1 nhân viên.",
-  );
+  await expect(page.getByText("Đã tạo ca cho 1 nhân viên.", { exact: true })).toBeVisible();
 };
 
 const publishCreatedSchedule = async (page) => {
@@ -365,13 +377,78 @@ const publishCreatedSchedule = async (page) => {
   const dialog = page.getByRole("dialog", { name: "Xác nhận công bố lịch" });
   await expect(dialog).toBeVisible();
   await dialog.locator('input[type="checkbox"]').check();
-  await dialog.getByRole("button", { name: "Công bố lịch" }).click();
-  await expect(page.getByRole("status")).toContainText(
-    "Đã công bố lịch làm việc và thông báo đến nhân viên liên quan.",
-  );
+  await dialog.getByRole("button", { name: "Công bố lịch", exact: true }).click();
+  await expect(page.getByText("Đã công bố lịch làm việc và thông báo đến nhân viên liên quan.", { exact: true })).toBeVisible();
 };
 
+const shiftInCurrentWeek = () => {
+  const start = new Date();
+  start.setHours(8, 0, 0, 0);
+  const end = new Date(start);
+  end.setHours(16);
+  return makeShift({ startTime: start.toISOString(), endTime: end.toISOString() });
+};
+
+test("mobile schedule opens staffing for the affected shift and clears the gap after adding a cashier", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const shift = shiftInCurrentWeek();
+  await installManagerScheduleMocks(page, {
+    initialShifts: [shift],
+    staff: [STAFF_USER, CASHIER],
+    mandatoryShiftRoles: ["server", "cashier"],
+  });
+  await openManagerSchedulePage(page);
+
+  const gap = page.getByText("1 ca cần bổ sung nhân sự", { exact: true });
+  await gap.click();
+  const addStaff = page.getByRole("button", { name: /Thêm người vào ca/ });
+  await expect(addStaff).toBeVisible();
+  expect((await addStaff.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  await expect(page.locator(".schedule-staffing-gaps")).toContainText("Thu ngân");
+  await expect(page.locator(".schedule-understaffed-guidance")).toHaveCount(0);
+  await addStaff.click();
+  const detail = page.getByRole("dialog").filter({ hasText: "Chi tiết ca làm việc" });
+  const pickerHeading = detail.getByRole("heading", { name: "Thêm nhân sự" });
+  await expect(pickerHeading).toBeFocused();
+  await expect(pickerHeading).toBeInViewport();
+  await expect(detail.locator(".candidate", { hasText: CASHIER.fullName })).toContainText("Ưu tiên");
+  await detail.getByRole("button", { name: `Thêm ${CASHIER.fullName} vào ca` }).click();
+  const save = page.waitForRequest((request) =>
+    request.method() === "POST" &&
+    /graphql/.test(request.url()) &&
+    request.postDataJSON()?.operationName === "CreateStaffShifts",
+  );
+  await detail.getByRole("button", { name: "Lưu 1 nhân viên", exact: true }).click();
+  expect((await save).postDataJSON().variables.inputs).toMatchObject([{
+    restaurantId: TEST_RESTAURANT.id,
+    employeeId: CASHIER.id,
+    startTime: shift.startTime,
+  }]);
+  await expect(gap).toHaveCount(0);
+  await expect(page.locator(".shift-card", { hasText: "2 nhân sự" })).toBeVisible();
+});
+
+test("staffing shortcut respects view-only scheduling permissions", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await installManagerScheduleMocks(page, {
+    initialShifts: [shiftInCurrentWeek()],
+    mandatoryShiftRoles: ["server", "cashier"],
+    permissions: { ...schedulePermissions, canAddStaffToShift: false, isReadOnly: true },
+  });
+  await openManagerSchedulePage(page);
+  await page.getByText("1 ca cần bổ sung nhân sự", { exact: true }).click();
+  await expect(page.getByRole("button", { name: /Thêm người vào ca/ })).toHaveCount(0);
+  await page.getByRole("button", { name: /Xem ca/ }).click();
+  const detail = page.getByRole("dialog").filter({ hasText: "Chi tiết ca làm việc" });
+  await expect(detail).toBeVisible();
+  await expect(detail.getByRole("heading", { name: "Thêm nhân sự" })).toHaveCount(0);
+});
+
 test.describe("P1 manager schedule", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2026-06-30T00:00:00.000Z"));
+  });
+
   test("manager opens schedule workspace without hidden backend errors", async ({
     page,
     backendGuard,
@@ -379,8 +456,8 @@ test.describe("P1 manager schedule", () => {
     await installManagerScheduleMocks(page);
     await openManagerSchedulePage(page);
 
-    await expect(page.getByRole("button", { name: /Tạo ca/ })).toBeVisible();
-    await expect(page.getByText("Ca trong tuần")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Tạo ca", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Theo tuần" })).toHaveAttribute("aria-pressed", "true");
     backendGuard.assertNoBackendErrors("manager schedule workspace");
   });
 
@@ -391,7 +468,7 @@ test.describe("P1 manager schedule", () => {
     await installManagerScheduleMocks(page);
     await openManagerSchedulePage(page);
 
-    await page.getByRole("button", { name: /Tạo ca/ }).click();
+    await page.getByRole("button", { name: "Tạo ca", exact: true }).click();
     await expect(page.getByText("Thêm ca làm việc")).toBeVisible();
 
     const staffRow = page.locator(".staff-item", {
@@ -413,7 +490,7 @@ test.describe("P1 manager schedule", () => {
     await installManagerScheduleMocks(page);
     await openManagerSchedulePage(page);
 
-    await page.getByRole("button", { name: /Tạo ca/ }).click();
+    await page.getByRole("button", { name: "Tạo ca", exact: true }).click();
     await expect(page.getByText("Thêm ca làm việc")).toBeVisible();
 
     backendGuard.clear();
@@ -478,9 +555,7 @@ test.describe("P1 manager schedule", () => {
       .fill("P1 cần chỉnh lịch sau khi công bố");
     await dialog.getByRole("button", { name: "Xác nhận mở lại" }).click();
 
-    await expect(page.getByRole("status")).toContainText(
-      "Đã mở lại lịch để chỉnh sửa. Các thay đổi sẽ được gửi khi công bố lại.",
-    );
+    await expect(page.getByText("Đã mở lại lịch để chỉnh sửa. Các thay đổi sẽ được gửi khi công bố lại.", { exact: true })).toBeVisible();
     await expect(page.locator(".btn-publish")).toContainText("Công bố lại");
     backendGuard.assertNoBackendErrors("manager schedule reopen");
   });

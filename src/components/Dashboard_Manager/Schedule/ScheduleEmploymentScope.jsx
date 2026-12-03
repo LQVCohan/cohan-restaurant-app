@@ -6,6 +6,7 @@ import React, {
   useState,
 } from "react";
 import { gql, useApolloClient, useQuery } from "@apollo/client";
+import { AuthContext } from "@/context/AuthContext";
 
 export const SCHEDULE_EMPLOYMENT_SCOPES = {
   ALL: "all",
@@ -131,16 +132,19 @@ export function ScheduleEmploymentScopeProvider({ scope = "all", children }) {
   const apolloClient = useApolloClient();
   const [shiftTypeByStaffId, setShiftTypeByStaffId] = useState(new Map());
 
+  const { user: authUser, restaurants: authRestaurants } = useContext(AuthContext);
   const { data: meData } = useQuery(GET_SCHEDULE_SCOPE_ME, {
+    skip: Boolean(authUser),
     fetchPolicy: "cache-first",
   });
-  const isAdmin = meData?.me?.roleName === "admin";
+  const me = authUser || meData?.me;
+  const isAdmin = me?.roleName === "admin";
 
   const { data: scopedRestaurantsData } = useQuery(
     GET_SCHEDULE_SCOPE_RESTAURANTS,
     {
       variables: { limit: 100 },
-      skip: !meData?.me?.id || isAdmin,
+      skip: !me?.id || isAdmin || Array.isArray(authRestaurants),
       fetchPolicy: "cache-and-network",
       nextFetchPolicy: "cache-first",
     },
@@ -159,10 +163,11 @@ export function ScheduleEmploymentScopeProvider({ scope = "all", children }) {
     const edges = isAdmin
       ? allRestaurantsData?.restaurants?.edges
       : scopedRestaurantsData?.scopedRestaurants?.edges;
-    return Array.from(
-      new Set((edges || []).map((edge) => idString(edge?.node?.id)).filter(Boolean)),
-    );
-  }, [allRestaurantsData, isAdmin, scopedRestaurantsData]);
+    const restaurants = !isAdmin && Array.isArray(authRestaurants)
+      ? authRestaurants
+      : (edges || []).map((edge) => edge?.node);
+    return Array.from(new Set(restaurants.map((restaurant) => idString(restaurant?.id || restaurant?._id)).filter(Boolean)));
+  }, [allRestaurantsData, isAdmin, scopedRestaurantsData, authRestaurants]);
   const restaurantIdsKey = restaurantIds.join("|");
 
   useEffect(() => {

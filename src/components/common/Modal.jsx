@@ -147,6 +147,7 @@ const Modal = ({
   zIndex = 1000,
   autoWrapBody = true,
   showCloseButton = true,
+  initialFocusRef,
 }) => {
   const shouldRender = useDelayUnmount(isOpen, 260);
   const modalRef = useRef(null);
@@ -171,13 +172,20 @@ const Modal = ({
     previousActiveElementRef.current = document.activeElement;
     lockPageScroll();
 
+    const focusModal = () => {
+      const target = initialFocusRef?.current;
+      if (target) {
+        target.focus({ preventScroll: true });
+        target.scrollIntoView?.({ block: "start", inline: "nearest" });
+      } else {
+        modalRef.current?.focus();
+      }
+    };
     let timer;
     if (isJsdomRuntime()) {
-      modalRef.current?.focus();
+      focusModal();
     } else {
-      timer = setTimeout(() => {
-        modalRef.current?.focus();
-      }, 50);
+      timer = setTimeout(focusModal, 50);
     }
 
     return () => {
@@ -187,7 +195,7 @@ const Modal = ({
         previousActiveElementRef.current.focus();
       }
     };
-  }, [isOpen]);
+  }, [isOpen, initialFocusRef]);
 
   useEffect(() => {
     const handleKeyDown = (e) => {

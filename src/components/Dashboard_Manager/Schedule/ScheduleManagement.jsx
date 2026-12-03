@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { gql, useLazyQuery, useMutation, useQuery } from "@apollo/client";
 import {
   addDays,
@@ -17,6 +17,7 @@ import {
   subWeeks,
 } from "date-fns";
 import { vi } from "date-fns/locale";
+import { AuthContext } from "@/context/AuthContext";
 import { useNotification } from "@/hooks/useNotification";
 import useSchedulingPolicy from "@/hooks/useSchedulingPolicy";
 import {
@@ -54,6 +55,11 @@ import {
   buildAutoSchedulePreview,
 } from "./utils/autoSchedule";
 import ShiftCard from "./components/ShiftCard";
+import {
+  filterStaffForScheduleScope,
+  useScheduleEmploymentScope,
+  useScheduleStaffShiftTypes,
+} from "./ScheduleEmploymentScope";
 import AddShiftModal from "./components/AddShiftModal";
 import ShiftDetailModal from "./components/ShiftDetailModal";
 import AutoScheduleModal from "./components/AutoScheduleModal";
@@ -1101,6 +1107,8 @@ const ScheduleManagement = ({ readOnly = false, restaurantId: scopedRestaurantId
     shiftType: "",
   });
   const [selectedShift, setSelectedShift] = useState(null);
+  const employmentScope = useScheduleEmploymentScope();
+  const staffShiftTypes = useScheduleStaffShiftTypes();
   const [isStatsPanelOpen, setIsStatsPanelOpen] = useState(false);
   const [isAvailabilityPanelCollapsed, setIsAvailabilityPanelCollapsed] =
     useState(false);
@@ -1170,11 +1178,13 @@ const ScheduleManagement = ({ readOnly = false, restaurantId: scopedRestaurantId
     useState(null);
   const [isValidatingAutoSchedule, setIsValidatingAutoSchedule] =
     useState(false);
+  const { user: authUser, restaurants: authRestaurants } = useContext(AuthContext);
   const { data: meData } = useQuery(ME_QUERY, {
+    skip: Boolean(authUser),
     fetchPolicy: "cache-and-network",
     nextFetchPolicy: "cache-first",
   });
-  const me = meData?.me;
+  const me = authUser || meData?.me;
 
   const { data: allRestaurantsData } = useQuery(GET_ALL_RESTAURANTS, {
     variables: { limit: 100 },
@@ -1186,7 +1196,7 @@ const ScheduleManagement = ({ readOnly = false, restaurantId: scopedRestaurantId
     variables: {
       limit: 100,
     },
-    skip: !me?.id || me?.roleName === "admin",
+    skip: !me?.id || me?.roleName === "admin" || Array.isArray(authRestaurants),
     fetchPolicy: "cache-and-network",
     nextFetchPolicy: "cache-first",
   });
@@ -1197,10 +1207,12 @@ const ScheduleManagement = ({ readOnly = false, restaurantId: scopedRestaurantId
         .filter(Boolean);
     }
 
+    if (Array.isArray(authRestaurants)) return authRestaurants;
+
     return (scopedRestaurantsData?.scopedRestaurants?.edges || [])
       .map((edge) => edge.node)
       .filter(Boolean);
-  }, [allRestaurantsData, scopedRestaurantsData, me?.roleName]);
+  }, [allRestaurantsData, scopedRestaurantsData, me?.roleName, authRestaurants]);
   useEffect(
     () => () => {
       const resolver = assignmentOverrideResolverRef.current;
@@ -2507,6 +2519,38 @@ const ScheduleManagement = ({ readOnly = false, restaurantId: scopedRestaurantId
     ],
   );
 
+  const weeklyStaffingGaps = useMemo(() => {
+    if (viewMode !== "week" || selectedStaffId) return new Map();
+
+    const visibleStaffIds = new Set(
+      filterStaffForScheduleScope(staff, employmentScope, staffShiftTypes)
+        .map((person) => String(person.id)),
+    );
+    const issuesByShift = new Map();
+    scheduleInsights.issues.forEach((issue) => {
+      if (issue.type !== "missing" || !issue.targetShiftId) return;
+      const issues = issuesByShift.get(issue.targetShiftId) || [];
+      issues.push(issue);
+      issuesByShift.set(issue.targetShiftId, issues);
+    });
+
+    return new Map(shifts.flatMap((shift) => {
+      const issues = issuesByShift.get(shift.id);
+      if (!issues || (
+        employmentScope !== "all" &&
+        !shift.staffIds.some((id) => visibleStaffIds.has(String(id)))
+      )) return [];
+
+      return [[shift.id, {
+        shift,
+        reasons: issues.map((issue) => issue.title),
+        missingRoleKeys: issues.flatMap((issue) => issue.missingRoleKeys || []),
+      }]];
+    }));
+  }, [viewMode, selectedStaffId, staff, employmentScope, staffShiftTypes, scheduleInsights.issues, shifts]);
+  const canFillStaffingGap =
+    !readOnly && !schedulePermissions.isReadOnly && schedulePermissions.canAddStaffToShift;
+
   const schedulePublishRiskSummary = useMemo(() => {
     const baseIssues = Array.isArray(scheduleInsights?.issues)
       ? scheduleInsights.issues
@@ -2552,6 +2596,7 @@ const ScheduleManagement = ({ readOnly = false, restaurantId: scopedRestaurantId
       const type = String(issue.type || "").toLowerCase();
 
       if (
+        issue.missingRoleKeys?.length ||
         title.includes("thiếu role") ||
         title.includes("role bắt buộc") ||
         type === "missing_role"
@@ -4913,6 +4958,36 @@ const ScheduleManagement = ({ readOnly = false, restaurantId: scopedRestaurantId
           ) : null}
         </section>
       </header>
+      {!shiftsError && weeklyStaffingGaps.size > 0 && (
+        <details className="schedule-staffing-gaps">
+          <summary>{weeklyStaffingGaps.size} ca cần bổ sung nhân sự</summary>
+          <ul>
+            {Array.from(weeklyStaffingGaps.values()).map(({ shift, reasons }) => {
+              const date = format(new Date(`${shift.date}T00:00:00`), "dd/MM");
+              const label = `${date} · ${shift.startTime}–${shift.endTime}`;
+              const action = canFillStaffingGap ? "Thêm người" : "Xem ca";
+              return (
+                <li key={shift.id}>
+                  <div>
+                    <strong>{label}</strong>
+                    <span>{reasons.join(" · ")}</span>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label={`${canFillStaffingGap ? "Thêm người vào ca" : "Xem ca"} ${label}`}
+                    onClick={() => setSelectedShift({
+                      ...shift,
+                      focusStaffPicker: canFillStaffingGap,
+                    })}
+                  >
+                    {action}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </details>
+      )}
       <div className="schedule-toolbar">
         <div className="schedule-print-header" aria-hidden="true">
           <h2>Lịch làm việc tuần</h2>
@@ -5257,6 +5332,7 @@ const ScheduleManagement = ({ readOnly = false, restaurantId: scopedRestaurantId
                             <ShiftCard
                               shift={shift}
                               staffList={staff}
+                              hasStaffingGap={weeklyStaffingGaps.has(shift.id)}
                               onClick={setSelectedShift}
                             />
                           </div>
@@ -5680,6 +5756,8 @@ const ScheduleManagement = ({ readOnly = false, restaurantId: scopedRestaurantId
         isOpen={Boolean(selectedShift)}
         onClose={() => setSelectedShift(null)}
         shift={selectedShiftForModal}
+        focusStaffPicker={Boolean(selectedShift?.focusStaffPicker && canFillStaffingGap)}
+        staffingGap={weeklyStaffingGaps.get(selectedShift?.id)}
         staffList={staff}
         readOnly={readOnly}
         onRemoveStaff={handleRemoveStaffFromShift}

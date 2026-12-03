@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import ScheduleManagement from "./ScheduleManagement";
+import { AuthContext } from "@/context/AuthContext";
 
 let mockMeData;
 let mockRestaurantData;
@@ -256,6 +257,19 @@ describe("ScheduleManagement", () => {
     vi.clearAllMocks();
   });
 
+
+  it("uses the authenticated restaurant scope on the manager route", async () => {
+    const authRestaurant = { id: "session-restaurant", name: "Chi nhánh của phiên" };
+    render(
+      <AuthContext.Provider value={{ user: mockMeData.me, restaurants: [authRestaurant] }}>
+        <ScheduleManagement />
+      </AuthContext.Provider>,
+    );
+
+    const option = await screen.findByRole("option", { name: authRestaurant.name });
+    expect(option).toHaveProperty("selected", true);
+    expect(screen.queryByRole("option", { name: "Chi nhánh A" })).not.toBeInTheDocument();
+  });
 
   it("does not crash when schedule quality summary reads staff shifts", () => {
     mockShiftsData = undefined;

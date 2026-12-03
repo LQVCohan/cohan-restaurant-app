@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Modal from "../../../common/Modal";
 import "./ShiftDetailModal.scss";
 import {
@@ -87,6 +87,8 @@ const ShiftDetailModal = ({
   onRemoveStaff,
   onAddStaff,
   onAddStaffBatch,
+  focusStaffPicker = false,
+  staffingGap,
   onDeleteShift,
   onUpdateNotes,
   isSchedulePublished = false,
@@ -103,6 +105,7 @@ const ShiftDetailModal = ({
 }) => {
   const [search, setSearch] = useState("");
   const [jobFilter, setJobFilter] = useState("");
+  const staffPickerHeadingRef = useRef(null);
   const [candidateRoleFilter, setCandidateRoleFilter] = useState("all");
   const [noteDraft, setNoteDraft] = useState("");
   const [timeChangeOpen, setTimeChangeOpen] = useState(false);
@@ -151,6 +154,7 @@ const ShiftDetailModal = ({
     ),
   };
   const modalReadOnly = readOnly || effectivePermissions.isReadOnly;
+  const canAddStaff = !modalReadOnly && effectivePermissions.canAddStaffToShift;
   const requiresChangeReason = Boolean(
     effectivePermissions.requiresChangeReason,
   );
@@ -238,6 +242,9 @@ const ShiftDetailModal = ({
     [shiftEssentialJobs],
   );
 
+  const candidateRoleKeys = staffingGap?.missingRoleKeys?.length
+    ? staffingGap.missingRoleKeys
+    : shiftRequiredRoleKeys;
   const getStaffRoleInfo = (staff) => {
     const roleSlug = normalizeRoleKey(
       resolveConcreteStaffRoleSlug(staff) || staff?.roleSlug || staff?.job,
@@ -245,8 +252,8 @@ const ShiftDetailModal = ({
 
     const roleLabel = roleSlug ? getJobName(roleSlug) : "Chưa xác định vị trí";
     const matched =
-      shiftRequiredRoleKeys.length === 0 ||
-      (roleSlug && shiftRequiredRoleKeys.includes(roleSlug));
+      candidateRoleKeys.length === 0 ||
+      (roleSlug && candidateRoleKeys.includes(roleSlug));
 
     return {
       roleSlug,
@@ -315,7 +322,7 @@ const ShiftDetailModal = ({
     search,
     shift,
     staffList,
-    shiftRequiredRoleKeys,
+    candidateRoleKeys,
   ]);
   useEffect(() => {
     setNoteDraft(shift?.notes || "");
@@ -363,13 +370,13 @@ const ShiftDetailModal = ({
     requiredStaffCount - assignedStaff.length,
   );
   const isComplete =
-    missingCount === 0 && unresolvedAssignedStaffCount === 0;
+    missingCount === 0 && unresolvedAssignedStaffCount === 0 && !staffingGap;
   const coverageStatusLabel =
     missingCount > 0
       ? `Thiếu ${missingCount} người`
       : unresolvedAssignedStaffCount > 0
         ? `Cần kiểm tra ${unresolvedAssignedStaffCount} phân công`
-        : "Đủ nhân sự";
+        : staffingGap?.reasons.join(" · ") || "Đủ nhân sự";
   const getBatchSaveErrorText = (result) => {
     if (result?.errorText) return result.errorText;
 
@@ -639,8 +646,7 @@ const ShiftDetailModal = ({
   };
   const handleAddCandidate = (person) => {
     if (
-      modalReadOnly ||
-      !effectivePermissions.canAddStaffToShift ||
+      !canAddStaff ||
       isAddingStaff ||
       isAddingPublishedStaff ||
       isSavingChanges
@@ -779,7 +785,11 @@ const ShiftDetailModal = ({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={requestCloseModal}>
+    <Modal
+      isOpen={isOpen}
+      onClose={requestCloseModal}
+      initialFocusRef={focusStaffPicker && canAddStaff ? staffPickerHeadingRef : undefined}
+    >
       <Modal.Header>
         <div className="shift-detail-title">
           <div>
@@ -951,10 +961,10 @@ const ShiftDetailModal = ({
             />
           </div>
 
-          {!readOnly ? (
+          {canAddStaff ? (
             <div className="section-block add-section">
               <div className="section-header">
-                <h4>Thêm nhân sự</h4>
+                <h4 ref={staffPickerHeadingRef} tabIndex={-1}>Thêm nhân sự</h4>
                 {search || jobFilter || candidateRoleFilter !== "all" ? (
                   <button
                     type="button"
@@ -1033,7 +1043,7 @@ const ShiftDetailModal = ({
                   availableStaff.map((person) => {
                     const roleInfo = getStaffRoleInfo(person);
                     const isRecommended =
-                      shiftRequiredRoleKeys.length > 0 && roleInfo.matched;
+                      candidateRoleKeys.length > 0 && roleInfo.matched;
                     return (
                       <div key={person.id} className="staff-row candidate">
                         <div className="info">
@@ -1047,7 +1057,7 @@ const ShiftDetailModal = ({
                                 <span className="tag-rec">Ưu tiên</span>
                               ) : null}
                               {!isRecommended &&
-                              shiftRequiredRoleKeys.length > 0 ? (
+                              candidateRoleKeys.length > 0 ? (
                                 <span className="tag-mismatch">
                                   Khác vị trí
                                 </span>

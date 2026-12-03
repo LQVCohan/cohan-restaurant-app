@@ -10,7 +10,7 @@ export { getEmploymentMixMeta, getShiftDurationMeta } from "./ShiftCardBase";
 
 const idString = (value) => String(value?.id || value?._id || value || "");
 
-const ShiftCard = ({ shift, staffList = [], onClick }) => {
+const ShiftCard = ({ shift, staffList = [], onClick, hasStaffingGap }) => {
   const employmentScope = useScheduleEmploymentScope();
   const shiftTypeByStaffId = useScheduleStaffShiftTypes();
   const scopedStaff = useMemo(
@@ -28,7 +28,7 @@ const ShiftCard = ({ shift, staffList = [], onClick }) => {
   );
 
   if (employmentScope === "all") {
-    return <ShiftCardBase shift={shift} staffList={staffList} onClick={onClick} />;
+    return <ShiftCardBase shift={shift} staffList={staffList} onClick={onClick} hasStaffingGap={hasStaffingGap} />;
   }
 
   const records = (shift?.records || []).filter((record) =>
@@ -55,6 +55,7 @@ const ShiftCard = ({ shift, staffList = [], onClick }) => {
     <ShiftCardBase
       shift={scopedShift}
       staffList={scopedStaff}
+      hasStaffingGap={hasStaffingGap}
       onClick={(selectedShift) => onClick?.({ ...selectedShift, employmentScope })}
     />
   );

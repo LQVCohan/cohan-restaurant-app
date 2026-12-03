@@ -106,7 +106,7 @@ const getStaffTitle = (staff) => {
   return `${staff.name} - ${roleLabel} · ${departmentLabel} · ${getEmploymentTypeLabel(staff)}`;
 };
 
-const ShiftCard = ({ shift, staffList, onClick }) => {
+const ShiftCard = ({ shift, staffList, onClick, hasStaffingGap }) => {
   const assignedStaff = shift.staffIds
     .map((id) =>
       staffList.find((staff) => String(staff?.id || "") === String(id || "")),
@@ -121,10 +121,12 @@ const ShiftCard = ({ shift, staffList, onClick }) => {
   const coverageLabel =
     missingCount > 0
       ? `Thiếu ${missingCount}`
-      : surplusCount > 0
-        ? `Dư +${surplusCount}`
-        : "Đủ yêu cầu";
-  const isCritical = missingCount > 0;
+      : hasStaffingGap
+        ? "Cần bổ sung"
+        : surplusCount > 0
+          ? `Dư +${surplusCount}`
+          : "Đủ yêu cầu";
+  const isCritical = missingCount > 0 || hasStaffingGap;
   const durationMeta = getShiftDurationMeta(shift.startTime, shift.endTime);
   const employmentMix = getEmploymentMixMeta(assignedStaff);
   const employmentLabel = employmentMix.map((item) => item.label).join(", ");
@@ -154,7 +156,7 @@ const ShiftCard = ({ shift, staffList, onClick }) => {
           ) : null}
         </div>
         {isCritical && (
-          <div className="alert-icon" title={`Thiếu ${missingCount} nhân sự`}>
+          <div className="alert-icon" title={coverageLabel}>
             <AlertCircle size={14} />
           </div>
         )}

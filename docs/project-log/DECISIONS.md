@@ -4,6 +4,7 @@ Các quyết định dưới đây được ghi lại từ mã, PR hoặc tài l
 
 | Ngày | Quyết định và lý do | Hệ quả hiện tại |
 | --- | --- | --- |
+| 03/12/2026 | Lịch ca cố định dùng lại cảnh báo từ chính sách xếp ca và phạm vi nhà hàng của phiên đăng nhập. Cách này đồng bộ danh sách ca thiếu người với thông báo trong hộp chi tiết và tránh truy vấn trùng phạm vi. [Hồ sơ công việc](../../.trellis/tasks/12-03-schedule-staffing-mobile/prd.md) | Quản lý có quyền vào thẳng phần thêm người. Giao diện chỉ xem mở chi tiết ca. |
 | 03/12/2026 | Dùng hộp thoại HTML và phần mở rộng ngay trong hộp thanh toán POS. Hóa đơn và bộ chọn đợt nằm trong vùng cuộn, nút xác nhận ở chân hộp. [Hồ sơ công việc](../../.trellis/tasks/12-03-pos-checkout-layout/prd.md) | Trình duyệt giữ điều hướng bàn phím trong hộp. Phiên thu tiền online theo đợt gửi danh sách đơn đã chọn và khóa lựa chọn trong lúc xác nhận. |
 | 02/12/2026 | Nối lớp UI foundation vào shell quản trị, dùng token theme và kiểm tra focus/tương phản ở trình duyệt. Cách này giữ phạm vi thay đổi trong giao diện quản lý. [#1533](https://github.com/LQVCohan/cohan-restaurant-app/pull/1533) | PR nháp. Có hai smoke test hồi quy, các trang vẫn dùng luồng dữ liệu hiện có. |
 | 02/12/2026 | Ghim runner frontend ở Ubuntu 24.04 vì Playwright trong lockfile hỗ trợ bản này và từ chối Ubuntu 26.04 ở lượt chạy đầu. [`01a167518`](https://github.com/LQVCohan/cohan-restaurant-app/commit/01a167518ee5660860440705a945b05167dc9264) | Đã xác minh ở #1533. Runner trên main vẫn dùng cấu hình cũ tại mốc chốt. |

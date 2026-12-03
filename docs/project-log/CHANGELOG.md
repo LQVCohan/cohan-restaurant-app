@@ -4,6 +4,8 @@ Các mốc chọn lọc từ commit và hồ sơ Trellis có thể kiểm chứn
 
 ## Đã tích hợp ngày 03/12/2026
 
+- Lịch tuần của khu vực ca cố định có danh sách ca cần bổ sung, kèm vị trí còn thiếu và lối mở thẳng phần thêm người của đúng ca. [Hồ sơ công việc](../../.trellis/tasks/12-03-schedule-staffing-mobile/prd.md)
+
 - Màn hình thu tiền POS ưu tiên tổng cần thu và phương thức. Thu ngân xem tiền thối bên cạnh tiền khách đưa, mở hóa đơn khi cần và theo dõi xác nhận chuyển khoản trong hộp. Thanh toán online theo đợt dùng danh sách đơn đã chọn. [Hồ sơ công việc](../../.trellis/tasks/12-03-pos-checkout-layout/prd.md)
 
 - POS cho biết lý do chưa thể thanh toán và khóa nút đến khi đáp ứng điều kiện hiện có. [Hồ sơ công việc](../../.trellis/tasks/12-03-pos-payment-readiness/prd.md)

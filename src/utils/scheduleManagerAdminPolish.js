@@ -131,22 +131,7 @@ const markBoardEmptyState = (root) => {
   );
 
   if (shiftCards.length > 0) {
-    const understaffedCount = shiftCards.filter((card) =>
-      card.classList.contains("critical"),
-    ).length;
-
-    if (understaffedCount <= 0) {
-      guidance?.remove();
-      return;
-    }
-
-    const nextGuidance = guidance || document.createElement("div");
-    const message = `Tuần này đã có ${shiftCards.length} ca, trong đó ${understaffedCount} ca còn thiếu nhân sự. Mở từng ca để bổ sung.`;
-    nextGuidance.className =
-      "schedule-empty-guidance schedule-understaffed-guidance";
-    nextGuidance.setAttribute("role", "status");
-    if (nextGuidance.textContent !== message) nextGuidance.textContent = message;
-    if (!guidance) board.prepend(nextGuidance);
+    guidance?.remove();
     return;
   }
 

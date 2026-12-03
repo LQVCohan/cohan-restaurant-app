@@ -2651,3 +2651,71 @@ $shadow-md: 0 12px 32px rgba(15, 23, 42, 0.08);
     align-items: flex-start;
   }
 }
+
+.schedule-container .schedule-staffing-gaps {
+  margin-block: 0 0.75rem;
+  border: 1px solid #e1c18a;
+  border-radius: 0.75rem;
+  background: #fffbeb;
+  color: #713f12;
+
+  summary {
+    min-height: 44px;
+    padding: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0 0.75rem 0.5rem;
+  }
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    padding-block: 0.5rem;
+    border-top: 1px solid #e1c18a;
+  }
+
+  li div {
+    flex: 1 1 12rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  li span {
+    display: block;
+    font-size: 0.875rem;
+  }
+
+  button {
+    min-height: 44px !important;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #b68749;
+    border-radius: 0.5rem;
+    background: #fff;
+    color: #713f12;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+      background: #fef3c7;
+    }
+  }
+
+  :is(summary, button):focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+}
+
+@media print {
+  .schedule-container .schedule-staffing-gaps {
+    display: none;
+  }
+}

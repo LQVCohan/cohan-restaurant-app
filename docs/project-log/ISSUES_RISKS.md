@@ -1,12 +1,12 @@
 # Nhật ký vấn đề và rủi ro
 
-Mốc 14:14 ngày 02/12/2026 (UTC+7). Trạng thái và bằng chứng gắn với SHA hoặc issue/PR đang được đối chiếu.
+Mốc đối chiếu ban đầu lúc 14:14 ngày 02/12/2026 (UTC+7). Trạng thái và bằng chứng gắn với SHA hoặc issue/PR đang được đối chiếu.
 
 ## Vấn đề và việc mở trên GitHub
 
 | Nguồn | Trạng thái tại mốc chốt | Điều kiện xử lý |
 | --- | --- | --- |
-| [Issue #1527](https://github.com/LQVCohan/cohan-restaurant-app/issues/1527) | Mở. Bố cục lịch, quan sát tình trạng ca và modal thêm nhân viên. Đã có các PR liên quan merge. | Đối chiếu các mục đã đánh dấu với main, kiểm tra modal và các trường hợp nhân viên bị vô hiệu. |
+| [Issue #1527](https://github.com/LQVCohan/cohan-restaurant-app/issues/1527) | Mở. [PR #1528](https://github.com/LQVCohan/cohan-restaurant-app/pull/1528) đã merge. Ngày 03/12 bổ sung lối xử lý ca thiếu người ở lịch tuần ca cố định. | Issue còn bước kiểm tra trực quan với dữ liệu thật. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-03-schedule-staffing-mobile.md) |
 | [Issue #1525](https://github.com/LQVCohan/cohan-restaurant-app/issues/1525) | Mở. Chia ba loại lịch và chuẩn hóa chọn nhân viên/trạng thái. [PR #1526](https://github.com/LQVCohan/cohan-restaurant-app/pull/1526) đã hợp nhất. | Xác nhận nghiệp vụ toàn thời gian, bán thời gian và xoay ca, bao gồm tự xếp lịch. |
 | [Issue #1117](https://github.com/LQVCohan/cohan-restaurant-app/issues/1117) | Mở. Checklist hoàn thiện đồ án. | Rà theo mã hiện tại, các luồng demo, kiểm thử và dữ liệu mẫu. |
 | [Issue #973](https://github.com/LQVCohan/cohan-restaurant-app/issues/973) | Mở. Xác minh OTP khi đổi email và số điện thoại. | Kiểm chứng luồng xác minh và quyền với tài khoản thử nghiệm. |
