@@ -11,6 +11,8 @@ const apolloMocks = vi.hoisted(() => ({
   confirmIdentity: vi.fn(),
   submitOrder: vi.fn(),
   refetchContext: vi.fn(),
+  refetchMenu: vi.fn(),
+  menuStatus: "available",
 }));
 
 vi.mock("@apollo/client", async () => {
@@ -55,6 +57,8 @@ describe("TableOrderExperience", () => {
     window.sessionStorage.clear();
 
     apolloMocks.refetchContext.mockResolvedValue({});
+    apolloMocks.refetchMenu.mockResolvedValue({});
+    apolloMocks.menuStatus = "available";
     apolloMocks.useQuery.mockImplementation((document) => {
       const name = operationName(document);
       if (name === "PublicTableOrderContext") {
@@ -102,7 +106,7 @@ describe("TableOrderExperience", () => {
                     basePrice: 50000,
                     defaultServingKey: "portion",
                     thumbImage: null,
-                    status: "available",
+                    status: apolloMocks.menuStatus,
                     inventoryStatus: "IN_STOCK",
                     maxAvailable: 10,
                     stockWarnings: [],
@@ -125,6 +129,7 @@ describe("TableOrderExperience", () => {
           },
           loading: false,
           error: null,
+          refetch: apolloMocks.refetchMenu,
         };
       }
       if (name === "PublicTableItemModifiers") {
@@ -213,6 +218,31 @@ describe("TableOrderExperience", () => {
       quantity: 1,
       servingKey: "portion",
     });
+  });
+
+  it("shows a manually sold-out dish in QR while blocking selection", async () => {
+    apolloMocks.menuStatus = "out_of_stock";
+    renderExperience();
+    fireEvent.click(await screen.findByRole("button", { name: "Đóng Lưu order và tích điểm" }));
+    fireEvent.click(screen.getByRole("button", { name: /Gọi món tại A01/i }));
+
+    expect(await screen.findByText("Cơm gà")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Hết món" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Chọn món" })).not.toBeInTheDocument();
+  });
+
+  it("refreshes the menu after a failed submission and keeps the cart editable", async () => {
+    apolloMocks.submitOrder.mockRejectedValueOnce(new Error("Món vừa hết."));
+    renderExperience();
+    fireEvent.click(await screen.findByRole("button", { name: "Đóng Lưu order và tích điểm" }));
+    fireEvent.click(screen.getByRole("button", { name: /Gọi món tại A01/i }));
+    fireEvent.click(await screen.findByRole("button", { name: "Chọn món" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Thêm vào đợt gọi món/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Gửi order chờ nhân viên nhận" }));
+
+    expect(await screen.findByText("Món vừa hết.")).toBeInTheDocument();
+    expect(apolloMocks.refetchMenu).toHaveBeenCalledOnce();
+    expect(screen.getByRole("button", { name: "Gửi order chờ nhân viên nhận" })).toBeEnabled();
   });
 
   it("uses demo OTP and waits for explicit registered-account confirmation", async () => {

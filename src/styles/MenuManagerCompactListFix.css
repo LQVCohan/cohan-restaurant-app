@@ -296,6 +296,19 @@
   }
 }
 
+@media (max-width: 720px) {
+  .manager-layout--menu
+    .mm-page-container
+    .mm-body
+    .mm-menu-results-shell
+    .mm-grid.mm-grid--list
+    .menu-item-card.menu-item-card--compact
+    .card-actions
+    .action-btn.stock-action {
+    min-height: 44px !important;
+  }
+}
+
 @media (max-width: 680px) {
   .manager-layout--menu
     .mm-page-container

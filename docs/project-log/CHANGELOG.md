@@ -2,6 +2,10 @@
 
 Các mốc chọn lọc từ commit và hồ sơ Trellis có thể kiểm chứng. Ngày ghi dưới đây là ngày của mốc code; thông tin phát hành theo phiên bản nằm trong [log phát hành](RELEASE_DEPLOY.md). [Lịch sử main tại mốc chốt](https://github.com/LQVCohan/cohan-restaurant-app/commits/ceebf2c913fd632035552518766f3073ad8369df)
 
+## Đang chờ tích hợp ngày 03/12/2026
+
+- Quản lý thực đơn có nút báo hết và mở bán lại ngay trên thẻ. Hai luồng gọi món QR hiển thị trạng thái hết món hoặc thiếu nguyên liệu và khóa thao tác chọn. [Hồ sơ công việc](../../.trellis/tasks/12-03-menu-stock-actions/prd.md)
+
 ## Đang chờ tích hợp ngày 02/12/2026
 
 - #1533, `01a167518`: UI foundation quản trị, focus bàn phím, tương phản Tài chính chế độ tối, hai test hồi quy và runner Ubuntu 24.04 cho CI frontend. [PR nháp](https://github.com/LQVCohan/cohan-restaurant-app/pull/1533)

@@ -14,7 +14,10 @@ import {
   canAccessMenuManagementAction,
 } from "../../../../../utils/frontendRoleAccess";
 import { LOCAL_IMAGE_VARIANTS } from "../../../../../utils/localImageStore";
-import { getMenuItemAvailability } from "../../../../../utils/menuItemAvailability";
+import {
+  canCustomerOrderMenuItem,
+  getMenuItemAvailability,
+} from "../../../../../utils/menuItemAvailability";
 import LocalImageView from "../../../../common/LocalImageView";
 import AuditLogModal from "../AuditLogModal/AuditLogModal";
 import PrepStationControl from "./PrepStationControl";
@@ -241,6 +244,11 @@ const MenuItemCard = ({
 
   const canQuickChangeStatus =
     canUpdateItem && typeof onStatusChange === "function";
+  const canResumeSale = item?.status === "out_of_stock" &&
+    canCustomerOrderMenuItem({ ...item, status: "available" });
+  const quickStockAction = canQuickChangeStatus &&
+    (item?.status === "available" || canResumeSale);
+  const stockActionLabel = canResumeSale ? "Mở bán lại" : "Báo hết món";
   const hasActions =
     onEdit || onDelete || canViewHistory || canQuickChangeStatus;
   const primaryWarning = availability.warnings?.[0];
@@ -442,6 +450,27 @@ const MenuItemCard = ({
 
         {hasActions && (
           <div className="card-actions">
+            {quickStockAction ? (
+              <button
+                type="button"
+                className="action-btn stock-action"
+                aria-label={`${stockActionLabel}: ${item.name}`}
+                disabled={updatingStatus}
+                onClick={() => onStatusChange(item, canResumeSale ? "available" : "out_of_stock")}
+              >
+                {stockActionLabel}
+              </button>
+            ) : canQuickChangeStatus && item?.status === "out_of_stock" && onOpenInventoryIssue ? (
+              <button
+                type="button"
+                className="action-btn stock-action"
+                aria-label={`Kiểm tra tồn kho: ${item.name}`}
+                disabled={updatingStatus}
+                onClick={() => onOpenInventoryIssue(item)}
+              >
+                Kiểm tra tồn kho
+              </button>
+            ) : null}
             {onEdit && (
               <button
                 type="button"

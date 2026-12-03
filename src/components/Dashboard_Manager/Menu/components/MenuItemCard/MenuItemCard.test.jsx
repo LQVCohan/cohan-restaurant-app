@@ -18,7 +18,7 @@ const managerUser = {
   permissions: ["menu.write", "menu.read"],
 };
 
-const renderCard = (props = {}) => {
+const renderCard = ({ item: itemOverrides, ...props } = {}) => {
   const item = {
     id: "raw-id-123",
     name: "Bún bò Huế",
@@ -31,7 +31,7 @@ const renderCard = (props = {}) => {
     basePrice: 65000,
     thumbImage: "/bun-bo.jpg",
     servingVariants: [{ key: "regular", name: "Tô thường", price: 65000 }],
-    ...props.item,
+    ...itemOverrides,
   };
 
   return render(
@@ -86,6 +86,51 @@ describe("MenuItemCard", () => {
     });
 
     expect(screen.getByText("Còn 0 suất")).toBeInTheDocument();
+  });
+
+  it("reports sold out in one action while a dish is selling", () => {
+    const onStatusChange = vi.fn();
+    renderCard({ onStatusChange });
+    fireEvent.click(screen.getByRole("button", { name: "Báo hết món: Bún bò Huế" }));
+    expect(onStatusChange).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ id: "raw-id-123", status: "available" }),
+      "out_of_stock",
+    );
+  });
+
+  it("resumes a manually sold-out dish from the compact card", () => {
+    const onStatusChange = vi.fn();
+    renderCard({ item: { status: "out_of_stock" }, viewMode: "list", onStatusChange });
+    fireEvent.click(screen.getByRole("button", { name: "Mở bán lại: Bún bò Huế" }));
+    expect(onStatusChange).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ id: "raw-id-123", status: "out_of_stock" }),
+      "available",
+    );
+  });
+
+  it("keeps a blocked dish routed to inventory rather than offering quick reopen", () => {
+    const onStatusChange = vi.fn();
+    const onOpenInventoryIssue = vi.fn();
+    renderCard({
+      item: { status: "out_of_stock", inventoryStatus: "OUT_OF_STOCK" },
+      viewMode: "list",
+      onStatusChange,
+      onOpenInventoryIssue,
+    });
+    expect(screen.queryByRole("button", { name: /Mở bán lại/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Kiểm tra tồn kho: Bún bò Huế" }));
+    expect(onOpenInventoryIssue).toHaveBeenCalledOnce();
+    expect(onStatusChange).not.toHaveBeenCalled();
+  });
+
+  it("only offers the quick action with write permission and disables it while saving", () => {
+    const onStatusChange = vi.fn();
+    const readonly = renderCard({ canUpdateItem: false, onStatusChange });
+    expect(screen.queryByRole("button", { name: /Báo hết món/ })).not.toBeInTheDocument();
+    readonly.unmount();
+
+    renderCard({ updatingStatus: true, onStatusChange });
+    expect(screen.getByRole("button", { name: /Báo hết món/ })).toBeDisabled();
   });
 
   it("calls status handler from the quick status menu", () => {

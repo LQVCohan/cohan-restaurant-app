@@ -304,6 +304,22 @@
   white-space: nowrap !important;
 }
 
+.mm-page-container .mm-grid--grid .menu-item-card .card-actions:has(.stock-action) {
+  flex-wrap: wrap !important;
+}
+
+.mm-page-container .mm-grid--grid .menu-item-card .card-actions .action-btn.stock-action {
+  flex: 0 0 100% !important;
+  width: 100% !important;
+}
+
+@media (max-width: 720px) {
+  .mm-page-container .mm-grid--grid .menu-item-card .card-actions .action-btn.stock-action,
+  .mm-page-container .mm-grid--grid.mm-grid--sparse .menu-item-card .card-actions .action-btn.stock-action {
+    min-height: 44px !important;
+  }
+}
+
 .mm-page-container .mm-grid--grid .menu-item-card .card-actions .action-btn.edit,
 .mm-page-container .mm-grid--grid.mm-grid--sparse .menu-item-card .card-actions .action-btn.edit {
   flex: 1 1 auto !important;

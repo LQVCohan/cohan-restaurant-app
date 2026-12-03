@@ -524,7 +524,12 @@ export default function TableOrderExperience() {
     [categoryId, restaurantId, search, timeSlot],
   );
 
-  const { data: menuData, loading: menuLoading, error: menuError } = useQuery(
+  const {
+    data: menuData,
+    loading: menuLoading,
+    error: menuError,
+    refetch: refetchMenu,
+  } = useQuery(
     TABLE_MENU_ITEMS,
     {
       variables: { filter: menuFilter, limit: 100 },
@@ -852,6 +857,7 @@ export default function TableOrderExperience() {
       await refetchContext?.();
     } catch (error) {
       setSubmitError(getErrorMessage(error, "Không thể gửi món. Vui lòng thử lại."));
+      void refetchMenu().catch(() => {});
     }
   };
 

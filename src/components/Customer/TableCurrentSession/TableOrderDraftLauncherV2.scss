@@ -679,3 +679,11 @@
     transition: none;
   }
 }
+
+.table-order-draft--v2 .table-order-draft__item-actions > button:disabled {
+  border-color: #dedbd6;
+  color: #504a43;
+  background: #f2efeb;
+  cursor: not-allowed;
+  transform: none;
+}

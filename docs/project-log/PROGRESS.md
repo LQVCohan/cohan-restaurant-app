@@ -2,7 +2,17 @@
 
 **Cập nhật đến 14:14 ngày 02/12/2026 (UTC+7).** Nhánh tích hợp `main` ở [`ceebf2c91`](https://github.com/LQVCohan/cohan-restaurant-app/commit/ceebf2c913fd632035552518766f3073ad8369df), commit lúc 17:45 ngày 01/12/2026 (UTC+7). Khi chốt mốc, GitHub có **3 PR mở (2 nháp) và 5 issue mở**. Trạng thái triển khai production **chưa xác minh**. [PR đang mở](https://github.com/LQVCohan/cohan-restaurant-app/pulls) · [Issue đang mở](https://github.com/LQVCohan/cohan-restaurant-app/issues)
 
-## Việc cần xử lý tiếp
+## Cập nhật ngày 03/12/2026 (UTC+7)
+
+| Hạng mục | Tiến độ | Bước xác nhận |
+| --- | --- | --- |
+| Quản lý bàn trên điện thoại | PR nháp. CI backend qua, frontend dừng ở hai test Backup cũng lỗi trên baseline. | Kiểm tra lại CI và nghiệm thu thao tác bàn trên thiết bị. [#1535](https://github.com/LQVCohan/cohan-restaurant-app/pull/1535) |
+| Quản lý đơn hàng trên điện thoại | PR nháp. CI frontend và backend đều qua. | Review trước khi tích hợp. [#1536](https://github.com/LQVCohan/cohan-restaurant-app/pull/1536) · [CI](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/46840854734) |
+| Báo hết món và mở bán lại trong ca | Hoàn thành ở nhánh tính năng. Có nút nhanh trên thẻ món và quy tắc hết món nhất quán ở hai luồng QR. | Review trước khi tích hợp vào main. [Hồ sơ công việc](../../.trellis/tasks/12-03-menu-stock-actions/prd.md) · [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-03-menu-stock-actions.md) |
+
+Đợt cải tiến quản trị ưu tiên thao tác trong ca, khả năng dùng trên điện thoại và bố cục gọn. Chế độ tối được dời lại.
+
+## Việc cần xử lý tiếp tại mốc 02/12
 
 Thứ tự dưới đây ưu tiên các việc ảnh hưởng đến xác nhận chất lượng và bàn giao tại mốc này.
 
