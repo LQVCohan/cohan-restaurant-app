@@ -56,6 +56,7 @@ const renderModal = (extra = {}) => {
     ...extra,
   };
   render(<AutoScheduleModal {...props} />);
+  fireEvent.click(screen.getByRole("button", { name: "Tạo preview", exact: true }));
   return props;
 };
 

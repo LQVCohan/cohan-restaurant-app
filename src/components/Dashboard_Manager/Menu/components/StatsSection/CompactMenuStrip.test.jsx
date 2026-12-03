@@ -75,7 +75,7 @@ describe("CompactMenuStrip", () => {
     expect(
       screen.getByRole("heading", { name: "Danh sách thực đơn" }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/2 thực đơn trong 4 mốc giờ/i)).toBeInTheDocument();
+    expect(screen.getByText(/thực đơn trong 4 mốc giờ/i)).toHaveTextContent("2 thực đơn trong 4 mốc giờ");
 
     const dialog = openMenuList();
     expect(within(dialog).getByText("Menu VIP")).toBeInTheDocument();

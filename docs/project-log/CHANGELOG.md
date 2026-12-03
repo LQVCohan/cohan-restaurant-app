@@ -2,13 +2,15 @@
 
 Các mốc chọn lọc từ commit và hồ sơ Trellis có thể kiểm chứng. Ngày ghi dưới đây là ngày của mốc code; thông tin phát hành theo phiên bản nằm trong [log phát hành](RELEASE_DEPLOY.md). [Lịch sử main tại mốc chốt](https://github.com/LQVCohan/cohan-restaurant-app/commits/ceebf2c913fd632035552518766f3073ad8369df)
 
-## Đang chờ tích hợp ngày 03/12/2026
+## Đã tích hợp ngày 03/12/2026
 
 - Quản lý thực đơn có nút báo hết và mở bán lại ngay trên thẻ. Hai luồng gọi món QR hiển thị trạng thái hết món hoặc thiếu nguyên liệu và khóa thao tác chọn. [Hồ sơ công việc](../../.trellis/tasks/12-03-menu-stock-actions/prd.md)
 - POS hiển thị nút Thêm trên thẻ món có một lựa chọn bán theo phần. Món cân ký hoặc có nhiều lựa chọn mở hộp chọn món. Món hết nguyên liệu giữ trạng thái hết và khóa thêm. [Hồ sơ công việc](../../.trellis/tasks/12-03-pos-touch-menu/prd.md)
 - POS màn hình hẹp có thanh chuyển Bàn, Thực đơn và Đơn. Mở yêu cầu thanh toán từ thông báo sẽ tải đúng bàn và đưa người dùng về khu vực Đơn. [Hồ sơ công việc](../../.trellis/tasks/12-03-mobile-pos-workspace/prd.md)
 
-## Đang chờ tích hợp ngày 02/12/2026
+- Tích hợp cập nhật giao diện quản trị, bàn, đơn, máy quét QR nhân viên và kết nối thanh toán cùng các phần thực đơn và POS. [Nhật ký tích hợp](../../.trellis/workspace/codex/2026-12-03-manager-main-integration.md)
+
+## Bằng chứng kiểm thử ngày 02/12/2026
 
 - #1533, `01a167518`: UI foundation quản trị, focus bàn phím, tương phản Tài chính chế độ tối, hai test hồi quy và runner Ubuntu 24.04 cho CI frontend. [PR nháp](https://github.com/LQVCohan/cohan-restaurant-app/pull/1533)
 

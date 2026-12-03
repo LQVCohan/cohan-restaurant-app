@@ -42,16 +42,16 @@ const promoComboFixture = {
 describe("CombosPage", () => {
   it("renders loading then empty state", async () => {
     renderPage([{ request: { query: CUSTOMER_COMBOS, variables: baseVariables }, result: { data: { customerCombos: [] } } }]);
-    expect(screen.getByLabelText("Đang tải combo")).toBeInTheDocument();
-    expect(await screen.findByText("Chưa có combo phù hợp")).toBeInTheDocument();
+    expect(screen.getByLabelText("Đang tải combo và ưu đãi")).toBeInTheDocument();
+    expect(await screen.findByText("Chưa có combo hoặc ưu đãi phù hợp")).toBeInTheDocument();
   });
 
   it("renders promo combo cards and opens detail modal", async () => {
     renderPage([{ request: { query: CUSTOMER_COMBOS, variables: baseVariables }, result: { data: { customerCombos: [promoComboFixture] } } }]);
     expect(await screen.findByText("Combo trưa")).toBeInTheDocument();
-    fireEvent.click(screen.getAllByRole("button", { name: "Xem ưu đãi" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Xem điều kiện" })[0]);
     expect(screen.getByRole("dialog", { name: /combo trưa/i })).toBeInTheDocument();
-    expect(screen.getByText("Ưu đãi này sẽ tự áp dụng ở bước thanh toán khi giỏ hàng đủ điều kiện.")).toBeInTheDocument();
+    expect(screen.getByText("Đây là ưu đãi thanh toán, không phải combo cố định. Ưu đãi sẽ tự áp dụng khi giỏ hàng đủ điều kiện.")).toBeInTheDocument();
   });
 
   it("sends people and budget filters to the query", async () => {
@@ -63,6 +63,6 @@ describe("CombosPage", () => {
     ]);
     fireEvent.change(screen.getByLabelText("Số người"), { target: { value: "two" } });
     fireEvent.change(screen.getByLabelText("Ngân sách"), { target: { value: "100k_200k" } });
-    await waitFor(() => expect(screen.getByText("Chưa có combo phù hợp")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("Chưa có combo hoặc ưu đãi phù hợp")).toBeInTheDocument());
   });
 });

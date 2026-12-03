@@ -4,15 +4,16 @@
 
 ## Cập nhật ngày 03/12/2026 (UTC+7)
 
-| Hạng mục | Tiến độ | Bằng chứng |
-| --- | --- | --- |
-| Quản lý bàn trên điện thoại | PR nháp. Backend CI qua, frontend dừng ở hai test Backup đã tái hiện trên baseline. | [#1535](https://github.com/LQVCohan/cohan-restaurant-app/pull/1535) |
-| Quản lý đơn hàng trên điện thoại | PR nháp. CI frontend và backend đều qua. | [#1536](https://github.com/LQVCohan/cohan-restaurant-app/pull/1536) |
-| Báo hết món và mở bán lại trong ca | PR nháp. CI frontend và backend đều qua. | [#1537](https://github.com/LQVCohan/cohan-restaurant-app/pull/1537) |
-| Chuyển giữa Bàn, Thực đơn và Đơn trong POS | PR nháp. CI frontend và backend đều qua. Phần Đơn giữ món đang nhập khi chuyển khu vực. | [#1538](https://github.com/LQVCohan/cohan-restaurant-app/pull/1538) · [CI](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/47047799574) |
-| Thêm món POS bằng cảm ứng | Nút thêm hiện trên thẻ món một phần. Món cân ký hoặc nhiều lựa chọn mở hộp chọn món. | [Hồ sơ công việc](../../.trellis/tasks/12-03-pos-touch-menu/prd.md) · [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-03-pos-touch-menu.md) |
+Đã tích hợp 8 PR vào `main`. Mốc tích hợp sử dụng commit merge cho từng PR và giữ bố cục POS làm tiền đề cho thao tác thêm món cảm ứng. [Nhật ký tích hợp](../../.trellis/workspace/codex/2026-12-03-manager-main-integration.md)
 
-Đợt cải tiến quản trị ưu tiên thao tác trong ca, khả năng dùng trên điện thoại và bố cục gọn. Chế độ tối được dời lại.
+| Hạng mục | Kết quả |
+| --- | --- |
+| Giao diện quản trị, bàn và đơn hàng | Lớp UI dùng chung và luồng tìm bàn, mở đúng đơn, lọc đơn trên điện thoại đã vào main. [#1533](https://github.com/LQVCohan/cohan-restaurant-app/pull/1533) · [#1535](https://github.com/LQVCohan/cohan-restaurant-app/pull/1535) · [#1536](https://github.com/LQVCohan/cohan-restaurant-app/pull/1536) |
+| Quản lý thực đơn | Có nút báo hết và mở bán lại. Hai luồng QR khóa chọn món đã hết. [#1537](https://github.com/LQVCohan/cohan-restaurant-app/pull/1537) |
+| POS trên điện thoại | Có thanh chuyển Bàn, Thực đơn và Đơn, mở đúng bàn từ thông báo và thêm món bằng cảm ứng hoặc bàn phím. [#1538](https://github.com/LQVCohan/cohan-restaurant-app/pull/1538) · [#1539](https://github.com/LQVCohan/cohan-restaurant-app/pull/1539) |
+| QR nhân viên và cấu hình thanh toán | Khôi phục lối quay lại máy quét QR sau đăng nhập và ẩn mã tài khoản thanh toán nội bộ khỏi trang nhà hàng. [#1491](https://github.com/LQVCohan/cohan-restaurant-app/pull/1491) · [#1480](https://github.com/LQVCohan/cohan-restaurant-app/pull/1480) |
+
+Kiểm thử CI trên lần push main và trạng thái triển khai được theo dõi riêng. Đợt giao diện tiếp tục ưu tiên thao tác trong ca và khả năng dùng trên điện thoại.
 
 ## Việc cần xử lý tiếp tại mốc 02/12
 

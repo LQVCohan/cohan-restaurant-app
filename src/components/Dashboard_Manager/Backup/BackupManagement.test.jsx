@@ -359,12 +359,11 @@ describe("BackupManagement scope and snapshot UI", () => {
 
   it("creates a manual backup run with the backend-supported scope", async () => {
     renderPage();
-    fireEvent.click(screen.getByLabelText("Kiểm tra báo cáo cuối ngày"));
     fireEvent.click(screen.getByRole("button", { name: "Bắt đầu checklist mới" }));
-    await waitFor(() => expect(createBackupRun).toHaveBeenCalled());
+    await waitFor(() => expect(createBackupRun).toHaveBeenCalledTimes(1));
     const input = createBackupRun.mock.calls[0][0].variables.input;
     expect(input.restaurantId).toBe("r2");
-    expect(input.checklist.reportsChecked).toBe(true);
+    expect(input.checklist.reportsChecked).toBe(false);
     expect(input.scope.ordersAndPayments).toBe(false);
     expect(input.scope.staffAndPermissions).toBe(false);
     expect(input.scope.reportsAndReconciliation).toBe(false);
@@ -401,7 +400,10 @@ describe("BackupManagement scope and snapshot UI", () => {
     });
   });
 
-  it("downloads the exported base64 file", async () => {
+  it("downloads the exported base64 file after the required checks are saved", async () => {
+    queryState.runs = [runFor("r2", {
+      checklist: { ...checklist, reportsChecked: true, transactionsReconciled: true, settingsReviewed: true },
+    })];
     const appendSpy = vi.spyOn(document.body, "appendChild");
     renderPage();
     fireEvent.click(screen.getByRole("button", { name: /Tải file sao lưu/ }));
@@ -457,9 +459,12 @@ describe("BackupManagement checklist run feedback", () => {
 
   it("reports save separately from cancellation", async () => {
     renderPage();
+    fireEvent.click(screen.getByRole("checkbox", { name: /Kiểm tra báo cáo cuối ngày/ }));
     fireEvent.click(screen.getByRole("button", { name: "Lưu checklist hiện tại" }));
-    await waitFor(() => expect(updateBackupRun).toHaveBeenCalled());
-    expect(updateBackupRun.mock.calls[0][0].variables.input.status).toBeUndefined();
+    await waitFor(() => expect(updateBackupRun).toHaveBeenCalledTimes(1));
+    const input = updateBackupRun.mock.calls[0][0].variables.input;
+    expect(input.status).toBeUndefined();
+    expect(input.checklist.reportsChecked).toBe(true);
     expect(await screen.findByText(/Đã lưu checklist, phạm vi và ghi chú/i)).toBeInTheDocument();
   });
 

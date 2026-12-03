@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { formatServingLabel } from "./Cart";
 
 const cartSource = readFileSync(
-  "src/components/Customer/Homepage_Client/components/Cart.jsx",
+  "src/components/Customer/Homepage_Client/components/CartCore.jsx",
   "utf8",
 );
 const providerSource = readFileSync("src/context/CartProvider.jsx", "utf8");
