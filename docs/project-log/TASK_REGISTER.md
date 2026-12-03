@@ -6,6 +6,7 @@ Bảng giữ tiêu đề và trạng thái theo JSON nguồn. Dấu — cho bi�
 
 | Hồ sơ | Tiêu đề | Trạng thái lưu | Ngày tạo | Khu vực |
 | --- | --- | --- | --- | --- |
+| [`12-04-stock-shortage-actions`](../../.trellis/tasks/12-04-stock-shortage-actions/task.json) | Start stock receipt from an individual shortage | `completed` | 2026-12-04 | frontend |
 | [`12-04-inventory-document-filters`](../../.trellis/tasks/12-04-inventory-document-filters/task.json) | Find and reconcile outstanding inventory documents | `completed` | 2026-12-04 | frontend |
 | [`12-04-inventory-count-filters`](../../.trellis/tasks/12-04-inventory-count-filters/task.json) | Find uncounted and discrepant inventory lines | `completed` | 2026-12-04 | frontend |
 | [`12-03-schedule-staffing-mobile`](../../.trellis/tasks/12-03-schedule-staffing-mobile/task.json) | Surface staffing gaps and open the right shift on mobile | `completed` | 2026-12-03 | frontend |

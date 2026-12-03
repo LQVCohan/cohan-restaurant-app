@@ -1,5 +1,4 @@
-// src/components/Dashboard_Manager/Storage/layout/WarehouseStatus/WarehouseStatus.jsx
-import React, { useContext } from "react";
+import React, { useContext, useEffect, useId, useRef, useState } from "react";
 import { CheckCircle2, AlertTriangle, ChevronDown } from "lucide-react";
 import { AuthContext } from "@/context/AuthContext";
 import {
@@ -8,109 +7,111 @@ import {
 } from "@/utils/frontendPermissionAccess";
 import "./WarehouseStatus.scss";
 
-/**
- * Props:
- * - lowStockItems: Array [{ id, name, currentStock, minStock, unit }]
- * (Danh sách các mặt hàng dưới định mức)
- */
-const DROPDOWN_ID = "warehouse-status-dropdown";
-
-const WarehouseStatus = ({ lowStockItems = [], onCreatePO }) => {
+const WarehouseStatus = ({ lowStockItems = [], onReceiveStock }) => {
   const { user } = useContext(AuthContext);
   const warnings = Array.isArray(lowStockItems) ? lowStockItems : [];
   const isSafe = warnings.length === 0;
   const canWriteStock = hasAnyPermission(user, ["stock.write", "inventory.write"]);
-  const [isOpen, setIsOpen] = React.useState(false);
+  const [isOpen, setIsOpen] = useState(false);
+  const wrapperRef = useRef(null);
+  const triggerRef = useRef(null);
+  const dropdownId = useId();
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (isSafe) setIsOpen(false);
   }, [isSafe]);
 
-  const openDropdown = () => {
-    if (!isSafe) setIsOpen(true);
+  useEffect(() => {
+    if (!isOpen) return undefined;
+
+    const handlePointerDown = (event) => {
+      if (!wrapperRef.current?.contains(event.target)) setIsOpen(false);
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => document.removeEventListener("pointerdown", handlePointerDown);
+  }, [isOpen]);
+
+  const closeAndRestoreFocus = () => {
+    setIsOpen(false);
+    triggerRef.current?.focus({ preventScroll: true });
   };
 
-  const closeDropdown = () => setIsOpen(false);
-
-  const handleWrapperKeyDown = (event) => {
-    if (event.key === "Escape") {
-      closeDropdown();
-      event.stopPropagation();
-    }
+  const openReceipt = (items) => {
+    if (!canWriteStock) return;
+    closeAndRestoreFocus();
+    onReceiveStock?.(items);
   };
 
-  const handleWrapperBlur = (event) => {
-    if (!event.currentTarget.contains(event.relatedTarget)) {
-      closeDropdown();
-    }
-  };
+  const orderedWarnings = isOpen
+    ? [...warnings].sort((left, right) => Number(left.currentStock > 0) - Number(right.currentStock > 0))
+    : [];
 
   return (
     <div
+      ref={wrapperRef}
       className={`warehouse-status-wrapper ${isSafe ? "safe" : "warning"} ${isOpen ? "open" : ""}`}
-      onMouseEnter={openDropdown}
-      onMouseLeave={closeDropdown}
-      onBlurCapture={handleWrapperBlur}
-      onKeyDown={handleWrapperKeyDown}
+      onBlurCapture={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setIsOpen(false);
+      }}
+      onKeyDown={(event) => {
+        if (isOpen && event.key === "Escape") {
+          event.stopPropagation();
+          closeAndRestoreFocus();
+        }
+      }}
     >
-      {/* --- Main Badge --- */}
       {isSafe ? (
         <div className="status-badge" aria-label="Kho ổn định">
-          <CheckCircle2 size={18} className="icon safe-icon" />
+          <CheckCircle2 size={18} className="icon safe-icon" aria-hidden="true" />
           <span className="status-text">Kho ổn định</span>
         </div>
       ) : (
         <button
+          ref={triggerRef}
           type="button"
           className="status-badge"
-          aria-haspopup="true"
           aria-expanded={isOpen}
-          aria-controls={DROPDOWN_ID}
-          aria-label={`${warnings.length} nguyên liệu sắp hết`}
+          aria-controls={isOpen ? dropdownId : undefined}
           onClick={() => setIsOpen((value) => !value)}
         >
-          <span className="pulse-ring" aria-hidden="true"></span>
-          <AlertTriangle size={18} className="icon warning-icon" />
-          <span className="status-text">
-            {warnings.length} Nguyên liệu sắp hết
-          </span>
-          <ChevronDown size={14} className="arrow-down" />
+          <AlertTriangle size={18} className="icon warning-icon" aria-hidden="true" />
+          <span className="status-text">{warnings.length} nguyên liệu cần bổ sung</span>
+          <ChevronDown size={14} className="arrow-down" aria-hidden="true" />
         </button>
       )}
 
-      {/* --- Tooltip Dropdown (Chỉ hiện khi có cảnh báo) --- */}
-      {!isSafe && (
-        <div id={DROPDOWN_ID} className="status-dropdown">
-          <div className="dropdown-header">
-            <span>Cần nhập gấp</span>
-            <span className="count-badge">{warnings.length}</span>
-          </div>
-          <ul className="warning-list">
-            {warnings.map((item) => (
+      {!isSafe && isOpen && (
+        <div id={dropdownId} className="status-dropdown">
+          <ul className="warning-list" aria-label="Nguyên liệu cần bổ sung">
+            {orderedWarnings.map((item) => (
               <li key={item.id} className="warning-item">
-                <span className="item-name">{item.name}</span>
-                <span className="item-stock">
-                  Còn <strong>{item.currentStock}</strong> {item.unit}
-                </span>
+                <div className="warning-item__details">
+                  <strong className="item-name">{item.name}</strong>
+                  <span className="item-stock">
+                    {item.currentStock <= 0 ? "Hết hàng" : `Còn ${item.currentStock} ${item.unit || ""}`.trim()}
+                  </span>
+                </div>
+                {canWriteStock && (
+                  <button
+                    type="button"
+                    className="warning-item__action"
+                    aria-label={`Nhập kho ${item.name}`}
+                    onClick={() => openReceipt([item])}
+                  >
+                    Nhập
+                  </button>
+                )}
               </li>
             ))}
           </ul>
           <div className="dropdown-footer">
-            {!canWriteStock ? (
+            {canWriteStock ? (
+              <button type="button" onClick={() => openReceipt(orderedWarnings)}>
+                Nhập tất cả ({orderedWarnings.length})
+              </button>
+            ) : (
               <p className="text-xs text-secondary">{NO_PERMISSION_MESSAGE}</p>
-            ) : null}
-            <button
-              type="button"
-              onClick={() => {
-                if (!canWriteStock) return;
-                closeDropdown();
-                onCreatePO?.();
-              }}
-              disabled={!canWriteStock}
-              title={!canWriteStock ? NO_PERMISSION_MESSAGE : undefined}
-            >
-              Tạo phiếu nhập ngay
-            </button>
+            )}
           </div>
         </div>
       )}

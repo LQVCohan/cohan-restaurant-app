@@ -4,6 +4,8 @@ Các mốc chọn lọc từ commit và hồ sơ Trellis có thể kiểm chứn
 
 ## Đã tích hợp ngày 04/12/2026
 
+- Danh sách cảnh báo kho xếp mặt hàng hết lên đầu và mở phiếu nhập nhanh theo từng nguyên liệu hoặc theo nhóm. [Hồ sơ công việc](../../.trellis/tasks/12-04-stock-shortage-actions/prd.md)
+
 - Đối chiếu chứng từ kho có danh sách cần xử lý, tìm kiếm, lọc và phân trang. Trạng thái hiển thị phản ánh kết quả đã lưu. [Hồ sơ công việc](../../.trellis/tasks/12-04-inventory-document-filters/prd.md)
 
 - Kiểm đếm kho có ô tìm kiếm và bộ lọc theo số đã lưu. Bản nháp của cùng một nguyên liệu được giữ riêng theo kỳ. [Hồ sơ công việc](../../.trellis/tasks/12-04-inventory-count-filters/prd.md)

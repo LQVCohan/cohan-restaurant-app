@@ -2,7 +2,12 @@ import { expect, test } from "@playwright/test";
 import { installSmokeApiMocks } from "../smoke/graphqlMocks.js";
 import { TEST_RESTAURANT } from "../smoke/fixtures.js";
 
-async function openInventoryAudit(page, { status = "draft", documents = [] } = {}) {
+async function openInventoryAudit(page, {
+  status = "draft",
+  documents = [],
+  initialStock = [],
+  showAudit = true,
+} = {}) {
   await installSmokeApiMocks(page, { authRole: "manager" });
   const restaurantId = TEST_RESTAURANT.id;
   const warehouse = { id: "warehouse-1", restaurantId, name: "Kho chính", code: "MAIN", isDefault: true, address: null, isActive: true, createdAt: null, updatedAt: null };
@@ -16,6 +21,8 @@ async function openInventoryAudit(page, { status = "draft", documents = [] } = {
       { ingredientId: "oil", nameSnapshot: "Dầu ăn", skuSnapshot: "DAU-02", unit: "l", systemQty: 10, countedQty: 9, variance: -1, note: "" },
     ],
   };
+  let stock = initialStock;
+  const received = [];
   const saved = [];
   const savedDocuments = [];
   const documentQueries = [];
@@ -25,12 +32,23 @@ async function openInventoryAudit(page, { status = "draft", documents = [] } = {
     switch (operationName) {
       case "Ingredients":
         data = { ingredients: [
-          { id: "rice", name: "Gạo tám", sku: "GAO-01", baseUnit: "kg" },
-          { id: "oil", name: "Dầu ăn", sku: "DAU-02", baseUnit: "l" },
+          { id: "rice", name: "Gạo tám", sku: "GAO-01", baseUnit: "kg", minStock: 5, conversions: [] },
+          { id: "oil", name: "Dầu ăn", sku: "DAU-02", baseUnit: "l", minStock: 5, conversions: [] },
         ] };
         break;
       case "Warehouses": data = { warehouses: [warehouse] }; break;
-      case "StockItems": data = { stockItems: [] }; break;
+      case "StockItems": data = { stockItems: stock }; break;
+      case "ReceiveStock": {
+        received.push(variables);
+        const item = {
+          __typename: "StockItem", id: `stock-${variables.ingredientId}`,
+          restaurantId, warehouseId: warehouse.id, ingredientId: variables.ingredientId,
+          onHand: variables.qty, reserved: 0, batches: [], updatedAt: count.periodEnd,
+        };
+        stock = [...stock.filter(({ ingredientId }) => ingredientId !== variables.ingredientId), item];
+        data = { receiveStock: item };
+        break;
+      }
       case "StockMovements": data = { stockMovements: [] }; break;
       case "InventoryCounts": data = { inventoryCounts: [count] }; break;
       case "InventoryDocumentMovements":
@@ -66,8 +84,8 @@ async function openInventoryAudit(page, { status = "draft", documents = [] } = {
     await route.fulfill({ json: { data } });
   });
   await page.goto("/manager#inventory");
-  await page.getByRole("tab", { name: "Kiểm kê", exact: true }).click();
-  return { saved, savedDocuments, documentQueries, warehouse, count };
+  if (showAudit) await page.getByRole("tab", { name: "Kiểm kê", exact: true }).click();
+  return { saved, savedDocuments, documentQueries, warehouse, count, received };
 }
 
 test("searches saved count lines on a phone and stores the selected line", async ({ page }) => {
@@ -162,5 +180,48 @@ test("filters and reconciles a discrepant document without losing the draft", as
     warehouseId: warehouse.id,
     dateFrom: count.periodStart,
     dateTo: count.periodEnd,
+  });
+});
+
+test.describe("mobile stock warnings", () => {
+  test.use({ hasTouch: true });
+
+  test("opens one out-of-stock ingredient and refreshes its warning after receiving stock", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    const { warehouse, received } = await openInventoryAudit(page, {
+      showAudit: false,
+      initialStock: [{
+        __typename: "StockItem", id: "stock-rice", warehouseId: "warehouse-1",
+        ingredientId: "rice", onHand: 2, reserved: 0, batches: [], updatedAt: null,
+      }],
+    });
+
+    const trigger = page.getByRole("button", { name: "2 nguyên liệu cần bổ sung" });
+    await trigger.tap();
+    await expect(trigger).toHaveAttribute("aria-expanded", "true");
+    const list = page.getByRole("list", { name: "Nguyên liệu cần bổ sung" });
+    await expect(list.getByRole("listitem").first()).toContainText("Hết hàng");
+    const receiveOil = list.getByRole("button", { name: "Nhập kho Dầu ăn" });
+    const bounds = await receiveOil.boundingBox();
+    expect(bounds.height).toBeGreaterThanOrEqual(44);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(320);
+    await receiveOil.tap();
+
+    const receipt = page.getByRole("dialog", { name: "Nhập kho nhanh" });
+    await expect(receipt.getByText("Dầu ăn", { exact: true })).toBeVisible();
+    await expect(receipt.getByText("Gạo tám", { exact: true })).toHaveCount(0);
+    await receipt.getByLabel(/Số lượng/).fill("6");
+    await receipt.getByLabel(/Giá lô/).fill("90000");
+    await receipt.getByRole("button", { name: "Nhập kho ngay" }).tap();
+    await expect(receipt).toBeHidden();
+    expect(received).toEqual([expect.objectContaining({
+      restaurantId: TEST_RESTAURANT.id, warehouseId: warehouse.id,
+      ingredientId: "oil", qty: 6, costPerBaseUnit: 15000,
+    })]);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole("button", { name: "1 nguyên liệu cần bổ sung" }).tap();
+    await expect(list.getByRole("listitem")).toHaveCount(1);
+    await expect(list.getByText("Gạo tám")).toBeVisible();
   });
 });

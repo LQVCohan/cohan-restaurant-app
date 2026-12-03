@@ -4,7 +4,9 @@
 
 ## Cập nhật ngày 04/12/2026 (UTC+7)
 
-- Sau khi chốt kiểm kê, màn hình đối chiếu mở danh sách chứng từ cần xử lý. Có tìm theo số phiếu hoặc nguyên liệu, lọc theo trạng thái và phân trang. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-04-inventory-document-filters.md)
+- Cảnh báo kho đưa nguyên liệu hết hàng lên đầu và mở nhập kho nhanh cho từng nguyên liệu. Có thể nhập theo nhóm từ cùng danh sách. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-04-stock-shortage-actions.md)
+
+- Sau khi chốt kiểm kê, màn hình đối chiếu mở danh sách chứng từ cần xử lý. Có tìm theo số phiếu hoặc nguyên liệu, lọc theo trạng thái và phân trang. CI frontend và backend đều qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-04-inventory-document-filters.md) · [CI main](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/47168732727)
 
 - Màn hình kiểm đếm tìm theo tên hoặc SKU và lọc ngay các dòng chưa đếm hoặc có chênh lệch. Tiến độ và điều kiện chốt kỳ dựa trên số đã lưu. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-04-inventory-count-filters.md)
 

@@ -258,6 +258,22 @@ const StorageManagement = () => {
   const [poOpen, setPoOpen] = useState(false);
   const [poEntries, setPoEntries] = useState([]);
 
+  const openShortageReceipt = (items) => {
+    if (!canWriteInventory || !currentRestaurant || !items.length) return;
+    if (!warehouseFilterId) {
+      showNotification("Vui lòng chọn kho cụ thể trước khi nhập kho.", "warning");
+      return;
+    }
+
+    setPoEntries(items.map((item) => ({
+      id: item.id,
+      type: "ingredient",
+      name: item.name,
+      unit: item.unit,
+    })));
+    setPoOpen(true);
+  };
+
   const handleCreateFirstWarehouse = useCallback(async () => {
     if (!currentRestaurant || !canWriteInventory || creatingWarehouse) return;
 
@@ -550,19 +566,7 @@ const StorageManagement = () => {
                 <div className="toolbar-right">
                   <WarehouseStatus
                     lowStockItems={lowStockItems}
-                    onCreatePO={() => {
-                      if (!warehouseFilterId) {
-                        showNotification("Vui lòng chọn kho cụ thể trước khi nhập kho.", "warning");
-                        return;
-                      }
-                      setPoEntries(lowStockItems.map((it) => ({
-                        id: it.id,
-                        type: "ingredient",
-                        name: it.name,
-                        unit: it.unit,
-                      })));
-                      setPoOpen(true);
-                    }}
+                    onReceiveStock={openShortageReceipt}
                   />
                 </div>
               </div>
@@ -589,6 +593,7 @@ const StorageManagement = () => {
         currency={activeCurrency}
         usdToVndRate={usdToVndRate}
         onSubmit={async (rows) => {
+          if (!canWriteInventory) throw new Error("Bạn không có quyền nhập kho.");
           if (!warehouseFilterId) throw new Error("Vui lòng chọn kho cụ thể để nhập kho.");
           if (!rows?.length) throw new Error("Danh sách nhập kho đang trống.");
 

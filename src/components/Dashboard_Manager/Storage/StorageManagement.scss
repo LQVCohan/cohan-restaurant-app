@@ -457,6 +457,8 @@ $sm-danger: #b54747;
     }
 
     .toolbar-right {
+      width: 100%;
+      min-width: 0;
       justify-content: flex-start;
     }
   }

@@ -13,6 +13,8 @@ import { AuthContext } from "../../../context/AuthContext";
 const apolloMocks = vi.hoisted(() => ({
   warehouses: [{ id: "wh-1", name: "Kho chính", code: "MAIN", isActive: true }],
   createWarehouse: vi.fn(),
+  receiveStock: vi.fn(),
+  extraIngredients: [],
 }));
 
 vi.mock("@apollo/client", async () => {
@@ -26,6 +28,9 @@ vi.mock("@apollo/client", async () => {
     useMutation: vi.fn((mutation) => {
       if (operationName(mutation) === "CreateWarehouse") {
         return [apolloMocks.createWarehouse, { loading: false }];
+      }
+      if (operationName(mutation) === "ReceiveStock") {
+        return [apolloMocks.receiveStock, { loading: false }];
       }
       return [vi.fn(async () => ({ data: {} })), { loading: false }];
     }),
@@ -53,6 +58,7 @@ vi.mock("@apollo/client", async () => {
           data: {
             ingredients: [
               { id: "ing-1", name: "Gạo ST25", baseUnit: "kg", minStock: 5 },
+              ...apolloMocks.extraIngredients,
             ],
           },
           loading: false,
@@ -136,7 +142,14 @@ vi.mock("./components/inventory/InventoryAuditTab", () => ({
 }));
 
 vi.mock("./components/ingredients/QuickStockModal", () => ({
-  default: () => null,
+  default: ({ isOpen, entries, onSubmit }) => isOpen ? (
+    <section role="dialog" aria-label="Phiếu nhập kho">
+      {entries.map((entry) => <p key={entry.id}>{entry.name}</p>)}
+      <button type="button" onClick={() => onSubmit(entries.map((entry) => ({
+        ...entry, qty: 3, unitPrice: 90000,
+      })))}>Lưu nhập kho</button>
+    </section>
+  ) : null,
 }));
 
 const writableUser = {
@@ -164,6 +177,8 @@ beforeEach(() => {
   apolloMocks.warehouses = [
     { id: "wh-1", name: "Kho chính", code: "MAIN", isActive: true },
   ];
+  apolloMocks.extraIngredients = [];
+  apolloMocks.receiveStock.mockReset().mockResolvedValue({ data: { receiveStock: { id: "stock-1" } } });
   apolloMocks.createWarehouse.mockReset();
   apolloMocks.createWarehouse.mockImplementation(async ({ variables }) => {
     const createdWarehouse = {
@@ -212,6 +227,57 @@ describe("StorageManagement operations UI", () => {
     fireEvent.click(await screen.findByRole("tab", { name: /Kiểm kê/i }));
 
     expect(screen.getByText("Kiểm kê đang hiển thị")).toBeInTheDocument();
+  });
+
+  it("prioritizes an out-of-stock ingredient and submits only the selected ingredient", async () => {
+    apolloMocks.extraIngredients = [{ id: "ing-2", name: "Dầu ăn", baseUnit: "l", minStock: 5 }];
+    renderPage();
+
+    const trigger = await screen.findByRole("button", { name: "2 nguyên liệu cần bổ sung" });
+    fireEvent.click(trigger);
+    const list = screen.getByRole("list", { name: "Nguyên liệu cần bổ sung" });
+    const rows = within(list).getAllByRole("listitem");
+    expect(rows[0]).toHaveTextContent("Dầu ăn");
+    expect(rows[0]).toHaveTextContent("Hết hàng");
+    expect(rows[1]).toHaveTextContent("Gạo ST25");
+    const receiveOil = within(rows[0]).getByRole("button", { name: "Nhập kho Dầu ăn" });
+
+    receiveOil.focus();
+    fireEvent.keyDown(receiveOil, { key: "Escape" });
+    expect(trigger).toHaveFocus();
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole("button", { name: "Nhập kho Dầu ăn" }));
+    const receipt = screen.getByRole("dialog", { name: "Phiếu nhập kho" });
+    expect(receipt).toHaveTextContent("Dầu ăn");
+    expect(receipt).not.toHaveTextContent("Gạo ST25");
+    fireEvent.click(within(receipt).getByRole("button", { name: "Lưu nhập kho" }));
+
+    await waitFor(() => expect(apolloMocks.receiveStock).toHaveBeenCalledTimes(1));
+    expect(apolloMocks.receiveStock).toHaveBeenCalledWith({
+      variables: expect.objectContaining({
+        restaurantId: "res-1", warehouseId: "wh-1",
+        ingredientId: "ing-2", qty: 3, costPerBaseUnit: 30000,
+      }),
+    });
+
+    await waitFor(() => expect(receipt).not.toBeInTheDocument());
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole("button", { name: "Nhập tất cả (2)" }));
+    const batch = screen.getByRole("dialog", { name: "Phiếu nhập kho" });
+    expect(batch).toHaveTextContent("Dầu ăn");
+    expect(batch).toHaveTextContent("Gạo ST25");
+  });
+
+  it("shows shortage quantities to viewers without providing stock write actions", async () => {
+    renderPage({ id: "viewer-1", permissions: ["inventory.read"] });
+    fireEvent.click(await screen.findByRole("button", { name: "1 nguyên liệu cần bổ sung" }));
+
+    const list = screen.getByRole("list", { name: "Nguyên liệu cần bổ sung" });
+    expect(list).toHaveTextContent("Còn 2 kg");
+    expect(within(list).queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Nhập tất cả/ })).not.toBeInTheDocument();
   });
 
   it("offers Kho chính setup when a legacy restaurant has no warehouse", async () => {

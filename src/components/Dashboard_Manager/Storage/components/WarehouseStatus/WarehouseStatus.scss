@@ -65,21 +65,6 @@ $gold: #c5a47e;
 
     .warning-icon {
       color: $red-warning;
-      animation: shake 2s infinite; // Rung nhẹ để gây chú ý
-    }
-
-    /* Hiệu ứng Pulse (Vòng tròn tỏa ra) */
-    .pulse-ring {
-      position: absolute;
-      left: 14px;
-      top: 50%;
-      transform: translateY(-50%);
-      width: 10px;
-      height: 10px;
-      background: rgba($red-warning, 0.5);
-      border-radius: 50%;
-      animation: pulse-animation 2s infinite;
-      z-index: 0;
     }
   }
 
@@ -111,34 +96,6 @@ $gold: #c5a47e;
       transform: rotate(45deg);
       border-left: 1px solid #e2e8f0;
       border-top: 1px solid #e2e8f0;
-    }
-  }
-
-  /* Hover vào wrapper thì hiện dropdown */
-  &.warning:hover .status-dropdown {
-    opacity: 1;
-    visibility: visible;
-    transform: translateY(0);
-  }
-
-  /* Nội dung Dropdown */
-  .dropdown-header {
-    padding: 12px 16px;
-    background: #fff1f2; // Đỏ rất nhạt
-    border-bottom: 1px solid #fee2e2;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-weight: 700;
-    font-size: 0.85rem;
-    color: #991b1b;
-
-    .count-badge {
-      background: $red-warning;
-      color: white;
-      padding: 2px 8px;
-      border-radius: 99px;
-      font-size: 0.75rem;
     }
   }
 
@@ -201,38 +158,6 @@ $gold: #c5a47e;
   }
 }
 
-/* Animations */
-@keyframes pulse-animation {
-  0% {
-    transform: translateY(-50%) scale(1);
-    opacity: 0.8;
-  }
-  100% {
-    transform: translateY(-50%) scale(3);
-    opacity: 0;
-  }
-}
-
-@keyframes shake {
-  0%,
-  100% {
-    transform: rotate(0);
-  }
-  10%,
-  30%,
-  50%,
-  70%,
-  90% {
-    transform: rotate(-2deg);
-  }
-  20%,
-  40%,
-  60%,
-  80% {
-    transform: rotate(2deg);
-  }
-}
-
 .warehouse-status-wrapper {
   margin-left: 0;
   z-index: 5;
@@ -245,24 +170,15 @@ $gold: #c5a47e;
 
   &.warning .warning-icon {
     color: #d97706;
-    animation: none;
   }
 
-  &.warning .pulse-ring {
-    background: rgba(217, 119, 6, 0.28);
-  }
-
-  .dropdown-footer button:focus-visible {
-    outline: 3px solid rgba(197, 164, 126, 0.28);
-    outline-offset: 2px;
-  }
 }
 
 /* --- Premium warehouse health badge --- */
 .warehouse-status-wrapper {
   .status-badge {
     appearance: none;
-    min-height: 42px;
+    min-height: 44px;
     border-radius: 999px;
     font-family: inherit;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.78), 0 12px 26px rgba(62, 47, 30, 0.08);
@@ -312,7 +228,6 @@ $gold: #c5a47e;
     transform: translateY(0);
   }
 
-  .dropdown-header,
   .dropdown-footer {
     background: rgba(255, 248, 236, 0.78);
     border-color: rgba(122, 95, 61, 0.12);
@@ -334,6 +249,60 @@ $gold: #c5a47e;
     &:disabled {
       opacity: 0.48;
       cursor: not-allowed;
+    }
+  }
+}
+
+.warehouse-status-wrapper {
+  .warning-item {
+    gap: 8px;
+  }
+
+  .warning-item__details {
+    display: grid;
+    justify-items: start;
+    gap: 4px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .warning-item__action {
+    flex: 0 0 56px;
+    min-width: 0;
+    min-height: 44px;
+    border: 1px solid #a7b9b1;
+    border-radius: 8px;
+    background: #fff;
+    color: #234d40;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .dropdown-footer button {
+    min-height: 44px;
+  }
+
+  :is(.warning-item__action, .dropdown-footer button):focus-visible {
+    outline: 2px solid #234d40;
+    outline-offset: 2px;
+  }
+}
+
+@media (max-width: 768px) {
+  .warehouse-status-wrapper {
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+
+    .status-dropdown {
+      position: static;
+      width: 100%;
+      margin-top: 8px;
+
+      &::before {
+        content: none;
+      }
     }
   }
 }
