@@ -4,7 +4,9 @@
 
 ## Cập nhật ngày 04/12/2026 (UTC+7)
 
-- Biểu mẫu tạo và sửa kho báo lỗi ngay dưới ô Tên kho và đưa tiêu điểm đến ô này khi tên để trống. Sau khi lưu hoặc hủy, tiêu điểm trở về nút Thêm kho hoặc Sửa kho đã mở biểu mẫu. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-04-warehouse-form-feedback.md)
+- Khi máy chủ từ chối tạo hoặc cập nhật kho, biểu mẫu hiển thị lỗi ngay trên nút Lưu, giữ dữ liệu đã nhập và đưa tiêu điểm về nút để người dùng có thể thử lại. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-04-warehouse-save-error.md)
+
+- Biểu mẫu tạo và sửa kho báo lỗi ngay dưới ô Tên kho và đưa tiêu điểm đến ô này khi tên để trống. Sau khi lưu hoặc hủy, tiêu điểm trở về nút Thêm kho hoặc Sửa kho đã mở biểu mẫu. CI frontend và backend đều qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-04-warehouse-form-feedback.md) · [CI main](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/47285568957)
 
 - Hộp quản lý kho tự đưa tiêu điểm bàn phím vào hộp khi mở. Các điều khiển phía sau tạm ngừng nhận tiêu điểm. Khi đóng, tiêu điểm trở lại nút mở. CI frontend và backend đều qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-04-warehouse-dialog-keyboard.md) · [CI main](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/47284369725)
 

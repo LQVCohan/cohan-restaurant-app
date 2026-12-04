@@ -7,6 +7,7 @@ async function openInventoryAudit(page, {
   documents = [],
   initialStock = [],
   showAudit = true,
+  warehouseUpdateError = null,
 } = {}) {
   await installSmokeApiMocks(page, { authRole: "manager" });
   const restaurantId = TEST_RESTAURANT.id;
@@ -44,6 +45,9 @@ async function openInventoryAudit(page, {
       case "Warehouses": data = { warehouses: [warehouse] }; break;
       case "UpdateWarehouse": {
         warehouseUpdates.push(variables.input);
+        if (warehouseUpdateError && warehouseUpdates.length === 1) {
+          return route.fulfill({ json: { errors: [{ message: warehouseUpdateError }] } });
+        }
         warehouse = { ...warehouse, ...variables.input };
         data = { updateWarehouse: warehouse };
         break;
@@ -275,6 +279,38 @@ test.describe("mobile warehouse actions", () => {
     ]);
     await close.tap();
     await expect(dialog).toBeHidden();
+  });
+
+  test("shows a warehouse save error by the button and retries with the same draft", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 420 });
+    const { warehouse, warehouseUpdates } = await openInventoryAudit(page, {
+      showAudit: false,
+      warehouseUpdateError: "Temporary update failure",
+    });
+    await page.getByRole("button", { name: "Quản lý 1 kho hiện tại" }).tap();
+    const dialog = page.getByRole("dialog", { name: "Quản lý danh sách kho" });
+    const edit = dialog.getByRole("button", { name: "Sửa kho Kho chính" });
+    await edit.tap();
+    const address = dialog.getByLabel("Vị trí / địa chỉ");
+    await address.fill("Khu sơ chế");
+
+    const save = dialog.getByRole("button", { name: "Lưu thay đổi" });
+    await save.tap();
+    const error = dialog.getByRole("alert");
+    await expect(error).toBeInViewport({ ratio: 1 });
+    await expect(save).toBeInViewport({ ratio: 1 });
+    await expect(error).toHaveText("Không thể cập nhật kho. Vui lòng thử lại.");
+    await expect(save).toHaveAccessibleDescription("Không thể cập nhật kho. Vui lòng thử lại.");
+    await expect(save).toBeFocused();
+    await expect(address).toHaveValue("Khu sơ chế");
+
+    await save.press("Enter");
+    await expect(dialog.getByRole("status")).toHaveText("Đã cập nhật thông tin kho.");
+    await expect(error).toHaveCount(0);
+    await expect(dialog.getByText("MAIN · Khu sơ chế", { exact: true })).toBeVisible();
+    await expect(edit).toBeFocused();
+    const input = { id: warehouse.id, name: "Kho chính", code: "MAIN", address: "Khu sơ chế" };
+    expect(warehouseUpdates).toEqual([input, input]);
   });
 
   test("keeps warehouse selection visible and opens currency settings on demand", async ({ page }) => {

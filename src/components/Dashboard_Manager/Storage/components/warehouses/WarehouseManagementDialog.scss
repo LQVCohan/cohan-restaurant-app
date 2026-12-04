@@ -236,7 +236,14 @@
 
 .warehouse-manager-form__actions {
   display: flex;
-  justify-content: flex-end;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+
+  .warehouse-manager-form__error {
+    align-self: stretch;
+    margin: 0;
+  }
 }
 
 .warehouse-manager-list {

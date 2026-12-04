@@ -52,10 +52,13 @@ export default function WarehouseManagementDialog({
   const [form, setForm] = useState(EMPTY_FORM);
   const [feedback, setFeedback] = useState(null);
   const [nameInvalid, setNameInvalid] = useState(false);
+  const [saveError, setSaveError] = useState("");
   const dialogRef = useRef(null);
   const nameInputRef = useRef(null);
   const formTriggerRef = useRef(null);
+  const saveButtonRef = useRef(null);
   const nameErrorId = useId();
+  const saveErrorId = useId();
 
   const [createWarehouse, { loading: creating }] = useMutation(CREATE_WAREHOUSE);
   const [updateWarehouse, { loading: updating }] = useMutation(UPDATE_WAREHOUSE);
@@ -69,6 +72,7 @@ export default function WarehouseManagementDialog({
     setForm(EMPTY_FORM);
     setFeedback(null);
     setNameInvalid(false);
+    setSaveError("");
     formTriggerRef.current = null;
   }, [open]);
 
@@ -78,6 +82,10 @@ export default function WarehouseManagementDialog({
     formTriggerRef.current = null;
     if (trigger?.isConnected) trigger.focus();
   }, [busy, formOpen, open]);
+
+  useEffect(() => {
+    if (saveError && !busy) saveButtonRef.current?.focus();
+  }, [busy, saveError]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -106,12 +114,14 @@ export default function WarehouseManagementDialog({
     setEditingId(null);
     setForm(EMPTY_FORM);
     setNameInvalid(false);
+    setSaveError("");
   };
 
   const openForm = (trigger, warehouse) => {
     formTriggerRef.current = trigger;
     setFeedback(null);
     setNameInvalid(false);
+    setSaveError("");
     setEditingId(warehouse?.id ?? null);
     setForm(warehouse ? {
       name: warehouse.name || "",
@@ -124,6 +134,7 @@ export default function WarehouseManagementDialog({
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    setSaveError("");
     const name = form.name.trim();
     if (!name) {
       setNameInvalid(true);
@@ -164,13 +175,12 @@ export default function WarehouseManagementDialog({
       }
       resetForm();
     } catch (error) {
-      setFeedback({
-        tone: "error",
-        message: getInventoryActionErrorMessage(
-          error,
-          editingId ? "Không thể cập nhật kho." : "Không thể tạo kho.",
-        ),
-      });
+      setSaveError(getInventoryActionErrorMessage(
+        error,
+        editingId
+          ? "Không thể cập nhật kho. Vui lòng thử lại."
+          : "Không thể tạo kho. Vui lòng thử lại.",
+      ));
     }
   };
 
@@ -354,7 +364,18 @@ export default function WarehouseManagementDialog({
               </label>
 
               <div className="warehouse-manager-form__actions">
-                <button type="submit" className="sm-btn primary" disabled={busy || !restaurantId}>
+                {saveError && (
+                  <p className="warehouse-manager-form__error" id={saveErrorId} role="alert">
+                    {saveError}
+                  </p>
+                )}
+                <button
+                  ref={saveButtonRef}
+                  type="submit"
+                  className="sm-btn primary"
+                  disabled={busy || !restaurantId}
+                  aria-describedby={saveError ? saveErrorId : undefined}
+                >
                   {busy ? <Loader2 size={17} className="spin" /> : null}
                   {editingId ? "Lưu thay đổi" : "Tạo kho"}
                 </button>
