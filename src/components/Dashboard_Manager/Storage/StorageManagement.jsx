@@ -506,8 +506,8 @@ const StorageManagement = () => {
         <section className="sm-kpi-section" aria-label="Chỉ số vận hành kho">
           {storageKpis.map((item) => (
             <article className={`sm-kpi-card sm-kpi-card--${item.tone}`} key={item.id}>
-              <div className="sm-kpi-card__icon">{item.icon}</div>
-              <div>
+              <div className="sm-kpi-card__icon" aria-hidden="true">{item.icon}</div>
+              <div className="sm-kpi-card__details">
                 <p className="sm-kpi-card__label">{item.label}</p>
                 <strong className="sm-kpi-card__value">
                   {Number(item.value || 0).toLocaleString("vi-VN")}

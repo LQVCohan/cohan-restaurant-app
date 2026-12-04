@@ -197,6 +197,29 @@ test.describe("mobile stock warnings", () => {
     });
 
     const trigger = page.getByRole("button", { name: "2 nguyên liệu cần bổ sung" });
+    await expect(trigger).toBeVisible();
+    const subtitle = await page.getByText("Theo dõi tồn, nhập xuất", { exact: false }).boundingBox();
+    const header = await page.locator(".sm-header-card").boundingBox();
+    expect(subtitle.x + subtitle.width).toBeLessThanOrEqual(header.x + header.width);
+
+    const indicators = page.getByRole("region", { name: "Chỉ số vận hành kho" });
+    const cards = indicators.getByRole("article");
+    await expect(cards).toHaveCount(4);
+    for (const [label, count] of [
+      ["Tổng nguyên liệu", "2"],
+      ["Sắp hết", "2"],
+      ["Hết hàng", "1"],
+      ["Kho đang có", "1"],
+    ]) {
+      const card = cards.filter({ has: page.getByText(label, { exact: true }) });
+      await expect(card.getByText(count, { exact: true })).toBeVisible();
+      const cardBounds = await card.boundingBox();
+      const labelBounds = await card.getByText(label, { exact: true }).boundingBox();
+      expect(cardBounds.height).toBeLessThanOrEqual(136);
+      expect(cardBounds.x + cardBounds.width).toBeLessThanOrEqual(320);
+      expect(labelBounds.width).toBeGreaterThan(cardBounds.width * 0.75);
+    }
+
     await trigger.tap();
     await expect(trigger).toHaveAttribute("aria-expanded", "true");
     const list = page.getByRole("list", { name: "Nguyên liệu cần bổ sung" });
@@ -223,5 +246,10 @@ test.describe("mobile stock warnings", () => {
     await page.getByRole("button", { name: "1 nguyên liệu cần bổ sung" }).tap();
     await expect(list.getByRole("listitem")).toHaveCount(1);
     await expect(list.getByText("Gạo tám")).toBeVisible();
+    await expect(cards.filter({ hasText: "Hết hàng" }).getByText("0", { exact: true })).toBeVisible();
+    expect(await cards.evaluateAll((items) => new Set(items.map((item) => item.offsetTop)).size)).toBe(2);
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    expect(await cards.evaluateAll((items) => new Set(items.map((item) => item.offsetTop)).size)).toBe(1);
   });
 });

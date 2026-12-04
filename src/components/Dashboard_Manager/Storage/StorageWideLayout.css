@@ -20,7 +20,7 @@
 }
 
 .storage-management .title-wrapper {
-  min-width: 360px !important;
+  min-width: min(100%, 360px) !important;
 }
 
 .storage-management .actions-wrapper {
@@ -146,5 +146,53 @@
   .storage-management .sl-grid,
   .storage-management .rl-grid {
     grid-template-columns: 1fr !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .storage-management .sm-kpi-section {
+    gap: 8px !important;
+  }
+
+  .storage-management .sm-kpi-section .sm-kpi-card {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    gap: 6px 8px;
+    min-height: 0 !important;
+    padding: 10px !important;
+  }
+
+  .storage-management .sm-kpi-card__details {
+    display: contents;
+  }
+
+  .storage-management .sm-kpi-card .sm-kpi-card__icon {
+    grid-row: 2;
+    grid-column: 1;
+    width: 26px !important;
+    height: 26px !important;
+    border-radius: 8px !important;
+  }
+
+  .storage-management .sm-kpi-card__label,
+  .storage-management .sm-kpi-card__helper {
+    grid-column: 1 / -1;
+  }
+
+  .storage-management .sm-kpi-card__label {
+    grid-row: 1;
+  }
+
+  .storage-management .sm-kpi-card__value {
+    grid-row: 2;
+    grid-column: 2;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .storage-management .sm-kpi-card__helper {
+    grid-row: 3;
+    align-self: start;
+    line-height: 1.3;
   }
 }
