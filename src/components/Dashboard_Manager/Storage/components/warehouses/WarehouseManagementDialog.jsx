@@ -2,13 +2,13 @@ import React, { useContext, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useMutation } from "@apollo/client";
 import {
+  Archive,
   CheckCircle2,
   Hash,
   Loader2,
   MapPin,
   Pencil,
   Plus,
-  Trash2,
   Warehouse,
   X,
 } from "lucide-react";
@@ -27,6 +27,11 @@ import {
 import "./WarehouseManagementDialog.scss";
 
 const EMPTY_FORM = Object.freeze({ name: "", code: "", address: "" });
+const LAST_WAREHOUSE_NOTICE = "Hãy thêm kho khác trước khi ngừng sử dụng kho hoạt động cuối cùng.";
+const RETIREMENT_ERRORS = new Map([
+  ["WAREHOUSE_HAS_STOCK", "Kho còn tồn hoặc hàng đang được giữ. Hãy chuyển hoặc xử lý hết hàng trước."],
+  ["LAST_ACTIVE_WAREHOUSE", LAST_WAREHOUSE_NOTICE],
+]);
 
 const formatCreatedAt = (value) => {
   if (!value) return "Chưa xác định";
@@ -58,13 +63,22 @@ export default function WarehouseManagementDialog({
   const nameInputRef = useRef(null);
   const formTriggerRef = useRef(null);
   const saveButtonRef = useRef(null);
+  const retirementNoticeRef = useRef(null);
   const nameErrorId = useId();
   const saveErrorId = useId();
+  const retirementNoticeId = useId();
 
   const [createWarehouse, { loading: creating }] = useMutation(CREATE_WAREHOUSE);
   const [updateWarehouse, { loading: updating }] = useMutation(UPDATE_WAREHOUSE);
   const [deleteWarehouse, { loading: deleting }] = useMutation(DELETE_WAREHOUSE);
   const busy = creating || updating || deleting;
+  const lastActiveWarehouse = warehouses.length === 1;
+
+  useEffect(() => {
+    if (feedback?.warehouseId && !busy) {
+      retirementNoticeRef.current?.scrollIntoView({ block: "nearest" });
+    }
+  }, [busy, feedback]);
 
   useEffect(() => {
     if (open) return;
@@ -192,17 +206,11 @@ export default function WarehouseManagementDialog({
     }
   };
 
-  const handleDelete = async (warehouse) => {
-    if (warehouses.length <= 1) {
-      setFeedback({
-        tone: "error",
-        message: "Nhà hàng phải còn ít nhất một kho đang hoạt động.",
-      });
-      return;
-    }
+  const handleRetire = async (warehouse) => {
+    if (busy || lastActiveWarehouse) return;
 
     const confirmed = window.confirm(
-      `Xóa kho “${warehouse.name}”? Kho chỉ có thể xóa khi không còn tồn kho.`,
+      `Ngừng sử dụng kho “${warehouse.name}”? Kho sẽ rời danh sách đang hoạt động.`,
     );
     if (!confirmed) return;
 
@@ -213,7 +221,7 @@ export default function WarehouseManagementDialog({
         refetchQueries,
         awaitRefetchQueries: true,
       });
-      if (!data?.deleteWarehouse) throw new Error("Không tìm thấy kho cần xóa.");
+      if (!data?.deleteWarehouse) throw new Error("Không tìm thấy kho cần ngừng sử dụng.");
 
       if (String(selectedWarehouseId) === String(warehouse.id)) {
         const replacement = warehouses.find(
@@ -221,14 +229,15 @@ export default function WarehouseManagementDialog({
         );
         onSelectWarehouse?.(replacement?.id || null);
       }
-      setFeedback({ tone: "success", message: "Đã xóa kho." });
+      setFeedback({ tone: "success", message: "Đã ngừng sử dụng kho." });
       if (editingId === warehouse.id) resetForm();
     } catch (error) {
       setFeedback({
         tone: "error",
-        message: getInventoryActionErrorMessage(
+        warehouseId: warehouse.id,
+        message: RETIREMENT_ERRORS.get(getGraphQLErrorCode(error)) || getInventoryActionErrorMessage(
           error,
-          "Không thể xóa kho. Hãy chuyển hoặc xử lý hết tồn kho trước.",
+          "Không thể ngừng sử dụng kho. Vui lòng thử lại.",
         ),
       });
     }
@@ -288,7 +297,7 @@ export default function WarehouseManagementDialog({
             ) : null}
           </div>
 
-          {feedback ? (
+          {feedback && !feedback.warehouseId ? (
             <div
               className={`warehouse-manager-feedback warehouse-manager-feedback--${feedback.tone}`}
               role={feedback.tone === "error" ? "alert" : "status"}
@@ -300,7 +309,7 @@ export default function WarehouseManagementDialog({
 
           {!canWriteInventory ? (
             <p className="warehouse-manager-readonly">
-              Bạn đang xem danh sách kho. Cần quyền quản lý kho để tạo, sửa hoặc xóa.
+              Bạn đang xem danh sách kho. Cần quyền quản lý kho để tạo, sửa hoặc ngừng sử dụng.
             </p>
           ) : null}
 
@@ -395,6 +404,8 @@ export default function WarehouseManagementDialog({
             {warehouses.length ? (
               warehouses.map((warehouse, index) => {
                 const selected = String(selectedWarehouseId) === String(warehouse.id);
+                const rowError = feedback?.warehouseId === warehouse.id ? feedback.message : "";
+                const notice = rowError || (canWriteInventory && lastActiveWarehouse ? LAST_WAREHOUSE_NOTICE : "");
                 return (
                   <article
                     key={warehouse.id}
@@ -430,20 +441,26 @@ export default function WarehouseManagementDialog({
                         </button>
                         <button
                           type="button"
-                          className="warehouse-manager-icon-button warehouse-manager-icon-button--danger"
-                          onClick={() => handleDelete(warehouse)}
-                          disabled={busy || warehouses.length <= 1}
-                          aria-label={`Xóa kho ${warehouse.name}`}
-                          title={
-                            warehouses.length <= 1
-                              ? "Nhà hàng phải còn ít nhất một kho"
-                              : "Chỉ xóa được kho không còn tồn"
-                          }
+                          className="warehouse-manager-icon-button warehouse-manager-icon-button--danger warehouse-manager-retire-button"
+                          onClick={() => handleRetire(warehouse)}
+                          disabled={busy || lastActiveWarehouse}
+                          aria-label={`Ngừng sử dụng kho ${warehouse.name}`}
+                          aria-describedby={notice ? retirementNoticeId : undefined}
                         >
-                          <Trash2 size={17} />
+                          <Archive size={17} aria-hidden="true" /> Ngừng sử dụng
                         </button>
                       </div>
                     ) : null}
+                    {notice && (
+                      <p
+                        className={`warehouse-manager-row__notice${rowError ? " warehouse-manager-feedback--error" : ""}`}
+                        id={retirementNoticeId}
+                        role={rowError ? "alert" : undefined}
+                        ref={rowError ? retirementNoticeRef : null}
+                      >
+                        {notice}
+                      </p>
+                    )}
                   </article>
                 );
               })

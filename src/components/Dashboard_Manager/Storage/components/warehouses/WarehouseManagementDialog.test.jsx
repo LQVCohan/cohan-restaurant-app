@@ -158,7 +158,11 @@ describe("WarehouseManagementDialog", () => {
   it("protects the final warehouse and keeps read-only users view-only", () => {
     const { rerender } = renderDialog({ rows: [warehouses[0]] });
 
-    expect(screen.getByRole("button", { name: "Xóa kho Kho chính" })).toBeDisabled();
+    const retire = screen.getByRole("button", { name: "Ngừng sử dụng kho Kho chính" });
+    expect(retire).toBeDisabled();
+    expect(retire).toHaveAccessibleDescription(
+      "Hãy thêm kho khác trước khi ngừng sử dụng kho hoạt động cuối cùng.",
+    );
 
     rerender(
       <AuthContext.Provider value={{ user: { id: "viewer-1", permissions: ["inventory.read"] } }}>

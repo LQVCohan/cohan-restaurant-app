@@ -37,6 +37,7 @@ async function assertWarehouseCanBeRetired(existing) {
   if (stockRows > 0) {
     throw new GraphQLError(
       "Không thể xóa hoặc ngừng kho đang có tồn. Hãy chuyển hoặc xử lý hết hàng trước.",
+      { extensions: { code: "WAREHOUSE_HAS_STOCK" } },
     );
   }
 
@@ -45,7 +46,9 @@ async function assertWarehouseCanBeRetired(existing) {
     isActive: true,
   });
   if (existing.isActive !== false && activeWarehouses <= 1) {
-    throw new GraphQLError("Nhà hàng phải còn ít nhất một kho đang hoạt động.");
+    throw new GraphQLError("Nhà hàng phải còn ít nhất một kho đang hoạt động.", {
+      extensions: { code: "LAST_ACTIVE_WAREHOUSE" },
+    });
   }
 }
 

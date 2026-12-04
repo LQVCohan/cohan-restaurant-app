@@ -84,8 +84,25 @@ describe("multi-warehouse inventory flow", () => {
 
     await expect(
       mutation.deleteWarehouse(null, { id: sourceWarehouseId }, { user: { id: "manager-1" } }),
-    ).rejects.toThrow("ít nhất một kho");
-    expect(modelMocks.Warehouse.deleteOne).not.toHaveBeenCalled();
+    ).rejects.toMatchObject({ extensions: { code: "LAST_ACTIVE_WAREHOUSE" } });
+    expect(modelMocks.Warehouse.findByIdAndUpdate).not.toHaveBeenCalled();
+  });
+
+  it("blocks retirement while a warehouse contains stock or reservations", async () => {
+    modelMocks.Warehouse.findById.mockReturnValue({
+      lean: vi.fn().mockResolvedValue({ _id: sourceWarehouseId, restaurantId, isActive: true }),
+    });
+    modelMocks.StockItem.countDocuments.mockResolvedValue(1);
+
+    const mutation = (await import("../../graphql/resolvers/inventory/warehouse.mutation.js")).default;
+    await expect(
+      mutation.deleteWarehouse(null, { id: sourceWarehouseId }, { user: { id: "manager-1" } }),
+    ).rejects.toMatchObject({ extensions: { code: "WAREHOUSE_HAS_STOCK" } });
+    expect(modelMocks.StockItem.countDocuments).toHaveBeenCalledWith({
+      warehouseId: sourceWarehouseId,
+      $or: [{ onHand: { $ne: 0 } }, { reserved: { $ne: 0 } }],
+    });
+    expect(modelMocks.Warehouse.findByIdAndUpdate).not.toHaveBeenCalled();
   });
 
   it("reports the warehouse name conflict code on both create and update", async () => {

@@ -8,6 +8,7 @@ async function openInventoryAudit(page, {
   initialStock = [],
   showAudit = true,
   warehouseUpdateError = null,
+  warehouseRetirementError = null,
 } = {}) {
   await installSmokeApiMocks(page, { authRole: "manager" });
   const restaurantId = TEST_RESTAURANT.id;
@@ -42,7 +43,16 @@ async function openInventoryAudit(page, {
           { id: "oil", name: "Dầu ăn", sku: "DAU-02", baseUnit: "l", minStock: 5, conversions: [] },
         ] };
         break;
-      case "Warehouses": data = { warehouses: [warehouse] }; break;
+      case "Warehouses":
+        data = {
+          warehouses: warehouseRetirementError
+            ? [warehouse, { ...warehouse, id: "warehouse-2", name: "Kho lạnh", code: "COLD" }]
+            : [warehouse],
+        };
+        break;
+      case "DeleteWarehouse":
+        if (!warehouseRetirementError) return route.fallback();
+        return route.fulfill({ json: { errors: [warehouseRetirementError] } });
       case "UpdateWarehouse": {
         warehouseUpdates.push(variables.input);
         if (warehouseUpdateError && warehouseUpdates.length === 1) {
@@ -352,6 +362,39 @@ test.describe("mobile warehouse actions", () => {
       { ...values, name: "Kho lạnh" },
       { ...values, name: "Kho sơ chế" },
     ]);
+  });
+
+  test("explains a blocked warehouse retirement next to the affected row", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 420 });
+    const { warehouse } = await openInventoryAudit(page, {
+      showAudit: false,
+      warehouseRetirementError: {
+        message: "Warehouse still holds stock",
+        extensions: { code: "WAREHOUSE_HAS_STOCK" },
+      },
+    });
+    await page.getByRole("button", { name: "Quản lý 2 kho hiện tại" }).tap();
+    const management = page.getByRole("dialog", { name: "Quản lý danh sách kho" });
+    const row = management.getByRole("article").filter({ hasText: "Kho chính" });
+    const retire = row.getByRole("button", { name: "Ngừng sử dụng kho Kho chính" });
+    const edit = row.getByRole("button", { name: "Sửa kho Kho chính" });
+    await expect(retire).toBeEnabled();
+    const rowBounds = await row.boundingBox();
+    const editBounds = await edit.boundingBox();
+    const retireBounds = await retire.boundingBox();
+    expect(editBounds.x).toBeGreaterThanOrEqual(rowBounds.x);
+    expect(retireBounds.x + retireBounds.width).toBeLessThanOrEqual(rowBounds.x + rowBounds.width);
+    const response = page.waitForResponse((result) =>
+      result.url().endsWith("/graphql") && result.request().postDataJSON()?.operationName === "DeleteWarehouse",
+    );
+    page.once("dialog", (confirmation) => confirmation.accept());
+    await retire.tap();
+    expect((await response).request().postDataJSON().variables).toEqual({ id: warehouse.id });
+    const notice = row.getByRole("alert");
+    await expect(notice).toHaveText("Kho còn tồn hoặc hàng đang được giữ. Hãy chuyển hoặc xử lý hết hàng trước.");
+    await expect(notice).toBeInViewport({ ratio: 0.99 });
+    await expect(retire).toHaveAccessibleDescription(await notice.innerText());
+    await expect(management.getByRole("article")).toHaveCount(2);
   });
 
   test("keeps warehouse selection visible and opens currency settings on demand", async ({ page }) => {
