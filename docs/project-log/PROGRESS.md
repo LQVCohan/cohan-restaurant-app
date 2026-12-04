@@ -4,7 +4,9 @@
 
 ## Cập nhật ngày 04/12/2026 (UTC+7)
 
-- Khi máy chủ từ chối tạo hoặc cập nhật kho, biểu mẫu hiển thị lỗi ngay trên nút Lưu, giữ dữ liệu đã nhập và đưa tiêu điểm về nút để người dùng có thể thử lại. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-04-warehouse-save-error.md)
+- Khi tạo hoặc sửa kho gặp tên trùng, lỗi hiện dưới ô Tên kho và tiêu điểm trở về ô này. Người dùng có thể đổi tên rồi lưu với mã kho và địa chỉ đã nhập. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-04-warehouse-name-conflict.md)
+
+- Khi máy chủ từ chối tạo hoặc cập nhật kho, biểu mẫu hiển thị lỗi ngay trên nút Lưu, giữ dữ liệu đã nhập và đưa tiêu điểm về nút để người dùng có thể thử lại. CI frontend và backend đều qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-04-warehouse-save-error.md) · [CI main](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/47290619961)
 
 - Biểu mẫu tạo và sửa kho báo lỗi ngay dưới ô Tên kho và đưa tiêu điểm đến ô này khi tên để trống. Sau khi lưu hoặc hủy, tiêu điểm trở về nút Thêm kho hoặc Sửa kho đã mở biểu mẫu. CI frontend và backend đều qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-04-warehouse-form-feedback.md) · [CI main](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/47285568957)
 

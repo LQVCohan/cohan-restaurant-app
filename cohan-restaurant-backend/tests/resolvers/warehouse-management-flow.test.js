@@ -2,8 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const modelMocks = vi.hoisted(() => ({
   Warehouse: {
+    create: vi.fn(),
     find: vi.fn(),
     findById: vi.fn(),
+    findByIdAndUpdate: vi.fn(),
     countDocuments: vi.fn(),
     deleteOne: vi.fn(),
   },
@@ -84,6 +86,29 @@ describe("multi-warehouse inventory flow", () => {
       mutation.deleteWarehouse(null, { id: sourceWarehouseId }, { user: { id: "manager-1" } }),
     ).rejects.toThrow("ít nhất một kho");
     expect(modelMocks.Warehouse.deleteOne).not.toHaveBeenCalled();
+  });
+
+  it("reports the warehouse name conflict code on both create and update", async () => {
+    const conflict = Object.assign(new Error("Duplicate warehouse name"), { code: 11000 });
+    modelMocks.Warehouse.create.mockRejectedValueOnce(conflict);
+    modelMocks.Warehouse.findById.mockReturnValueOnce({
+      lean: vi.fn().mockResolvedValue({ _id: sourceWarehouseId, restaurantId, isActive: true }),
+    });
+    modelMocks.Warehouse.findByIdAndUpdate.mockReturnValueOnce({
+      lean: vi.fn().mockRejectedValue(conflict),
+    });
+
+    const mutation = (await import("../../graphql/resolvers/inventory/warehouse.mutation.js")).default;
+    const context = { user: { id: "manager-1" } };
+    const name = "Kho lạnh";
+    const expectedError = {
+      message: "Tên kho đã tồn tại trong nhà hàng này.",
+      extensions: { code: "DUPLICATE_WAREHOUSE_NAME" },
+    };
+    await expect(mutation.createWarehouse(null, { input: { restaurantId, name } }, context))
+      .rejects.toMatchObject(expectedError);
+    await expect(mutation.updateWarehouse(null, { input: { id: sourceWarehouseId, name } }, context))
+      .rejects.toMatchObject(expectedError);
   });
 
   it("rejects transfer to the same warehouse before writing", async () => {

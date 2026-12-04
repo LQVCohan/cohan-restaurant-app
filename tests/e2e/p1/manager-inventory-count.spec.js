@@ -46,7 +46,7 @@ async function openInventoryAudit(page, {
       case "UpdateWarehouse": {
         warehouseUpdates.push(variables.input);
         if (warehouseUpdateError && warehouseUpdates.length === 1) {
-          return route.fulfill({ json: { errors: [{ message: warehouseUpdateError }] } });
+          return route.fulfill({ json: { errors: [warehouseUpdateError] } });
         }
         warehouse = { ...warehouse, ...variables.input };
         data = { updateWarehouse: warehouse };
@@ -285,7 +285,7 @@ test.describe("mobile warehouse actions", () => {
     await page.setViewportSize({ width: 320, height: 420 });
     const { warehouse, warehouseUpdates } = await openInventoryAudit(page, {
       showAudit: false,
-      warehouseUpdateError: "Temporary update failure",
+      warehouseUpdateError: { message: "Temporary update failure" },
     });
     await page.getByRole("button", { name: "Quản lý 1 kho hiện tại" }).tap();
     const dialog = page.getByRole("dialog", { name: "Quản lý danh sách kho" });
@@ -311,6 +311,47 @@ test.describe("mobile warehouse actions", () => {
     await expect(edit).toBeFocused();
     const input = { id: warehouse.id, name: "Kho chính", code: "MAIN", address: "Khu sơ chế" };
     expect(warehouseUpdates).toEqual([input, input]);
+  });
+
+  test("shows a duplicate warehouse name at the field and saves the corrected draft", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 420 });
+    const { warehouse, warehouseUpdates } = await openInventoryAudit(page, {
+      showAudit: false,
+      warehouseUpdateError: {
+        message: "Tên kho đã tồn tại trong nhà hàng này.",
+        extensions: { code: "DUPLICATE_WAREHOUSE_NAME" },
+      },
+    });
+    await page.getByRole("button", { name: "Quản lý 1 kho hiện tại" }).tap();
+    const dialog = page.getByRole("dialog", { name: "Quản lý danh sách kho" });
+    await dialog.getByRole("button", { name: "Sửa kho Kho chính" }).tap();
+    const name = dialog.getByRole("textbox", { name: "Tên kho *", exact: true });
+    const code = dialog.getByLabel("Mã kho", { exact: true });
+    const address = dialog.getByLabel("Vị trí / địa chỉ");
+    await name.fill("Kho lạnh");
+    await code.fill("PREP");
+    await address.fill("Khu sơ chế");
+
+    const save = dialog.getByRole("button", { name: "Lưu thay đổi" });
+    await save.tap();
+    const error = dialog.getByRole("alert");
+    await expect(name).toHaveAccessibleDescription("Tên kho đã tồn tại trong nhà hàng này. Hãy nhập tên khác.");
+    await expect(name).toBeFocused();
+    await expect(name).toHaveAttribute("aria-invalid", "true");
+    await expect(error).toBeInViewport({ ratio: 1 });
+    await expect(code).toHaveValue("PREP");
+    await expect(address).toHaveValue("Khu sơ chế");
+
+    await name.fill("Kho sơ chế");
+    await expect(error).toHaveCount(0);
+    await save.tap();
+    await expect(dialog.getByRole("status")).toHaveText("Đã cập nhật thông tin kho.");
+    await expect(dialog.getByRole("button", { name: "Sửa kho Kho sơ chế" })).toBeFocused();
+    const values = { id: warehouse.id, code: "PREP", address: "Khu sơ chế" };
+    expect(warehouseUpdates).toEqual([
+      { ...values, name: "Kho lạnh" },
+      { ...values, name: "Kho sơ chế" },
+    ]);
   });
 
   test("keeps warehouse selection visible and opens currency settings on demand", async ({ page }) => {

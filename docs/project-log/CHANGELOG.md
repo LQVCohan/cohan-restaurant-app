@@ -4,6 +4,8 @@ Các mốc chọn lọc từ commit và hồ sơ Trellis có thể kiểm chứn
 
 ## Đã tích hợp ngày 04/12/2026
 
+- Biểu mẫu tạo và sửa kho hiển thị lỗi trùng tên ngay tại ô Tên kho. Máy chủ trả mã lỗi riêng cho trường hợp này. [Hồ sơ công việc](../../.trellis/tasks/12-04-warehouse-name-conflict/prd.md)
+
 - Lỗi khi gửi biểu mẫu tạo hoặc sửa kho hiển thị cạnh nút Lưu. Người dùng có thể thử lại với dữ liệu đang nhập. [Hồ sơ công việc](../../.trellis/tasks/12-04-warehouse-save-error/prd.md)
 
 - Biểu mẫu kho hiển thị lỗi thiếu tên tại ô cần sửa, giữ các trường đã nhập và trả tiêu điểm về nút mở biểu mẫu sau khi lưu hoặc hủy. [Hồ sơ công việc](../../.trellis/tasks/12-04-warehouse-form-feedback/prd.md)

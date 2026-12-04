@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { AuthContext } from "@/context/AuthContext";
 import { hasAnyPermission } from "@/utils/frontendPermissionAccess";
+import { getGraphQLErrorCode } from "@/utils/graphqlErrorUtils";
 import { getInventoryActionErrorMessage } from "@/utils/inventorySupplySupplierPrintErrorMessages";
 import {
   CREATE_WAREHOUSE,
@@ -51,7 +52,7 @@ export default function WarehouseManagementDialog({
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [feedback, setFeedback] = useState(null);
-  const [nameInvalid, setNameInvalid] = useState(false);
+  const [nameError, setNameError] = useState("");
   const [saveError, setSaveError] = useState("");
   const dialogRef = useRef(null);
   const nameInputRef = useRef(null);
@@ -71,7 +72,7 @@ export default function WarehouseManagementDialog({
     setEditingId(null);
     setForm(EMPTY_FORM);
     setFeedback(null);
-    setNameInvalid(false);
+    setNameError("");
     setSaveError("");
     formTriggerRef.current = null;
   }, [open]);
@@ -84,8 +85,10 @@ export default function WarehouseManagementDialog({
   }, [busy, formOpen, open]);
 
   useEffect(() => {
-    if (saveError && !busy) saveButtonRef.current?.focus();
-  }, [busy, saveError]);
+    if (busy) return;
+    if (nameError) nameInputRef.current?.focus();
+    else if (saveError) saveButtonRef.current?.focus();
+  }, [busy, nameError, saveError]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -113,14 +116,14 @@ export default function WarehouseManagementDialog({
     setFormOpen(false);
     setEditingId(null);
     setForm(EMPTY_FORM);
-    setNameInvalid(false);
+    setNameError("");
     setSaveError("");
   };
 
   const openForm = (trigger, warehouse) => {
     formTriggerRef.current = trigger;
     setFeedback(null);
-    setNameInvalid(false);
+    setNameError("");
     setSaveError("");
     setEditingId(warehouse?.id ?? null);
     setForm(warehouse ? {
@@ -137,11 +140,12 @@ export default function WarehouseManagementDialog({
     setSaveError("");
     const name = form.name.trim();
     if (!name) {
-      setNameInvalid(true);
+      setNameError("Vui lòng nhập tên kho.");
       nameInputRef.current?.focus();
       return;
     }
 
+    setNameError("");
     setFeedback(null);
     const fields = {
       name,
@@ -175,6 +179,10 @@ export default function WarehouseManagementDialog({
       }
       resetForm();
     } catch (error) {
+      if (getGraphQLErrorCode(error) === "DUPLICATE_WAREHOUSE_NAME") {
+        setNameError("Tên kho đã tồn tại trong nhà hàng này. Hãy nhập tên khác.");
+        return;
+      }
       setSaveError(getInventoryActionErrorMessage(
         error,
         editingId
@@ -317,20 +325,20 @@ export default function WarehouseManagementDialog({
                     onChange={(event) => {
                       const name = event.target.value;
                       setForm((current) => ({ ...current, name }));
-                      if (name.trim()) setNameInvalid(false);
+                      setNameError("");
                     }}
                     maxLength={120}
                     autoFocus
                     disabled={busy}
                     aria-required="true"
-                    aria-invalid={nameInvalid || undefined}
-                    aria-describedby={nameInvalid ? nameErrorId : undefined}
+                    aria-invalid={Boolean(nameError) || undefined}
+                    aria-describedby={nameError ? nameErrorId : undefined}
                     placeholder="Ví dụ: Kho nguyên liệu khô"
                   />
                 </label>
-                {nameInvalid && (
+                {nameError && (
                   <p className="warehouse-manager-form__error" id={nameErrorId} role="alert">
-                    Vui lòng nhập tên kho.
+                    {nameError}
                   </p>
                 )}
               </div>

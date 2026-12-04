@@ -1,0 +1,7 @@
+{
+  "id": "12-04-warehouse-name-conflict",
+  "title": "Show duplicate warehouse names at the name field",
+  "status": "completed",
+  "area": "inventory",
+  "createdAt": "2026-12-04"
+}

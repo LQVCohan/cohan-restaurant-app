@@ -7,7 +7,9 @@ import { requireRestaurantPermission } from "../../../src/services/auth/authoriz
 
 function normalizeDupKeyError(err) {
   if (err?.code === 11000) {
-    return new GraphQLError("Tên kho đã tồn tại trong nhà hàng này.");
+    return new GraphQLError("Tên kho đã tồn tại trong nhà hàng này.", {
+      extensions: { code: "DUPLICATE_WAREHOUSE_NAME" },
+    });
   }
   return err;
 }
