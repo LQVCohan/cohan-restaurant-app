@@ -4,7 +4,9 @@
 
 ## Cập nhật ngày 04/12/2026 (UTC+7)
 
-- Hộp quản lý kho cho cuộn biểu mẫu và danh sách trong cùng một vùng. Trên màn hình thấp, quản lý có thể cuộn đến nút Lưu trong khi nút Đóng vẫn ở đầu hộp. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-04-warehouse-dialog-mobile-scroll.md)
+- Hộp quản lý kho tự đưa tiêu điểm bàn phím vào hộp khi mở. Các điều khiển phía sau tạm ngừng nhận tiêu điểm. Khi đóng, tiêu điểm trở lại nút mở. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-04-warehouse-dialog-keyboard.md)
+
+- Hộp quản lý kho cho cuộn biểu mẫu và danh sách trong cùng một vùng. Trên màn hình thấp, quản lý có thể cuộn đến nút Lưu trong khi nút Đóng vẫn ở đầu hộp. CI frontend và backend đều qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-04-warehouse-dialog-mobile-scroll.md) · [CI main](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/47278744252)
 
 - Quản lý kho gom thiết lập tiền tệ và tỷ giá vào một mục có thể mở khi cần. VND hoặc USD đang dùng vẫn hiện khi thu gọn. Bộ chọn nhà hàng và kho luôn hiển thị. CI frontend và backend đều qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-04-stock-currency-disclosure.md) · [CI main](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/47277654663)
 

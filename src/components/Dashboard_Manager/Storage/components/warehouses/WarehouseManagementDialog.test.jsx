@@ -4,6 +4,22 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthContext } from "@/context/AuthContext";
 import WarehouseManagementDialog from "./WarehouseManagementDialog";
 
+// jsdom does not implement the native dialog methods. Chromium covers modal focus.
+Object.defineProperties(HTMLDialogElement.prototype, {
+  showModal: {
+    configurable: true,
+    value() {
+      this.setAttribute("open", "");
+    },
+  },
+  close: {
+    configurable: true,
+    value() {
+      this.removeAttribute("open");
+    },
+  },
+});
+
 const apolloMocks = vi.hoisted(() => ({
   createWarehouse: vi.fn(),
   updateWarehouse: vi.fn(),

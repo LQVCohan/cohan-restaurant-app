@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useState } from "react";
+import React, { useContext, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useMutation } from "@apollo/client";
 import {
@@ -51,6 +51,7 @@ export default function WarehouseManagementDialog({
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [feedback, setFeedback] = useState(null);
+  const dialogRef = useRef(null);
 
   const [createWarehouse, { loading: creating }] = useMutation(CREATE_WAREHOUSE);
   const [updateWarehouse, { loading: updating }] = useMutation(UPDATE_WAREHOUSE);
@@ -66,18 +67,20 @@ export default function WarehouseManagementDialog({
   }, [open]);
 
   useEffect(() => {
-    if (!open) return undefined;
+    const dialog = dialogRef.current;
+    if (!open || !dialog) return undefined;
+    const trigger = document.activeElement;
     const previousOverflow = document.body.style.overflow;
+    dialog.showModal();
     document.body.style.overflow = "hidden";
-    const handleEscape = (event) => {
-      if (event.key === "Escape" && !busy) onClose?.();
-    };
-    document.addEventListener("keydown", handleEscape);
     return () => {
+      dialog.close();
       document.body.style.overflow = previousOverflow;
-      document.removeEventListener("keydown", handleEscape);
+      if (trigger instanceof HTMLElement && trigger.isConnected) {
+        trigger.focus({ preventScroll: true });
+      }
     };
-  }, [busy, onClose, open]);
+  }, [open]);
 
   if (!open) return null;
 
@@ -203,18 +206,19 @@ export default function WarehouseManagementDialog({
   };
 
   return createPortal(
-    <div
+    <dialog
+      ref={dialogRef}
       className="warehouse-manager-backdrop"
-      onMouseDown={(event) => {
+      aria-labelledby="warehouse-manager-title"
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!busy) onClose?.();
+      }}
+      onClick={(event) => {
         if (event.target === event.currentTarget && !busy) onClose?.();
       }}
     >
-      <section
-        className="warehouse-manager-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="warehouse-manager-title"
-      >
+      <section className="warehouse-manager-dialog">
         <header className="warehouse-manager-dialog__header">
           <div>
             <p className="warehouse-manager-dialog__eyebrow">Phạm vi nhà hàng</p>
@@ -398,7 +402,7 @@ export default function WarehouseManagementDialog({
           </div>
         </div>
       </section>
-    </div>,
+    </dialog>,
     document.body,
   );
 }

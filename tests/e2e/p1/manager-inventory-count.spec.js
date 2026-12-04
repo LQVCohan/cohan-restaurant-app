@@ -204,6 +204,34 @@ test("filters and reconciles a discrepant document without losing the draft", as
 test.describe("mobile warehouse actions", () => {
   test.use({ hasTouch: true });
 
+  test("moves keyboard focus into warehouse management and returns it on dismissal", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openInventoryAudit(page, { showAudit: false });
+
+    const trigger = page.getByRole("button", { name: "Quản lý 1 kho hiện tại" });
+    const dialog = page.getByRole("dialog", { name: "Quản lý danh sách kho" });
+    const close = dialog.getByRole("button", { name: "Đóng quản lý kho" });
+    const add = dialog.getByRole("button", { name: "Thêm kho" });
+
+    await trigger.press("Enter");
+    await expect(close).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(add).toBeFocused();
+    await page.locator(".warehouse-filter-row__manage").evaluate((button) => button.focus());
+    await expect(add).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(close).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+
+    await trigger.press("Enter");
+    await expect(dialog).toBeVisible();
+    await dialog.tap({ position: { x: 4, y: 4 } });
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+  });
+
   test("scrolls to save a warehouse edit on a short screen while keeping close reachable", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 420 });
     const { warehouse, warehouseUpdates } = await openInventoryAudit(page, { showAudit: false });

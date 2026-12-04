@@ -4,6 +4,8 @@ Các mốc chọn lọc từ commit và hồ sơ Trellis có thể kiểm chứn
 
 ## Đã tích hợp ngày 04/12/2026
 
+- Hộp quản lý kho đưa tiêu điểm vào nút Đóng khi mở và trả về nút Quản lý khi đóng. Tab và Shift+Tab thao tác trong hộp. [Hồ sơ công việc](../../.trellis/tasks/12-04-warehouse-dialog-keyboard/prd.md)
+
 - Hộp quản lý kho dùng một vùng cuộn cho biểu mẫu và danh sách. Tiêu đề và nút Đóng nằm ngoài vùng cuộn. [Hồ sơ công việc](../../.trellis/tasks/12-04-warehouse-dialog-mobile-scroll/prd.md)
 
 - Tiền tệ và tỷ giá trong Quản lý kho nằm chung trong một mục thu gọn. Mục hiển thị loại tiền đang dùng, có thể mở bằng chạm hoặc bàn phím. [Hồ sơ công việc](../../.trellis/tasks/12-04-stock-currency-disclosure/prd.md)
