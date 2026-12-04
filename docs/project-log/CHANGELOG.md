@@ -4,6 +4,8 @@ Các mốc chọn lọc từ commit và hồ sơ Trellis có thể kiểm chứn
 
 ## Đã tích hợp ngày 04/12/2026
 
+- Biểu mẫu kho hiển thị lỗi thiếu tên tại ô cần sửa, giữ các trường đã nhập và trả tiêu điểm về nút mở biểu mẫu sau khi lưu hoặc hủy. [Hồ sơ công việc](../../.trellis/tasks/12-04-warehouse-form-feedback/prd.md)
+
 - Hộp quản lý kho đưa tiêu điểm vào nút Đóng khi mở và trả về nút Quản lý khi đóng. Tab và Shift+Tab thao tác trong hộp. [Hồ sơ công việc](../../.trellis/tasks/12-04-warehouse-dialog-keyboard/prd.md)
 
 - Hộp quản lý kho dùng một vùng cuộn cho biểu mẫu và danh sách. Tiêu đề và nút Đóng nằm ngoài vùng cuộn. [Hồ sơ công việc](../../.trellis/tasks/12-04-warehouse-dialog-mobile-scroll/prd.md)

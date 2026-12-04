@@ -207,6 +207,16 @@
   background: #fff;
 }
 
+.warehouse-manager-form input[aria-invalid="true"] {
+  border-color: #9a3c35;
+}
+
+.warehouse-manager-form__error {
+  margin: 4px 0 0;
+  color: #9a3c35;
+  font-size: 0.875rem;
+}
+
 .warehouse-manager-input-icon {
   position: relative;
 }

@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useRef, useState } from "react";
+import React, { useContext, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useMutation } from "@apollo/client";
 import {
@@ -51,7 +51,11 @@ export default function WarehouseManagementDialog({
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [feedback, setFeedback] = useState(null);
+  const [nameInvalid, setNameInvalid] = useState(false);
   const dialogRef = useRef(null);
+  const nameInputRef = useRef(null);
+  const formTriggerRef = useRef(null);
+  const nameErrorId = useId();
 
   const [createWarehouse, { loading: creating }] = useMutation(CREATE_WAREHOUSE);
   const [updateWarehouse, { loading: updating }] = useMutation(UPDATE_WAREHOUSE);
@@ -64,7 +68,16 @@ export default function WarehouseManagementDialog({
     setEditingId(null);
     setForm(EMPTY_FORM);
     setFeedback(null);
+    setNameInvalid(false);
+    formTriggerRef.current = null;
   }, [open]);
+
+  useEffect(() => {
+    if (!open || formOpen || busy) return;
+    const trigger = formTriggerRef.current;
+    formTriggerRef.current = null;
+    if (trigger?.isConnected) trigger.focus();
+  }, [busy, formOpen, open]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -92,31 +105,29 @@ export default function WarehouseManagementDialog({
     setFormOpen(false);
     setEditingId(null);
     setForm(EMPTY_FORM);
+    setNameInvalid(false);
   };
 
-  const startCreate = () => {
+  const openForm = (trigger, warehouse) => {
+    formTriggerRef.current = trigger;
     setFeedback(null);
-    setEditingId(null);
-    setForm(EMPTY_FORM);
-    setFormOpen(true);
-  };
-
-  const startEdit = (warehouse) => {
-    setFeedback(null);
-    setEditingId(warehouse.id);
-    setForm({
+    setNameInvalid(false);
+    setEditingId(warehouse?.id ?? null);
+    setForm(warehouse ? {
       name: warehouse.name || "",
       code: warehouse.code || "",
       address: warehouse.address || "",
-    });
+    } : EMPTY_FORM);
     setFormOpen(true);
+    nameInputRef.current?.focus();
   };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
     const name = form.name.trim();
     if (!name) {
-      setFeedback({ tone: "error", message: "Vui lòng nhập tên kho." });
+      setNameInvalid(true);
+      nameInputRef.current?.focus();
       return;
     }
 
@@ -251,7 +262,7 @@ export default function WarehouseManagementDialog({
               <button
                 type="button"
                 className="sm-btn primary warehouse-manager-summary__action"
-                onClick={startCreate}
+                onClick={(event) => openForm(event.currentTarget)}
                 disabled={busy || !restaurantId}
               >
                 <Plus size={17} /> Thêm kho
@@ -287,17 +298,32 @@ export default function WarehouseManagementDialog({
                 </button>
               </div>
 
-              <label>
-                <span>Tên kho *</span>
-                <input
-                  value={form.name}
-                  onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
-                  maxLength={120}
-                  autoFocus
-                  disabled={busy}
-                  placeholder="Ví dụ: Kho nguyên liệu khô"
-                />
-              </label>
+              <div>
+                <label>
+                  <span>Tên kho *</span>
+                  <input
+                    ref={nameInputRef}
+                    value={form.name}
+                    onChange={(event) => {
+                      const name = event.target.value;
+                      setForm((current) => ({ ...current, name }));
+                      if (name.trim()) setNameInvalid(false);
+                    }}
+                    maxLength={120}
+                    autoFocus
+                    disabled={busy}
+                    aria-required="true"
+                    aria-invalid={nameInvalid || undefined}
+                    aria-describedby={nameInvalid ? nameErrorId : undefined}
+                    placeholder="Ví dụ: Kho nguyên liệu khô"
+                  />
+                </label>
+                {nameInvalid && (
+                  <p className="warehouse-manager-form__error" id={nameErrorId} role="alert">
+                    Vui lòng nhập tên kho.
+                  </p>
+                )}
+              </div>
 
               <label>
                 <span>Mã kho</span>
@@ -367,7 +393,7 @@ export default function WarehouseManagementDialog({
                         <button
                           type="button"
                           className="warehouse-manager-icon-button"
-                          onClick={() => startEdit(warehouse)}
+                          onClick={(event) => openForm(event.currentTarget, warehouse)}
                           disabled={busy}
                           aria-label={`Sửa kho ${warehouse.name}`}
                         >

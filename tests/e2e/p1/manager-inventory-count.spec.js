@@ -239,8 +239,16 @@ test.describe("mobile warehouse actions", () => {
     await page.getByRole("button", { name: "Quản lý 1 kho hiện tại" }).tap();
     const dialog = page.getByRole("dialog", { name: "Quản lý danh sách kho" });
     const close = dialog.getByRole("button", { name: "Đóng quản lý kho" });
-    await dialog.getByRole("button", { name: "Sửa kho Kho chính" }).tap();
+    const add = dialog.getByRole("button", { name: "Thêm kho" });
+    await add.press("Enter");
+    await dialog.getByRole("button", { name: "Hủy", exact: true }).press("Enter");
+    await expect(add).toBeFocused();
+
+    const edit = dialog.getByRole("button", { name: "Sửa kho Kho chính" });
+    await edit.tap();
     const initialClose = await close.boundingBox();
+    const name = dialog.getByRole("textbox", { name: "Tên kho *", exact: true });
+    await name.fill("   ");
     await dialog.getByLabel("Vị trí / địa chỉ").fill("Tầng 2");
 
     const save = dialog.getByRole("button", { name: "Lưu thay đổi" });
@@ -250,7 +258,17 @@ test.describe("mobile warehouse actions", () => {
     expect(Math.abs((await close.boundingBox()).y - initialClose.y)).toBeLessThan(2);
     await save.tap();
 
+    await expect(name).toBeFocused();
+    await expect(name).toHaveAttribute("aria-invalid", "true");
+    await expect(name).toHaveAccessibleDescription("Vui lòng nhập tên kho.");
+    expect(warehouseUpdates).toHaveLength(0);
+    await name.fill("Kho chính");
+    await expect(dialog.getByRole("alert")).toHaveCount(0);
+    await expect(dialog.getByLabel("Vị trí / địa chỉ")).toHaveValue("Tầng 2");
+    await save.tap();
+
     await expect(dialog.getByRole("status")).toHaveText("Đã cập nhật thông tin kho.");
+    await expect(edit).toBeFocused();
     await expect(dialog.getByText("MAIN · Tầng 2", { exact: true })).toBeVisible();
     expect(warehouseUpdates).toEqual([
       { id: warehouse.id, name: "Kho chính", code: "MAIN", address: "Tầng 2" },

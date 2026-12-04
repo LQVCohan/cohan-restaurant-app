@@ -6,6 +6,7 @@ Bảng giữ tiêu đề và trạng thái theo JSON nguồn. Dấu — cho bi�
 
 | Hồ sơ | Tiêu đề | Trạng thái lưu | Ngày tạo | Khu vực |
 | --- | --- | --- | --- | --- |
+| [`12-04-warehouse-form-feedback`](../../.trellis/tasks/12-04-warehouse-form-feedback/task.json) | Show warehouse name errors at the field and restore form focus | `completed` | 2026-12-04 | frontend |
 | [`12-04-warehouse-dialog-keyboard`](../../.trellis/tasks/12-04-warehouse-dialog-keyboard/task.json) | Keep keyboard focus in warehouse management | `completed` | 2026-12-04 | frontend |
 | [`12-04-warehouse-dialog-mobile-scroll`](../../.trellis/tasks/12-04-warehouse-dialog-mobile-scroll/task.json) | Keep warehouse forms reachable in short viewports | `completed` | 2026-12-04 | frontend |
 | [`12-04-stock-currency-disclosure`](../../.trellis/tasks/12-04-stock-currency-disclosure/task.json) | Keep warehouse scope visible and fold currency settings | `completed` | 2026-12-04 | frontend |
