@@ -245,50 +245,60 @@ const Header = ({
           </div>
         </div>
 
-        <div className="filter-group filter-group--compact">
-          <label htmlFor="currency-select">
-            <Coins size={15} /> Tiền tệ
-            {currencyLoading && <Loader2 size={14} className="spin" />}
-          </label>
-          <div className="custom-select-wrapper">
-            <select
-              id="currency-select"
-              value={activeCurrency}
-              onChange={(event) => onCurrencyChange?.(event.target.value)}
-              disabled={!currentRestaurantId || currencyLoading}
-              title="Áp dụng cho giá vốn và báo cáo"
-            >
-              <option value="VND">VND</option>
-              <option value="USD">USD</option>
-            </select>
-            <ChevronDown className="arrow-icon" size={16} />
-          </div>
-        </div>
+        <details className="sm-currency-settings">
+          <summary>
+            <Coins size={16} aria-hidden="true" />
+            <span>Tiền tệ và tỷ giá</span>
+            <strong>{activeCurrency}</strong>
+            <ChevronDown className="sm-currency-settings__chevron" size={16} aria-hidden="true" />
+          </summary>
+          <div className="sm-currency-settings__fields">
+            <div className="filter-group">
+              <label htmlFor="currency-select">
+                Tiền tệ
+                {currencyLoading && <Loader2 size={14} className="spin" />}
+              </label>
+              <div className="custom-select-wrapper">
+                <select
+                  id="currency-select"
+                  value={activeCurrency}
+                  onChange={(event) => onCurrencyChange?.(event.target.value)}
+                  disabled={!currentRestaurantId || currencyLoading}
+                  title="Áp dụng cho giá vốn và báo cáo"
+                >
+                  <option value="VND">VND</option>
+                  <option value="USD">USD</option>
+                </select>
+                <ChevronDown className="arrow-icon" size={16} />
+              </div>
+            </div>
 
-        <div className="filter-group filter-group--rate">
-          <label htmlFor="manual-rate-input">Tỷ giá USD→VND</label>
-          <div className="inline-rate">
-            <input
-              id="manual-rate-input"
-              type="number"
-              min="1"
-              step="1"
-              inputMode="numeric"
-              value={rateInput}
-              onChange={(event) => setRateInput(event.target.value)}
-              disabled={!currentRestaurantId || currencyLoading}
-              title="Chỉ lưu khi cần ghi đè tỷ giá mặc định"
-            />
-            <button
-              className="sm-btn secondary"
-              type="button"
-              onClick={() => onManualRateSave?.(Number(rateInput))}
-              disabled={!currentRestaurantId || currencyLoading}
-            >
-              Lưu
-            </button>
+            <div className="filter-group">
+              <label htmlFor="manual-rate-input">Tỷ giá USD→VND</label>
+              <div className="inline-rate">
+                <input
+                  id="manual-rate-input"
+                  type="number"
+                  min="1"
+                  step="1"
+                  inputMode="numeric"
+                  value={rateInput}
+                  onChange={(event) => setRateInput(event.target.value)}
+                  disabled={!currentRestaurantId || currencyLoading}
+                  title="Chỉ lưu khi cần ghi đè tỷ giá mặc định"
+                />
+                <button
+                  className="sm-btn secondary"
+                  type="button"
+                  onClick={() => onManualRateSave?.(Number(rateInput))}
+                  disabled={!currentRestaurantId || currencyLoading}
+                >
+                  Lưu
+                </button>
+              </div>
+            </div>
           </div>
-        </div>
+        </details>
       </div>
 
       <WarehouseManagementDialog

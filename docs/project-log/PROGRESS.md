@@ -4,6 +4,8 @@
 
 ## Cập nhật ngày 04/12/2026 (UTC+7)
 
+- Quản lý kho gom thiết lập tiền tệ và tỷ giá vào một mục có thể mở khi cần. VND hoặc USD đang dùng vẫn hiện khi thu gọn. Bộ chọn nhà hàng và kho luôn hiển thị. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-04-stock-currency-disclosure.md)
+
 - Thanh thao tác Quản lý kho trên điện thoại hiện rõ “Mẫu nhập” và “Nhập file” cạnh nhau. Cả năm nút thao tác cao tối thiểu 44 px. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-04-stock-mobile-data-actions.md)
 
 - Tổng quan kho trên điện thoại hiển thị bốn chỉ số trong hai hàng gọn hơn. Nhãn và chú thích rộng hơn, giảm đoạn cuộn xuống cảnh báo bổ sung nguyên liệu. Phần mô tả đầu trang tự xuống dòng trong khung. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-04-stock-overview-mobile.md)

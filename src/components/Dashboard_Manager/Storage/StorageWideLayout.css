@@ -29,9 +29,9 @@
 
 .storage-management .sm-header-filters {
   display: grid !important;
-  grid-template-columns: minmax(240px, 1.2fr) minmax(240px, 1.2fr) minmax(160px, 0.72fr) minmax(260px, 1fr) !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   gap: 12px !important;
-  align-items: end !important;
+  align-items: start !important;
 }
 
 .storage-management .filter-group {
@@ -114,6 +114,10 @@
 @media (max-width: 1180px) {
   .storage-management .sm-header-filters {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .storage-management .sm-currency-settings {
+    grid-column: 1 / -1;
   }
 
   .storage-management .sm-kpi-section {

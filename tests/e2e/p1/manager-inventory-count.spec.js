@@ -22,10 +22,14 @@ async function openInventoryAudit(page, {
     ],
   };
   let stock = initialStock;
+  let currencySettings = {
+    __typename: "Restaurant", id: restaurantId, defaultCurrency: "VND", manualUsdToVndRate: 26000,
+  };
   const received = [];
   const saved = [];
   const savedDocuments = [];
   const documentQueries = [];
+  const currencyUpdates = [];
   await page.route("**/graphql", async (route) => {
     const { operationName, variables } = route.request().postDataJSON();
     let data;
@@ -37,6 +41,13 @@ async function openInventoryAudit(page, {
         ] };
         break;
       case "Warehouses": data = { warehouses: [warehouse] }; break;
+      case "RestaurantCurrencySettings": data = { restaurant: currencySettings }; break;
+      case "UpdateRestaurantCurrency": {
+        currencyUpdates.push(variables);
+        currencySettings = { ...currencySettings, ...variables.input };
+        data = { updateRestaurant: currencySettings };
+        break;
+      }
       case "StockItems": data = { stockItems: stock }; break;
       case "ReceiveStock": {
         received.push(variables);
@@ -85,7 +96,7 @@ async function openInventoryAudit(page, {
   });
   await page.goto("/manager#inventory");
   if (showAudit) await page.getByRole("tab", { name: "Kiểm kê", exact: true }).click();
-  return { saved, savedDocuments, documentQueries, warehouse, count, received };
+  return { saved, savedDocuments, documentQueries, warehouse, count, received, currencyUpdates };
 }
 
 test("searches saved count lines on a phone and stores the selected line", async ({ page }) => {
@@ -185,6 +196,44 @@ test("filters and reconciles a discrepant document without losing the draft", as
 
 test.describe("mobile warehouse actions", () => {
   test.use({ hasTouch: true });
+
+  test("keeps warehouse selection visible and opens currency settings on demand", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    const { warehouse, currencyUpdates } = await openInventoryAudit(page, { showAudit: false });
+
+    const warehouseSelect = page.getByRole("combobox", { name: "Kho hàng", exact: true });
+    const settings = page.locator(".sm-currency-settings");
+    const summary = settings.locator("summary");
+    const currency = page.getByLabel("Tiền tệ", { exact: true });
+    const rate = page.getByLabel("Tỷ giá USD→VND");
+    await expect(warehouseSelect).toHaveValue(warehouse.id);
+    await expect(summary).toContainText("VND");
+    await expect(rate).toBeHidden();
+    const bounds = await summary.boundingBox();
+    expect(bounds.height).toBeGreaterThanOrEqual(44);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(320);
+
+    await summary.press("Enter");
+    await expect(rate).toBeVisible();
+    await expect(rate).toHaveValue("26000");
+    await currency.selectOption("USD");
+    await expect(summary).toContainText("USD");
+    await expect.poll(() => currencyUpdates).toEqual([
+      { id: TEST_RESTAURANT.id, input: { defaultCurrency: "USD" } },
+    ]);
+
+    await rate.fill("27500");
+    await settings.getByRole("button", { name: "Lưu", exact: true }).tap();
+    await expect(page.getByText("Đã lưu tỷ giá thủ công.")).toBeVisible();
+    expect(currencyUpdates[1]).toEqual({
+      id: TEST_RESTAURANT.id, input: { defaultCurrency: "USD", manualUsdToVndRate: 27500 },
+    });
+
+    await summary.tap();
+    await expect(rate).toBeHidden();
+    await expect(summary).toContainText("USD");
+    await expect(warehouseSelect).toHaveValue(warehouse.id);
+  });
 
   test("shows labeled file actions and opens the ingredient template and picker", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });

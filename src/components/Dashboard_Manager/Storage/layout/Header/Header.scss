@@ -224,10 +224,58 @@ $sm-focus: rgba(168, 133, 95, 0.24);
 
 .sm-header-filters {
   display: grid;
-  grid-template-columns: minmax(220px, 1.15fr) minmax(220px, 1.15fr) minmax(150px, 0.72fr) minmax(220px, 0.98fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 11px;
   padding-top: 13px;
   border-top: 1px solid rgba(128, 109, 83, 0.14);
+}
+
+.sm-currency-settings {
+  min-width: 0;
+  border: 1px solid $sm-border;
+  border-radius: 13px;
+  background: $sm-surface-soft;
+
+  summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 5px 12px;
+    border-radius: inherit;
+    color: $sm-ink;
+    font-size: 0.86rem;
+    font-weight: 720;
+    list-style: none;
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: 2px;
+    }
+
+    strong {
+      margin-inline-start: auto;
+    }
+
+    svg {
+      flex-shrink: 0;
+    }
+  }
+
+  &[open] .sm-currency-settings__chevron {
+    transform: rotate(180deg);
+  }
+}
+
+.sm-currency-settings__fields {
+  display: grid;
+  gap: 10px;
+  padding: 0 12px 12px;
 }
 
 .filter-group {
