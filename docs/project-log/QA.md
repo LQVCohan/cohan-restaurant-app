@@ -4,6 +4,7 @@ Bảng kiểm và cách chạy theo module nằm trong [QA Guide](../QA_GUIDE.md
 
 | Mốc | Phạm vi | Kết quả và bằng chứng |
 | --- | --- | --- |
+| 04/12/2026 · Thao tác tệp trong Quản lý kho | Vùng chạm, tải XLSX và mở bộ chọn tệp bằng bàn phím | Build, lint, 741 GraphQL operation, 14 Vitest và 4 P1 Chromium qua. Thanh thao tác được kiểm tra ở 320 px. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-04-stock-mobile-data-actions.md) |
 | 04/12/2026 · Tổng quan kho trên điện thoại | Thẻ chỉ số, mô tả đầu trang và cập nhật cảnh báo sau khi nhập | Build, lint, 741 GraphQL operation, 14 Vitest và 3 P1 Chromium qua. Kiểm tra bố cục ở 320, 390 và 1440 px. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-04-stock-overview-mobile.md) |
 | 04/12/2026 · Bổ sung nguyên liệu từ cảnh báo kho | Thứ tự hết hàng, nhập từng dòng và phân quyền | Build, lint, 741 GraphQL operation, 14 Vitest và 3 P1 Chromium ở 320 và 390 px đều qua. CI frontend và backend đều qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-04-stock-shortage-actions.md) · [CI main](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/47176303149) |
 | 04/12/2026 · Đối chiếu chứng từ kho | Tìm, lọc, phân trang và chuyển trạng thái khi lưu trên điện thoại | Build, lint, 741 GraphQL operation, 7 test frontend, 1 test model và 2 P1 Chromium qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-04-inventory-document-filters.md) |

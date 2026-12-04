@@ -4,6 +4,8 @@ Các mốc chọn lọc từ commit và hồ sơ Trellis có thể kiểm chứn
 
 ## Đã tích hợp ngày 04/12/2026
 
+- Thanh thao tác kho trên điện thoại đặt “Mẫu nhập” và “Nhập file” cùng một hàng, có nhãn chữ. Hai định dạng Excel và CSV nằm chung nhóm xuất danh sách. [Hồ sơ công việc](../../.trellis/tasks/12-04-stock-mobile-data-actions/prd.md)
+
 - Thẻ chỉ số kho trên điện thoại dùng hai cột, dành trọn chiều ngang thẻ cho nhãn và chú thích. Biểu tượng nằm cạnh số lượng. Mô tả đầu trang vừa chiều ngang màn hình. [Hồ sơ công việc](../../.trellis/tasks/12-04-stock-overview-mobile/prd.md)
 
 - Danh sách cảnh báo kho xếp mặt hàng hết lên đầu và mở phiếu nhập nhanh theo từng nguyên liệu hoặc theo nhóm. [Hồ sơ công việc](../../.trellis/tasks/12-04-stock-shortage-actions/prd.md)

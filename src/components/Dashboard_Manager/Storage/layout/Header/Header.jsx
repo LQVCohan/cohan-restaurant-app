@@ -102,7 +102,7 @@ const Header = ({
         </div>
 
         {activeActions ? (
-          <div className="actions-wrapper" aria-label={`Thao tác dữ liệu ${activeTabCopy.label}`}>
+          <div className="actions-wrapper" role="group" aria-label={`Thao tác dữ liệu ${activeTabCopy.label}`}>
             <button
               type="button"
               className="sm-btn ghost"
@@ -111,8 +111,8 @@ const Header = ({
               disabled={actionDisabled || !activeActions.template}
               aria-busy={activeActions?.busy ? "true" : "false"}
             >
-              <FileSpreadsheet size={17} />
-              <span className="hide-on-mobile">Mẫu nhập</span>
+              <FileSpreadsheet size={17} aria-hidden="true" />
+              <span>Mẫu nhập</span>
             </button>
 
             <div className="divider-vertical" aria-hidden="true" />
@@ -124,7 +124,7 @@ const Header = ({
               disabled={actionDisabled || !canWriteInventory || !activeActions.import}
               title={disabledWriteTitle || `Nhập ${activeTabCopy.label} từ file Excel hoặc CSV`}
             >
-              <Upload size={17} /> <span className="hide-on-mobile">Nhập file</span>
+              <Upload size={17} aria-hidden="true" /> <span>Nhập file</span>
             </button>
 
             <div className="sm-action-group" role="group" aria-label={`Xuất danh sách ${activeTabCopy.label}`}>

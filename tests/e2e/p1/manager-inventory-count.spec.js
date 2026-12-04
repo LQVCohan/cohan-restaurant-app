@@ -183,8 +183,42 @@ test("filters and reconciles a discrepant document without losing the draft", as
   });
 });
 
-test.describe("mobile stock warnings", () => {
+test.describe("mobile warehouse actions", () => {
   test.use({ hasTouch: true });
+
+  test("shows labeled file actions and opens the ingredient template and picker", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await openInventoryAudit(page, { showAudit: false });
+
+    const actions = page.getByRole("group", { name: "Thao tác dữ liệu Nguyên liệu" });
+    const template = actions.getByRole("button", { name: "Mẫu nhập", exact: true });
+    const importFile = actions.getByRole("button", { name: "Nhập file", exact: true });
+    await expect(template.getByText("Mẫu nhập")).toBeVisible();
+    await expect(importFile.getByText("Nhập file")).toBeVisible();
+
+    const templateBounds = await template.boundingBox();
+    const importBounds = await importFile.boundingBox();
+    expect(Math.abs(templateBounds.y - importBounds.y)).toBeLessThan(2);
+    expect(templateBounds.x + templateBounds.width).toBeLessThanOrEqual(importBounds.x);
+    const actionBounds = await actions.getByRole("button").evaluateAll((buttons) =>
+      buttons.map((button) => button.getBoundingClientRect().toJSON()),
+    );
+    expect(actionBounds).toHaveLength(5);
+    for (const { left, right, height } of actionBounds) {
+      expect(left).toBeGreaterThanOrEqual(0);
+      expect(right).toBeLessThanOrEqual(320);
+      expect(height).toBeGreaterThanOrEqual(44);
+    }
+
+    const [download] = await Promise.all([page.waitForEvent("download"), template.tap()]);
+    expect(download.suggestedFilename()).toMatch(/^ingredient-template-.+\.xlsx$/);
+
+    await template.focus();
+    await page.keyboard.press("Tab");
+    await expect(importFile).toBeFocused();
+    const [picker] = await Promise.all([page.waitForEvent("filechooser"), page.keyboard.press("Enter")]);
+    expect(await picker.element().getAttribute("accept")).toBe(".xlsx,.xls,.csv");
+  });
 
   test("opens one out-of-stock ingredient and refreshes its warning after receiving stock", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
