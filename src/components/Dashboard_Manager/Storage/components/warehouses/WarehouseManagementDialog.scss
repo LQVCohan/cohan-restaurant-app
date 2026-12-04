@@ -28,6 +28,7 @@
 .warehouse-manager-dialog {
   width: min(920px, 100%);
   max-height: min(880px, calc(100vh - 48px));
+  max-height: min(880px, calc(100dvh - 48px));
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -39,11 +40,18 @@
 }
 
 .warehouse-manager-dialog__header {
+  flex: 0 0 auto;
   display: flex;
   justify-content: space-between;
   gap: 20px;
   padding: 24px 24px 18px;
   border-bottom: 1px solid var(--sm-border, #d7e1d8);
+}
+
+.warehouse-manager-dialog__body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .warehouse-manager-dialog__header h2 {
@@ -209,7 +217,6 @@
 }
 
 .warehouse-manager-list {
-  overflow: auto;
   display: grid;
   gap: 10px;
   padding: 18px 24px 24px;
@@ -345,6 +352,7 @@
   .warehouse-manager-dialog {
     width: 100%;
     max-height: 94vh;
+    max-height: 94dvh;
     border-radius: 20px 20px 0 0;
   }
 

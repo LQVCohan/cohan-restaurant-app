@@ -4,6 +4,8 @@ Các mốc chọn lọc từ commit và hồ sơ Trellis có thể kiểm chứn
 
 ## Đã tích hợp ngày 04/12/2026
 
+- Hộp quản lý kho dùng một vùng cuộn cho biểu mẫu và danh sách. Tiêu đề và nút Đóng nằm ngoài vùng cuộn. [Hồ sơ công việc](../../.trellis/tasks/12-04-warehouse-dialog-mobile-scroll/prd.md)
+
 - Tiền tệ và tỷ giá trong Quản lý kho nằm chung trong một mục thu gọn. Mục hiển thị loại tiền đang dùng, có thể mở bằng chạm hoặc bàn phím. [Hồ sơ công việc](../../.trellis/tasks/12-04-stock-currency-disclosure/prd.md)
 
 - Thanh thao tác kho trên điện thoại đặt “Mẫu nhập” và “Nhập file” cùng một hàng, có nhãn chữ. Hai định dạng Excel và CSV nằm chung nhóm xuất danh sách. [Hồ sơ công việc](../../.trellis/tasks/12-04-stock-mobile-data-actions/prd.md)

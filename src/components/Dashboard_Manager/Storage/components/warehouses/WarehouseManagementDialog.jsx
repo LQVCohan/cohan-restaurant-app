@@ -234,166 +234,168 @@ export default function WarehouseManagementDialog({
           </button>
         </header>
 
-        <div className="warehouse-manager-summary">
-          <span className="warehouse-manager-summary__icon" aria-hidden="true">
-            <Warehouse size={20} />
-          </span>
-          <div>
-            <strong>{warehouses.length}</strong>
-            <span>kho đang hoạt động</span>
+        <div className="warehouse-manager-dialog__body">
+          <div className="warehouse-manager-summary">
+            <span className="warehouse-manager-summary__icon" aria-hidden="true">
+              <Warehouse size={20} />
+            </span>
+            <div>
+              <strong>{warehouses.length}</strong>
+              <span>kho đang hoạt động</span>
+            </div>
+            {canWriteInventory ? (
+              <button
+                type="button"
+                className="sm-btn primary warehouse-manager-summary__action"
+                onClick={startCreate}
+                disabled={busy || !restaurantId}
+              >
+                <Plus size={17} /> Thêm kho
+              </button>
+            ) : null}
           </div>
-          {canWriteInventory ? (
-            <button
-              type="button"
-              className="sm-btn primary warehouse-manager-summary__action"
-              onClick={startCreate}
-              disabled={busy || !restaurantId}
+
+          {feedback ? (
+            <div
+              className={`warehouse-manager-feedback warehouse-manager-feedback--${feedback.tone}`}
+              role={feedback.tone === "error" ? "alert" : "status"}
             >
-              <Plus size={17} /> Thêm kho
-            </button>
+              {feedback.tone === "success" ? <CheckCircle2 size={17} /> : null}
+              <span>{feedback.message}</span>
+            </div>
           ) : null}
-        </div>
 
-        {feedback ? (
-          <div
-            className={`warehouse-manager-feedback warehouse-manager-feedback--${feedback.tone}`}
-            role={feedback.tone === "error" ? "alert" : "status"}
-          >
-            {feedback.tone === "success" ? <CheckCircle2 size={17} /> : null}
-            <span>{feedback.message}</span>
-          </div>
-        ) : null}
+          {!canWriteInventory ? (
+            <p className="warehouse-manager-readonly">
+              Bạn đang xem danh sách kho. Cần quyền quản lý kho để tạo, sửa hoặc xóa.
+            </p>
+          ) : null}
 
-        {!canWriteInventory ? (
-          <p className="warehouse-manager-readonly">
-            Bạn đang xem danh sách kho. Cần quyền quản lý kho để tạo, sửa hoặc xóa.
-          </p>
-        ) : null}
-
-        {formOpen && canWriteInventory ? (
-          <form className="warehouse-manager-form" onSubmit={handleSubmit}>
-            <div className="warehouse-manager-form__heading">
-              <div>
-                <strong>{editingId ? "Sửa thông tin kho" : "Tạo kho mới"}</strong>
-                <span>Các trường mã kho và địa chỉ có thể để trống.</span>
+          {formOpen && canWriteInventory ? (
+            <form className="warehouse-manager-form" onSubmit={handleSubmit}>
+              <div className="warehouse-manager-form__heading">
+                <div>
+                  <strong>{editingId ? "Sửa thông tin kho" : "Tạo kho mới"}</strong>
+                  <span>Các trường mã kho và địa chỉ có thể để trống.</span>
+                </div>
+                <button type="button" className="sm-btn ghost" onClick={resetForm} disabled={busy}>
+                  Hủy
+                </button>
               </div>
-              <button type="button" className="sm-btn ghost" onClick={resetForm} disabled={busy}>
-                Hủy
-              </button>
-            </div>
 
-            <label>
-              <span>Tên kho *</span>
-              <input
-                value={form.name}
-                onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
-                maxLength={120}
-                autoFocus
-                disabled={busy}
-                placeholder="Ví dụ: Kho nguyên liệu khô"
-              />
-            </label>
-
-            <label>
-              <span>Mã kho</span>
-              <div className="warehouse-manager-input-icon">
-                <Hash size={16} aria-hidden="true" />
+              <label>
+                <span>Tên kho *</span>
                 <input
-                  value={form.code}
-                  onChange={(event) => setForm((current) => ({ ...current, code: event.target.value.toUpperCase() }))}
-                  maxLength={30}
+                  value={form.name}
+                  onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
+                  maxLength={120}
+                  autoFocus
                   disabled={busy}
-                  placeholder="KHO-KHO"
+                  placeholder="Ví dụ: Kho nguyên liệu khô"
                 />
+              </label>
+
+              <label>
+                <span>Mã kho</span>
+                <div className="warehouse-manager-input-icon">
+                  <Hash size={16} aria-hidden="true" />
+                  <input
+                    value={form.code}
+                    onChange={(event) => setForm((current) => ({ ...current, code: event.target.value.toUpperCase() }))}
+                    maxLength={30}
+                    disabled={busy}
+                    placeholder="KHO-KHO"
+                  />
+                </div>
+              </label>
+
+              <label className="warehouse-manager-form__wide">
+                <span>Vị trí / địa chỉ</span>
+                <div className="warehouse-manager-input-icon">
+                  <MapPin size={16} aria-hidden="true" />
+                  <input
+                    value={form.address}
+                    onChange={(event) => setForm((current) => ({ ...current, address: event.target.value }))}
+                    maxLength={240}
+                    disabled={busy}
+                    placeholder="Ví dụ: Tầng trệt, khu phía sau"
+                  />
+                </div>
+              </label>
+
+              <div className="warehouse-manager-form__actions">
+                <button type="submit" className="sm-btn primary" disabled={busy || !restaurantId}>
+                  {busy ? <Loader2 size={17} className="spin" /> : null}
+                  {editingId ? "Lưu thay đổi" : "Tạo kho"}
+                </button>
               </div>
-            </label>
+            </form>
+          ) : null}
 
-            <label className="warehouse-manager-form__wide">
-              <span>Vị trí / địa chỉ</span>
-              <div className="warehouse-manager-input-icon">
-                <MapPin size={16} aria-hidden="true" />
-                <input
-                  value={form.address}
-                  onChange={(event) => setForm((current) => ({ ...current, address: event.target.value }))}
-                  maxLength={240}
-                  disabled={busy}
-                  placeholder="Ví dụ: Tầng trệt, khu phía sau"
-                />
-              </div>
-            </label>
-
-            <div className="warehouse-manager-form__actions">
-              <button type="submit" className="sm-btn primary" disabled={busy || !restaurantId}>
-                {busy ? <Loader2 size={17} className="spin" /> : null}
-                {editingId ? "Lưu thay đổi" : "Tạo kho"}
-              </button>
-            </div>
-          </form>
-        ) : null}
-
-        <div className="warehouse-manager-list" aria-label="Danh sách kho đang hoạt động">
-          {warehouses.length ? (
-            warehouses.map((warehouse, index) => {
-              const selected = String(selectedWarehouseId) === String(warehouse.id);
-              return (
-                <article
-                  key={warehouse.id}
-                  className={`warehouse-manager-row ${selected ? "is-selected" : ""}`}
-                >
-                  <button
-                    type="button"
-                    className="warehouse-manager-row__select"
-                    onClick={() => onSelectWarehouse?.(warehouse.id)}
-                    aria-pressed={selected}
+          <div className="warehouse-manager-list" aria-label="Danh sách kho đang hoạt động">
+            {warehouses.length ? (
+              warehouses.map((warehouse, index) => {
+                const selected = String(selectedWarehouseId) === String(warehouse.id);
+                return (
+                  <article
+                    key={warehouse.id}
+                    className={`warehouse-manager-row ${selected ? "is-selected" : ""}`}
                   >
-                    <span className="warehouse-manager-row__index">{index + 1}</span>
-                    <span className="warehouse-manager-row__copy">
-                      <strong>{warehouse.name}</strong>
-                      <span>
-                        {warehouse.code || "Chưa có mã"} · {warehouse.address || "Chưa cập nhật vị trí"}
+                    <button
+                      type="button"
+                      className="warehouse-manager-row__select"
+                      onClick={() => onSelectWarehouse?.(warehouse.id)}
+                      aria-pressed={selected}
+                    >
+                      <span className="warehouse-manager-row__index">{index + 1}</span>
+                      <span className="warehouse-manager-row__copy">
+                        <strong>{warehouse.name}</strong>
+                        <span>
+                          {warehouse.code || "Chưa có mã"} · {warehouse.address || "Chưa cập nhật vị trí"}
+                        </span>
+                        <small>Tạo ngày {formatCreatedAt(warehouse.createdAt)}</small>
                       </span>
-                      <small>Tạo ngày {formatCreatedAt(warehouse.createdAt)}</small>
-                    </span>
-                    {selected ? <span className="warehouse-manager-row__badge">Đang chọn</span> : null}
-                  </button>
+                      {selected ? <span className="warehouse-manager-row__badge">Đang chọn</span> : null}
+                    </button>
 
-                  {canWriteInventory ? (
-                    <div className="warehouse-manager-row__actions">
-                      <button
-                        type="button"
-                        className="warehouse-manager-icon-button"
-                        onClick={() => startEdit(warehouse)}
-                        disabled={busy}
-                        aria-label={`Sửa kho ${warehouse.name}`}
-                      >
-                        <Pencil size={17} />
-                      </button>
-                      <button
-                        type="button"
-                        className="warehouse-manager-icon-button warehouse-manager-icon-button--danger"
-                        onClick={() => handleDelete(warehouse)}
-                        disabled={busy || warehouses.length <= 1}
-                        aria-label={`Xóa kho ${warehouse.name}`}
-                        title={
-                          warehouses.length <= 1
-                            ? "Nhà hàng phải còn ít nhất một kho"
-                            : "Chỉ xóa được kho không còn tồn"
-                        }
-                      >
-                        <Trash2 size={17} />
-                      </button>
-                    </div>
-                  ) : null}
-                </article>
-              );
-            })
-          ) : (
-            <div className="warehouse-manager-empty">
-              <Warehouse size={28} />
-              <strong>Nhà hàng chưa có kho</strong>
-              <span>Hãy tạo kho đầu tiên để bắt đầu quản lý tồn.</span>
-            </div>
-          )}
+                    {canWriteInventory ? (
+                      <div className="warehouse-manager-row__actions">
+                        <button
+                          type="button"
+                          className="warehouse-manager-icon-button"
+                          onClick={() => startEdit(warehouse)}
+                          disabled={busy}
+                          aria-label={`Sửa kho ${warehouse.name}`}
+                        >
+                          <Pencil size={17} />
+                        </button>
+                        <button
+                          type="button"
+                          className="warehouse-manager-icon-button warehouse-manager-icon-button--danger"
+                          onClick={() => handleDelete(warehouse)}
+                          disabled={busy || warehouses.length <= 1}
+                          aria-label={`Xóa kho ${warehouse.name}`}
+                          title={
+                            warehouses.length <= 1
+                              ? "Nhà hàng phải còn ít nhất một kho"
+                              : "Chỉ xóa được kho không còn tồn"
+                          }
+                        >
+                          <Trash2 size={17} />
+                        </button>
+                      </div>
+                    ) : null}
+                  </article>
+                );
+              })
+            ) : (
+              <div className="warehouse-manager-empty">
+                <Warehouse size={28} />
+                <strong>Nhà hàng chưa có kho</strong>
+                <span>Hãy tạo kho đầu tiên để bắt đầu quản lý tồn.</span>
+              </div>
+            )}
+          </div>
         </div>
       </section>
     </div>,

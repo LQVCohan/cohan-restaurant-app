@@ -10,7 +10,7 @@ async function openInventoryAudit(page, {
 } = {}) {
   await installSmokeApiMocks(page, { authRole: "manager" });
   const restaurantId = TEST_RESTAURANT.id;
-  const warehouse = { id: "warehouse-1", restaurantId, name: "Kho chính", code: "MAIN", isDefault: true, address: null, isActive: true, createdAt: null, updatedAt: null };
+  let warehouse = { __typename: "Warehouse", id: "warehouse-1", restaurantId, name: "Kho chính", code: "MAIN", isDefault: true, address: null, isActive: true, createdAt: null, updatedAt: null };
   let count = {
     __typename: "InventoryCount", id: "count-1", restaurantId, warehouseId: warehouse.id, code: "IC-001",
     title: "Kiểm kê cuối kỳ", status, periodStart: "2026-12-01T00:00:00.000Z",
@@ -30,6 +30,7 @@ async function openInventoryAudit(page, {
   const savedDocuments = [];
   const documentQueries = [];
   const currencyUpdates = [];
+  const warehouseUpdates = [];
   await page.route("**/graphql", async (route) => {
     const { operationName, variables } = route.request().postDataJSON();
     let data;
@@ -41,6 +42,12 @@ async function openInventoryAudit(page, {
         ] };
         break;
       case "Warehouses": data = { warehouses: [warehouse] }; break;
+      case "UpdateWarehouse": {
+        warehouseUpdates.push(variables.input);
+        warehouse = { ...warehouse, ...variables.input };
+        data = { updateWarehouse: warehouse };
+        break;
+      }
       case "RestaurantCurrencySettings": data = { restaurant: currencySettings }; break;
       case "UpdateRestaurantCurrency": {
         currencyUpdates.push(variables);
@@ -96,7 +103,7 @@ async function openInventoryAudit(page, {
   });
   await page.goto("/manager#inventory");
   if (showAudit) await page.getByRole("tab", { name: "Kiểm kê", exact: true }).click();
-  return { saved, savedDocuments, documentQueries, warehouse, count, received, currencyUpdates };
+  return { saved, savedDocuments, documentQueries, warehouse, count, received, currencyUpdates, warehouseUpdates };
 }
 
 test("searches saved count lines on a phone and stores the selected line", async ({ page }) => {
@@ -196,6 +203,33 @@ test("filters and reconciles a discrepant document without losing the draft", as
 
 test.describe("mobile warehouse actions", () => {
   test.use({ hasTouch: true });
+
+  test("scrolls to save a warehouse edit on a short screen while keeping close reachable", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 420 });
+    const { warehouse, warehouseUpdates } = await openInventoryAudit(page, { showAudit: false });
+
+    await page.getByRole("button", { name: "Quản lý 1 kho hiện tại" }).tap();
+    const dialog = page.getByRole("dialog", { name: "Quản lý danh sách kho" });
+    const close = dialog.getByRole("button", { name: "Đóng quản lý kho" });
+    await dialog.getByRole("button", { name: "Sửa kho Kho chính" }).tap();
+    const initialClose = await close.boundingBox();
+    await dialog.getByLabel("Vị trí / địa chỉ").fill("Tầng 2");
+
+    const save = dialog.getByRole("button", { name: "Lưu thay đổi" });
+    await save.scrollIntoViewIfNeeded();
+    await expect(save).toBeInViewport({ ratio: 1 });
+    await expect(close).toBeInViewport({ ratio: 1 });
+    expect(Math.abs((await close.boundingBox()).y - initialClose.y)).toBeLessThan(2);
+    await save.tap();
+
+    await expect(dialog.getByRole("status")).toHaveText("Đã cập nhật thông tin kho.");
+    await expect(dialog.getByText("MAIN · Tầng 2", { exact: true })).toBeVisible();
+    expect(warehouseUpdates).toEqual([
+      { id: warehouse.id, name: "Kho chính", code: "MAIN", address: "Tầng 2" },
+    ]);
+    await close.tap();
+    await expect(dialog).toBeHidden();
+  });
 
   test("keeps warehouse selection visible and opens currency settings on demand", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
