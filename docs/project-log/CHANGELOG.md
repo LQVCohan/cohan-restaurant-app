@@ -4,6 +4,8 @@ Các mốc chọn lọc từ commit và hồ sơ Trellis có thể kiểm chứn
 
 ## Đã tích hợp ngày 04/12/2026
 
+- Hộp xác nhận Ngừng sử dụng kho hiển thị tên, mã kho và chọn sẵn nút Hủy cho bàn phím. [Hồ sơ công việc](../../.trellis/tasks/12-04-warehouse-retirement-confirmation/prd.md)
+
 - Hộp quản lý kho dùng nhãn Ngừng sử dụng và hiện lý do bị chặn ngay trên dòng kho. [Hồ sơ công việc](../../.trellis/tasks/12-04-warehouse-retirement-feedback/prd.md)
 
 - Biểu mẫu tạo và sửa kho hiển thị lỗi trùng tên ngay tại ô Tên kho. Máy chủ trả mã lỗi riêng cho trường hợp này. [Hồ sơ công việc](../../.trellis/tasks/12-04-warehouse-name-conflict/prd.md)

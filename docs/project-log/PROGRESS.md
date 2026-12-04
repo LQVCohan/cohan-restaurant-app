@@ -4,7 +4,9 @@
 
 ## Cập nhật ngày 04/12/2026 (UTC+7)
 
-- Quản lý kho dùng nút Ngừng sử dụng. Khi còn tồn hoặc hàng đang được giữ, lý do hiển thị ngay tại kho liên quan. Kho hoạt động cuối cùng có hướng dẫn thêm kho khác. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-04-warehouse-retirement-feedback.md)
+- Bước xác nhận ngừng sử dụng hiện tên, mã kho và tác động đến danh sách đang hoạt động. Hủy hoặc Escape trả tiêu điểm về đúng nút ở dòng kho. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-04-warehouse-retirement-confirmation.md)
+
+- Quản lý kho dùng nút Ngừng sử dụng. Khi còn tồn hoặc hàng đang được giữ, lý do hiển thị ngay tại kho liên quan. Kho hoạt động cuối cùng có hướng dẫn thêm kho khác. CI frontend và backend đều qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-04-warehouse-retirement-feedback.md) · [CI main](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/47298598280)
 
 - Khi tạo hoặc sửa kho gặp tên trùng, lỗi hiện dưới ô Tên kho và tiêu điểm trở về ô này. Người dùng có thể đổi tên rồi lưu với mã kho và địa chỉ đã nhập. CI frontend và backend đều qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-04-warehouse-name-conflict.md) · [CI main](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/47291667153)
 

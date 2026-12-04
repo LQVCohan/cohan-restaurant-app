@@ -384,12 +384,35 @@ test.describe("mobile warehouse actions", () => {
     const retireBounds = await retire.boundingBox();
     expect(editBounds.x).toBeGreaterThanOrEqual(rowBounds.x);
     expect(retireBounds.x + retireBounds.width).toBeLessThanOrEqual(rowBounds.x + rowBounds.width);
-    const response = page.waitForResponse((result) =>
-      result.url().endsWith("/graphql") && result.request().postDataJSON()?.operationName === "DeleteWarehouse",
-    );
-    page.once("dialog", (confirmation) => confirmation.accept());
+    const retirementRequests = [];
+    page.on("request", (request) => {
+      if (request.url().endsWith("/graphql") && request.postDataJSON()?.operationName === "DeleteWarehouse") {
+        retirementRequests.push(request.postDataJSON().variables);
+      }
+    });
+
+    const confirmation = page.getByRole("alertdialog", { name: "Ngừng sử dụng kho?" });
+    const cancel = confirmation.getByRole("button", { name: "Hủy", exact: true });
+    await retire.press("Enter");
+    await expect(confirmation).toHaveAccessibleDescription("Kho chính · MAIN sẽ rời danh sách kho đang hoạt động.");
+    await expect(cancel).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(confirmation).toBeHidden();
+    await expect(retire).toBeFocused();
+    expect(retirementRequests).toEqual([]);
+
     await retire.tap();
-    expect((await response).request().postDataJSON().variables).toEqual({ id: warehouse.id });
+    await cancel.tap();
+    await expect(confirmation).toBeHidden();
+    await expect(retire).toBeFocused();
+    expect(retirementRequests).toEqual([]);
+
+    await retire.tap();
+    const confirm = confirmation.getByRole("button", { name: "Ngừng sử dụng", exact: true });
+    await expect(confirm).toBeInViewport({ ratio: 1 });
+    await confirm.tap();
+    await expect(confirmation).toBeHidden();
+    expect(retirementRequests).toEqual([{ id: warehouse.id }]);
     const notice = row.getByRole("alert");
     await expect(notice).toHaveText("Kho còn tồn hoặc hàng đang được giữ. Hãy chuyển hoặc xử lý hết hàng trước.");
     await expect(notice).toBeInViewport({ ratio: 0.99 });

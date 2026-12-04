@@ -59,7 +59,11 @@ export default function WarehouseManagementDialog({
   const [feedback, setFeedback] = useState(null);
   const [nameError, setNameError] = useState("");
   const [saveError, setSaveError] = useState("");
+  const [retirementId, setRetirementId] = useState(null);
   const dialogRef = useRef(null);
+  const retirementDialogRef = useRef(null);
+  const retirementTriggerRef = useRef(null);
+  const closeButtonRef = useRef(null);
   const nameInputRef = useRef(null);
   const formTriggerRef = useRef(null);
   const saveButtonRef = useRef(null);
@@ -67,12 +71,16 @@ export default function WarehouseManagementDialog({
   const nameErrorId = useId();
   const saveErrorId = useId();
   const retirementNoticeId = useId();
+  const retirementTitleId = useId();
+  const retirementDescriptionId = useId();
 
   const [createWarehouse, { loading: creating }] = useMutation(CREATE_WAREHOUSE);
   const [updateWarehouse, { loading: updating }] = useMutation(UPDATE_WAREHOUSE);
   const [deleteWarehouse, { loading: deleting }] = useMutation(DELETE_WAREHOUSE);
   const busy = creating || updating || deleting;
   const lastActiveWarehouse = warehouses.length === 1;
+  const retirementWarehouse = warehouses.find((warehouse) => warehouse.id === retirementId);
+  const retirementOpen = Boolean(open && retirementWarehouse && canWriteInventory);
 
   useEffect(() => {
     if (feedback?.warehouseId && !busy) {
@@ -88,6 +96,7 @@ export default function WarehouseManagementDialog({
     setFeedback(null);
     setNameError("");
     setSaveError("");
+    setRetirementId(null);
     formTriggerRef.current = null;
   }, [open]);
 
@@ -119,6 +128,21 @@ export default function WarehouseManagementDialog({
       }
     };
   }, [open]);
+
+  useEffect(() => {
+    const dialog = retirementDialogRef.current;
+    if (!retirementOpen || !dialog) return undefined;
+    const trigger = retirementTriggerRef.current;
+    const parent = dialogRef.current;
+    const closeButton = closeButtonRef.current;
+    dialog.showModal();
+    return () => {
+      dialog.close();
+      if (!parent?.isConnected || !parent.open) return;
+      const focusTarget = trigger?.isConnected && !trigger.disabled ? trigger : closeButton;
+      focusTarget?.focus({ preventScroll: true });
+    };
+  }, [retirementOpen]);
 
   if (!open) return null;
 
@@ -206,13 +230,9 @@ export default function WarehouseManagementDialog({
     }
   };
 
-  const handleRetire = async (warehouse) => {
-    if (busy || lastActiveWarehouse) return;
-
-    const confirmed = window.confirm(
-      `Ngừng sử dụng kho “${warehouse.name}”? Kho sẽ rời danh sách đang hoạt động.`,
-    );
-    if (!confirmed) return;
+  const handleRetire = async () => {
+    const warehouse = retirementWarehouse;
+    if (!warehouse || !canWriteInventory || busy || lastActiveWarehouse) return;
 
     setFeedback(null);
     try {
@@ -240,6 +260,8 @@ export default function WarehouseManagementDialog({
           "Không thể ngừng sử dụng kho. Vui lòng thử lại.",
         ),
       });
+    } finally {
+      setRetirementId(null);
     }
   };
 
@@ -266,6 +288,7 @@ export default function WarehouseManagementDialog({
             </p>
           </div>
           <button
+            ref={closeButtonRef}
             type="button"
             className="warehouse-manager-icon-button"
             onClick={onClose}
@@ -442,7 +465,10 @@ export default function WarehouseManagementDialog({
                         <button
                           type="button"
                           className="warehouse-manager-icon-button warehouse-manager-icon-button--danger warehouse-manager-retire-button"
-                          onClick={() => handleRetire(warehouse)}
+                          onClick={(event) => {
+                            retirementTriggerRef.current = event.currentTarget;
+                            setRetirementId(warehouse.id);
+                          }}
                           disabled={busy || lastActiveWarehouse}
                           aria-label={`Ngừng sử dụng kho ${warehouse.name}`}
                           aria-describedby={notice ? retirementNoticeId : undefined}
@@ -474,6 +500,40 @@ export default function WarehouseManagementDialog({
           </div>
         </div>
       </section>
+      {retirementOpen && (
+        <dialog
+          ref={retirementDialogRef}
+          className="warehouse-manager-retirement-confirmation"
+          role="alertdialog"
+          aria-labelledby={retirementTitleId}
+          aria-describedby={retirementDescriptionId}
+          onCancel={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            if (!busy) setRetirementId(null);
+          }}
+        >
+          <h2 id={retirementTitleId}>Ngừng sử dụng kho?</h2>
+          <p id={retirementDescriptionId}>
+            <strong>
+              {retirementWarehouse.name}{retirementWarehouse.code ? ` · ${retirementWarehouse.code}` : ""}
+            </strong>{" "}sẽ rời danh sách kho đang hoạt động.
+          </p>
+          <div className="warehouse-manager-retirement-confirmation__actions">
+            <button type="button" className="sm-btn secondary" disabled={busy} onClick={() => setRetirementId(null)}>
+              Hủy
+            </button>
+            <button
+              type="button"
+              className="sm-btn primary"
+              disabled={busy || lastActiveWarehouse}
+              onClick={handleRetire}
+            >
+              {deleting ? "Đang xử lý…" : "Ngừng sử dụng"}
+            </button>
+          </div>
+        </dialog>
+      )}
     </dialog>,
     document.body,
   );
