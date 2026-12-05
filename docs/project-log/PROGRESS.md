@@ -2,9 +2,13 @@
 
 **Mốc đối chiếu ban đầu lúc 14:14 ngày 02/12/2026 (UTC+7).** Nhánh tích hợp `main` ở [`ceebf2c91`](https://github.com/LQVCohan/cohan-restaurant-app/commit/ceebf2c913fd632035552518766f3073ad8369df), commit lúc 17:45 ngày 01/12/2026 (UTC+7). Khi chốt mốc, GitHub có **3 PR mở (2 nháp) và 5 issue mở**. Trạng thái triển khai production **chưa xác minh**. [PR đang mở](https://github.com/LQVCohan/cohan-restaurant-app/pulls) · [Issue đang mở](https://github.com/LQVCohan/cohan-restaurant-app/issues)
 
+## Cập nhật ngày 05/12/2026 (UTC+7)
+
+- Sau khi ngừng sử dụng kho, thông báo nêu tên kho vừa ngừng và kho đang chọn. Tiêu điểm chuyển vào thông báo và kho đang chọn dựa trên danh sách hoạt động đã tải lại. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-04-warehouse-retirement-result.md)
+
 ## Cập nhật ngày 04/12/2026 (UTC+7)
 
-- Bước xác nhận ngừng sử dụng hiện tên, mã kho và tác động đến danh sách đang hoạt động. Hủy hoặc Escape trả tiêu điểm về đúng nút ở dòng kho. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-04-warehouse-retirement-confirmation.md)
+- Bước xác nhận ngừng sử dụng hiện tên, mã kho và tác động đến danh sách đang hoạt động. Hủy hoặc Escape trả tiêu điểm về đúng nút ở dòng kho. CI đã qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-04-warehouse-retirement-confirmation.md) · [CI main](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/47301819739)
 
 - Quản lý kho dùng nút Ngừng sử dụng. Khi còn tồn hoặc hàng đang được giữ, lý do hiển thị ngay tại kho liên quan. Kho hoạt động cuối cùng có hướng dẫn thêm kho khác. CI frontend và backend đều qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-04-warehouse-retirement-feedback.md) · [CI main](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/47298598280)
 

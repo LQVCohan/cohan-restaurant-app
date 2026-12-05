@@ -68,6 +68,7 @@ export default function WarehouseManagementDialog({
   const formTriggerRef = useRef(null);
   const saveButtonRef = useRef(null);
   const retirementNoticeRef = useRef(null);
+  const retirementResultRef = useRef(null);
   const nameErrorId = useId();
   const saveErrorId = useId();
   const retirementNoticeId = useId();
@@ -81,12 +82,20 @@ export default function WarehouseManagementDialog({
   const lastActiveWarehouse = warehouses.length === 1;
   const retirementWarehouse = warehouses.find((warehouse) => warehouse.id === retirementId);
   const retirementOpen = Boolean(open && retirementWarehouse && canWriteInventory);
+  const selectedWarehouse = warehouses.find((warehouse) => warehouse.id === selectedWarehouseId);
+  const selectionReady = Boolean(selectedWarehouse || !warehouses.length);
 
   useEffect(() => {
     if (feedback?.warehouseId && !busy) {
       retirementNoticeRef.current?.scrollIntoView({ block: "nearest" });
     }
   }, [busy, feedback]);
+
+  useEffect(() => {
+    if (feedback?.showWarehouseScope && !busy && !retirementOpen && selectionReady) {
+      retirementResultRef.current?.focus();
+    }
+  }, [busy, feedback, retirementOpen, selectionReady]);
 
   useEffect(() => {
     if (open) return;
@@ -243,13 +252,11 @@ export default function WarehouseManagementDialog({
       });
       if (!data?.deleteWarehouse) throw new Error("Không tìm thấy kho cần ngừng sử dụng.");
 
-      if (String(selectedWarehouseId) === String(warehouse.id)) {
-        const replacement = warehouses.find(
-          (item) => String(item.id) !== String(warehouse.id),
-        );
-        onSelectWarehouse?.(replacement?.id || null);
-      }
-      setFeedback({ tone: "success", message: "Đã ngừng sử dụng kho." });
+      setFeedback({
+        tone: "success",
+        message: `Đã ngừng sử dụng kho “${warehouse.name}”.`,
+        showWarehouseScope: true,
+      });
       if (editingId === warehouse.id) resetForm();
     } catch (error) {
       setFeedback({
@@ -324,9 +331,16 @@ export default function WarehouseManagementDialog({
             <div
               className={`warehouse-manager-feedback warehouse-manager-feedback--${feedback.tone}`}
               role={feedback.tone === "error" ? "alert" : "status"}
+              ref={feedback.showWarehouseScope ? retirementResultRef : null}
+              tabIndex={feedback.showWarehouseScope ? -1 : undefined}
             >
-              {feedback.tone === "success" ? <CheckCircle2 size={17} /> : null}
-              <span>{feedback.message}</span>
+              {feedback.tone === "success" ? <CheckCircle2 size={17} aria-hidden="true" /> : null}
+              <span>
+                {feedback.message}
+                {feedback.showWarehouseScope && selectedWarehouse && (
+                  <> Kho đang chọn là “{selectedWarehouse.name}”.</>
+                )}
+              </span>
             </div>
           ) : null}
 

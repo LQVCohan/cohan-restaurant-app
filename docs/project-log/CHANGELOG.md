@@ -2,6 +2,10 @@
 
 Các mốc chọn lọc từ commit và hồ sơ Trellis có thể kiểm chứng. Ngày ghi dưới đây là ngày của mốc code; thông tin phát hành theo phiên bản nằm trong [log phát hành](RELEASE_DEPLOY.md). [Lịch sử main tại mốc chốt](https://github.com/LQVCohan/cohan-restaurant-app/commits/ceebf2c913fd632035552518766f3073ad8369df)
 
+## Đã tích hợp ngày 05/12/2026
+
+- Kết quả ngừng sử dụng kho cho biết kho vừa ngừng và kho đang được chọn. [Hồ sơ công việc](../../.trellis/tasks/12-04-warehouse-retirement-result/prd.md)
+
 ## Đã tích hợp ngày 04/12/2026
 
 - Hộp xác nhận Ngừng sử dụng kho hiển thị tên, mã kho và chọn sẵn nút Hủy cho bàn phím. [Hồ sơ công việc](../../.trellis/tasks/12-04-warehouse-retirement-confirmation/prd.md)

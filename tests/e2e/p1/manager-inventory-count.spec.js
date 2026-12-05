@@ -7,6 +7,7 @@ async function openInventoryAudit(page, {
   documents = [],
   initialStock = [],
   showAudit = true,
+  extraWarehouses = [],
   warehouseUpdateError = null,
   warehouseRetirementError = null,
 } = {}) {
@@ -33,6 +34,7 @@ async function openInventoryAudit(page, {
   const documentQueries = [];
   const currencyUpdates = [];
   const warehouseUpdates = [];
+  const retiredWarehouseIds = new Set();
   await page.route("**/graphql", async (route) => {
     const { operationName, variables } = route.request().postDataJSON();
     let data;
@@ -45,14 +47,17 @@ async function openInventoryAudit(page, {
         break;
       case "Warehouses":
         data = {
-          warehouses: warehouseRetirementError
-            ? [warehouse, { ...warehouse, id: "warehouse-2", name: "Kho lạnh", code: "COLD" }]
-            : [warehouse],
+          warehouses: [warehouse, ...extraWarehouses.map((extra) => ({ ...warehouse, ...extra }))]
+            .filter(({ id }) => !retiredWarehouseIds.has(id)),
         };
         break;
       case "DeleteWarehouse":
-        if (!warehouseRetirementError) return route.fallback();
-        return route.fulfill({ json: { errors: [warehouseRetirementError] } });
+        if (warehouseRetirementError) {
+          return route.fulfill({ json: { errors: [warehouseRetirementError] } });
+        }
+        retiredWarehouseIds.add(variables.id);
+        data = { deleteWarehouse: true };
+        break;
       case "UpdateWarehouse": {
         warehouseUpdates.push(variables.input);
         if (warehouseUpdateError && warehouseUpdates.length === 1) {
@@ -368,6 +373,7 @@ test.describe("mobile warehouse actions", () => {
     await page.setViewportSize({ width: 320, height: 420 });
     const { warehouse } = await openInventoryAudit(page, {
       showAudit: false,
+      extraWarehouses: [{ id: "warehouse-2", name: "Kho lạnh", code: "COLD" }],
       warehouseRetirementError: {
         message: "Warehouse still holds stock",
         extensions: { code: "WAREHOUSE_HAS_STOCK" },
@@ -418,6 +424,37 @@ test.describe("mobile warehouse actions", () => {
     await expect(notice).toBeInViewport({ ratio: 0.99 });
     await expect(retire).toHaveAccessibleDescription(await notice.innerText());
     await expect(management.getByRole("article")).toHaveCount(2);
+  });
+
+  test("announces the active warehouse after retiring a warehouse", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 420 });
+    await openInventoryAudit(page, {
+      showAudit: false,
+      extraWarehouses: [
+        { id: "warehouse-2", name: "Kho lạnh", code: "COLD" },
+        { id: "warehouse-3", name: "Kho sơ chế", code: "PREP" },
+      ],
+    });
+    const warehouseSelect = page.getByRole("combobox", { name: "Kho hàng", exact: true });
+    await warehouseSelect.selectOption("warehouse-3");
+    await page.getByRole("button", { name: "Quản lý 3 kho hiện tại" }).tap();
+    const management = page.getByRole("dialog", { name: "Quản lý danh sách kho" });
+    const confirm = page.getByRole("alertdialog").getByRole("button", { name: "Ngừng sử dụng", exact: true });
+    const result = management.getByRole("status");
+
+    await management.getByRole("button", { name: "Ngừng sử dụng kho Kho chính" }).tap();
+    await confirm.tap();
+    await expect(result).toHaveText("Đã ngừng sử dụng kho “Kho chính”. Kho đang chọn là “Kho sơ chế”.");
+    await expect(result).toBeFocused();
+    await expect(management.getByRole("button", { name: /Kho sơ chế.*Đang chọn/ })).toHaveAttribute("aria-pressed", "true");
+
+    await management.getByRole("button", { name: "Ngừng sử dụng kho Kho sơ chế" }).tap();
+    await confirm.tap();
+    await expect(result).toHaveText("Đã ngừng sử dụng kho “Kho sơ chế”. Kho đang chọn là “Kho lạnh”.");
+    await expect(result).toBeFocused();
+    await expect(management.getByRole("article")).toHaveCount(1);
+    await management.getByRole("button", { name: "Đóng quản lý kho" }).tap();
+    await expect(warehouseSelect).toHaveValue("warehouse-2");
   });
 
   test("keeps warehouse selection visible and opens currency settings on demand", async ({ page }) => {
