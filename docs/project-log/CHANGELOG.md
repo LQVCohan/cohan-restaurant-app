@@ -4,6 +4,8 @@ Các mốc chọn lọc từ commit và hồ sơ Trellis có thể kiểm chứn
 
 ## Đã tích hợp ngày 05/12/2026
 
+- Tổng quan kho có nút Thử lại cạnh thông báo lỗi. [Hồ sơ công việc](../../.trellis/tasks/12-05-warehouse-stock-retry/prd.md)
+
 - Tổng quan kho phân biệt đang tải, lỗi tải và tồn đã xác nhận khi đổi kho. [Hồ sơ công việc](../../.trellis/tasks/12-05-warehouse-stock-loading/prd.md)
 
 - Kết quả ngừng sử dụng kho cho biết kho vừa ngừng và kho đang được chọn. [Hồ sơ công việc](../../.trellis/tasks/12-04-warehouse-retirement-result/prd.md)

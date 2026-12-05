@@ -7,7 +7,7 @@ import {
 } from "@/utils/frontendPermissionAccess";
 import "./WarehouseStatus.scss";
 
-const WarehouseStatus = ({ lowStockItems = [], onReceiveStock, statusMessage = "" }) => {
+const WarehouseStatus = ({ lowStockItems = [], onReceiveStock, statusMessage = "", onRetry }) => {
   const { user } = useContext(AuthContext);
   const warnings = Array.isArray(lowStockItems) ? lowStockItems : [];
   const isSafe = Boolean(statusMessage) || warnings.length === 0;
@@ -49,9 +49,16 @@ const WarehouseStatus = ({ lowStockItems = [], onReceiveStock, statusMessage = "
   if (statusMessage) {
     return (
       <div className="warehouse-status-wrapper unavailable">
-        <div className="status-badge" role="status">
-          <Info size={18} aria-hidden="true" />
-          <span className="status-text">{statusMessage}</span>
+        <div className="status-badge">
+          <span className="stock-status-message" role="status">
+            <Info size={18} aria-hidden="true" />
+            <span className="status-text">{statusMessage}</span>
+          </span>
+          {onRetry && (
+            <button type="button" className="sm-btn secondary stock-status-retry" onClick={onRetry}>
+              Thử lại
+            </button>
+          )}
         </div>
       </div>
     );

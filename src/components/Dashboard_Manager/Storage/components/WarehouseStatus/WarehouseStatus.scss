@@ -47,9 +47,21 @@ $gold: #c5a47e;
   }
 
   &.unavailable .status-badge {
+    flex-wrap: wrap;
     background: #f0f2ed;
     color: #45594f;
     border-color: #d4ddd6;
+  }
+
+  .stock-status-message {
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+    gap: 8px;
+  }
+
+  .stock-status-retry {
+    min-height: 44px;
   }
 
   /* --- Trạng thái: Cảnh báo --- */

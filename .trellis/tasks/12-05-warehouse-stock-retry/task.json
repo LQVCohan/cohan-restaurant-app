@@ -1,0 +1,7 @@
+{
+  "id": "12-05-warehouse-stock-retry",
+  "title": "Retry a failed warehouse stock summary in place",
+  "status": "completed",
+  "area": "frontend",
+  "createdAt": "2026-12-05"
+}

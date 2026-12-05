@@ -457,7 +457,7 @@ test.describe("mobile warehouse actions", () => {
     await expect(warehouseSelect).toHaveValue("warehouse-2");
   });
 
-  test("waits for the selected warehouse before displaying stock warnings", async ({ page }) => {
+  test("waits for stock and retries a failure for the selected warehouse", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await openInventoryAudit(page, {
       showAudit: false,
@@ -474,11 +474,20 @@ test.describe("mobile warehouse actions", () => {
 
     let releaseColdStock;
     const waitForColdStock = new Promise((resolve) => { releaseColdStock = resolve; });
+    let releasePrepStock;
+    const waitForPrepStock = new Promise((resolve) => { releasePrepStock = resolve; });
+    let prepRequests = 0;
     await page.route("**/graphql", async (route) => {
       const { operationName, variables } = route.request().postDataJSON();
       if (operationName !== "StockItems" || variables.warehouseId === "warehouse-1") return route.fallback();
       if (variables.warehouseId === "warehouse-3") {
-        return route.fulfill({ json: { errors: [{ message: "Stock request failed" }] } });
+        if (variables.limit !== 200) return route.fallback();
+        prepRequests += 1;
+        if (prepRequests === 1) {
+          return route.fulfill({ json: { errors: [{ message: "Stock request failed" }] } });
+        }
+        await waitForPrepStock;
+        return route.fulfill({ json: { data: { stockItems: [] } } });
       }
       await waitForColdStock;
       return route.fulfill({ json: { data: { stockItems: ["rice", "oil"].map((ingredientId) => ({
@@ -503,6 +512,22 @@ test.describe("mobile warehouse actions", () => {
     await expect(outOfStock.getByText("—", { exact: true })).toBeVisible();
     await expect(warning).toHaveCount(0);
     await expect(page.getByText("Kho ổn định", { exact: true })).toHaveCount(0);
+
+    const retry = page.locator(".sm-toolbar-wrapper").getByRole("button", { name: "Thử lại", exact: true });
+    const bounds = await retry.boundingBox();
+    expect(bounds.height).toBeGreaterThanOrEqual(44);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(320);
+    try {
+      await retry.press("Enter");
+      await expect(page.getByRole("status").filter({ hasText: "Đang tải dữ liệu tồn kho" })).toBeVisible();
+      await expect(retry).toHaveCount(0);
+      await expect.poll(() => prepRequests).toBe(2);
+    } finally {
+      releasePrepStock();
+    }
+    await expect(warning).toBeVisible();
+    await expect(outOfStock.getByText("2", { exact: true })).toBeVisible();
+    await expect(selector).toHaveValue("warehouse-3");
   });
 
   test("keeps warehouse selection visible and opens currency settings on demand", async ({ page }) => {

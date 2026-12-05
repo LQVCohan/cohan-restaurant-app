@@ -97,6 +97,7 @@ const StorageManagement = () => {
     },
     skip: !restaurantReady,
     fetchPolicy: "cache-and-network",
+    notifyOnNetworkStatusChange: true,
   });
 
   const ingredients = useMemo(() => ingData?.ingredients || [], [ingData]);
@@ -114,6 +115,7 @@ const StorageManagement = () => {
     variables: { restaurantId: currentRestaurant },
     skip: !restaurantReady,
     fetchPolicy: "cache-and-network",
+    notifyOnNetworkStatusChange: true,
   });
 
   const warehouses = useMemo(() => whData?.warehouses || [], [whData]);
@@ -148,17 +150,28 @@ const StorageManagement = () => {
     },
     skip: !shouldFetchStockForKpi,
     fetchPolicy: "cache-and-network",
+    notifyOnNetworkStatusChange: true,
   });
 
   const stockItems = useMemo(() => stockData?.stockItems || [], [stockData]);
+  const stockSummaryLoading = whLoading || ingLoading || stockLoading;
+  const stockSummaryError = whError || ingError || stockError;
   let stockSummaryMessage = "";
-  if (whError || ingError || stockError) {
-    stockSummaryMessage = "Không thể tải dữ liệu tồn kho";
-  } else if (whLoading || ingLoading || stockLoading) {
+  if (stockSummaryLoading) {
     stockSummaryMessage = "Đang tải dữ liệu tồn kho";
+  } else if (stockSummaryError) {
+    stockSummaryMessage = "Không thể tải dữ liệu tồn kho";
   } else if (!warehouseFilterId) {
     stockSummaryMessage = "Chưa có kho để xem tồn";
   }
+
+  const retryStockSummary = () => {
+    const retries = [];
+    if (whError) retries.push(refetchWarehouses());
+    if (ingError) retries.push(refetchIngredients());
+    if (stockError && shouldFetchStockForKpi) retries.push(refetchStock());
+    return Promise.allSettled(retries);
+  };
 
   const {
     data: movementData,
@@ -571,6 +584,7 @@ const StorageManagement = () => {
                     key={warehouseFilterId}
                     lowStockItems={lowStockItems}
                     statusMessage={stockSummaryMessage}
+                    onRetry={stockSummaryError && !stockSummaryLoading ? retryStockSummary : undefined}
                     onReceiveStock={openShortageReceipt}
                   />
                 </div>
