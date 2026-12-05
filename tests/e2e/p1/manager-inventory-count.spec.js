@@ -457,6 +457,54 @@ test.describe("mobile warehouse actions", () => {
     await expect(warehouseSelect).toHaveValue("warehouse-2");
   });
 
+  test("waits for the selected warehouse before displaying stock warnings", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await openInventoryAudit(page, {
+      showAudit: false,
+      extraWarehouses: [
+        { id: "warehouse-2", name: "Kho lạnh", code: "COLD" },
+        { id: "warehouse-3", name: "Kho sơ chế", code: "PREP" },
+      ],
+    });
+    const selector = page.getByRole("combobox", { name: "Kho hàng", exact: true });
+    const indicators = page.getByRole("region", { name: "Chỉ số vận hành kho" });
+    const outOfStock = indicators.getByRole("article").filter({ hasText: "Hết hàng" });
+    const warning = page.getByRole("button", { name: "2 nguyên liệu cần bổ sung" });
+    await expect(warning).toBeVisible();
+
+    let releaseColdStock;
+    const waitForColdStock = new Promise((resolve) => { releaseColdStock = resolve; });
+    await page.route("**/graphql", async (route) => {
+      const { operationName, variables } = route.request().postDataJSON();
+      if (operationName !== "StockItems" || variables.warehouseId === "warehouse-1") return route.fallback();
+      if (variables.warehouseId === "warehouse-3") {
+        return route.fulfill({ json: { errors: [{ message: "Stock request failed" }] } });
+      }
+      await waitForColdStock;
+      return route.fulfill({ json: { data: { stockItems: ["rice", "oil"].map((ingredientId) => ({
+        __typename: "StockItem", id: `cold-${ingredientId}`, warehouseId: "warehouse-2",
+        ingredientId, onHand: 10, reserved: 0, batches: [], updatedAt: null,
+      })) } } });
+    });
+
+    try {
+      await selector.selectOption("warehouse-2");
+      await expect(page.getByRole("status").filter({ hasText: "Đang tải dữ liệu tồn kho" })).toBeVisible();
+      await expect(outOfStock.getByText("—", { exact: true })).toBeVisible();
+      await expect(warning).toHaveCount(0);
+    } finally {
+      releaseColdStock();
+    }
+    await expect(page.getByText("Kho ổn định", { exact: true })).toBeVisible();
+    await expect(outOfStock.getByText("0", { exact: true })).toBeVisible();
+
+    await selector.selectOption("warehouse-3");
+    await expect(page.getByRole("status").filter({ hasText: "Không thể tải dữ liệu tồn kho" })).toBeVisible();
+    await expect(outOfStock.getByText("—", { exact: true })).toBeVisible();
+    await expect(warning).toHaveCount(0);
+    await expect(page.getByText("Kho ổn định", { exact: true })).toHaveCount(0);
+  });
+
   test("keeps warehouse selection visible and opens currency settings on demand", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     const { warehouse, currencyUpdates } = await openInventoryAudit(page, { showAudit: false });

@@ -117,26 +117,21 @@ const StorageManagement = () => {
   });
 
   const warehouses = useMemo(() => whData?.warehouses || [], [whData]);
+  const warehouseFilterId = warehouses.some((warehouse) => warehouse.id === selectedWarehouseId)
+    ? selectedWarehouseId
+    : warehouses[0]?.id ?? null;
 
   useEffect(() => {
-    if (!warehouses.length) {
-      if (selectedWarehouseId !== undefined) setSelectedWarehouseId(undefined);
-      return;
-    }
+    const activeId = warehouseFilterId ?? undefined;
+    if (selectedWarehouseId !== activeId) setSelectedWarehouseId(activeId);
+  }, [selectedWarehouseId, warehouseFilterId]);
 
-    const selectedWarehouseExists = warehouses.some(
-      (warehouse) => warehouse.id === selectedWarehouseId,
-    );
-    if (!selectedWarehouseExists) setSelectedWarehouseId(warehouses[0].id);
-  }, [warehouses, selectedWarehouseId]);
-
-  const warehouseFilterId = selectedWarehouseId || null;
   const needsWarehouseSetup = Boolean(
     restaurantReady && !whLoading && !whError && whData && warehouses.length === 0,
   );
 
-  const shouldFetchStockForKpi = restaurantReady;
-  const shouldFetchMovementsForAudit = restaurantReady && activeTab === "inventory";
+  const shouldFetchStockForKpi = restaurantReady && Boolean(warehouseFilterId);
+  const shouldFetchMovementsForAudit = shouldFetchStockForKpi && activeTab === "inventory";
   // ponytail: recipes are heavy; fetch them only when the recipe tab is visible.
   const recipeRestaurantId = activeTab === "recipes" ? currentRestaurant : null;
 
@@ -156,6 +151,14 @@ const StorageManagement = () => {
   });
 
   const stockItems = useMemo(() => stockData?.stockItems || [], [stockData]);
+  let stockSummaryMessage = "";
+  if (whError || ingError || stockError) {
+    stockSummaryMessage = "Không thể tải dữ liệu tồn kho";
+  } else if (whLoading || ingLoading || stockLoading) {
+    stockSummaryMessage = "Đang tải dữ liệu tồn kho";
+  } else if (!warehouseFilterId) {
+    stockSummaryMessage = "Chưa có kho để xem tồn";
+  }
 
   const {
     data: movementData,
@@ -223,7 +226,7 @@ const StorageManagement = () => {
   }, [refetchIngredients, refetchStock]);
 
   const lowStockItems = useMemo(() => {
-    if (!restaurantReady) return [];
+    if (!restaurantReady || stockSummaryMessage) return [];
     if (!ingredients.length) return [];
 
     const availableByIngredient = new Map();
@@ -251,7 +254,7 @@ const StorageManagement = () => {
         };
       })
       .filter((it) => it.currentStock <= it.minStock);
-  }, [ingredients, restaurantReady, stockItems]);
+  }, [ingredients, restaurantReady, stockItems, stockSummaryMessage]);
 
   const [createWarehouseMu, { loading: creatingWarehouse }] = useMutation(CREATE_WAREHOUSE);
   const [receiveStockMu] = useMutation(RECEIVE_STOCK);
@@ -322,18 +325,18 @@ const StorageManagement = () => {
       {
         id: "low-stock",
         label: "Sắp hết",
-        value: lowStockItems.length,
+        value: stockSummaryMessage ? null : lowStockItems.length,
         helper: "dưới hoặc bằng ngưỡng cảnh báo",
         icon: <AlertCircle size={18} />,
-        tone: lowStockItems.length ? "warning" : "good",
+        tone: stockSummaryMessage ? "neutral" : lowStockItems.length ? "warning" : "good",
       },
       {
         id: "out-stock",
         label: "Hết hàng",
-        value: outStockItems.length,
+        value: stockSummaryMessage ? null : outStockItems.length,
         helper: "cần kiểm kho hoặc nhập bổ sung",
         icon: <Boxes size={18} />,
-        tone: outStockItems.length ? "danger" : "good",
+        tone: stockSummaryMessage ? "neutral" : outStockItems.length ? "danger" : "good",
       },
       {
         id: "warehouses",
@@ -344,7 +347,7 @@ const StorageManagement = () => {
         tone: "neutral",
       },
     ];
-  }, [ingredients.length, lowStockItems, warehouses.length]);
+  }, [ingredients.length, lowStockItems, stockSummaryMessage, warehouses.length]);
 
   const activeStorageActions = useMemo(() => {
     if (activeTab === "ingredients") return ingredientActions;
@@ -510,7 +513,7 @@ const StorageManagement = () => {
               <div className="sm-kpi-card__details">
                 <p className="sm-kpi-card__label">{item.label}</p>
                 <strong className="sm-kpi-card__value">
-                  {Number(item.value || 0).toLocaleString("vi-VN")}
+                  {item.value === null ? "—" : item.value.toLocaleString("vi-VN")}
                 </strong>
                 <span className="sm-kpi-card__helper">{item.helper}</span>
               </div>
@@ -554,7 +557,7 @@ const StorageManagement = () => {
                     activeTab={activeTab}
                     onTabChange={(t) => {
                       setActiveTab(t);
-                      if (["inventory", "ingredients"].includes(t)) {
+                      if (warehouseFilterId && ["inventory", "ingredients"].includes(t)) {
                         refetchStock?.();
                         if (t === "inventory") refetchMovements?.();
                       }
@@ -565,7 +568,9 @@ const StorageManagement = () => {
 
                 <div className="toolbar-right">
                   <WarehouseStatus
+                    key={warehouseFilterId}
                     lowStockItems={lowStockItems}
+                    statusMessage={stockSummaryMessage}
                     onReceiveStock={openShortageReceipt}
                   />
                 </div>

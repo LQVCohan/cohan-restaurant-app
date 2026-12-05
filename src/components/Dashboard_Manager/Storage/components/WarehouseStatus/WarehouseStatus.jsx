@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useId, useRef, useState } from "react";
-import { CheckCircle2, AlertTriangle, ChevronDown } from "lucide-react";
+import { CheckCircle2, AlertTriangle, ChevronDown, Info } from "lucide-react";
 import { AuthContext } from "@/context/AuthContext";
 import {
   hasAnyPermission,
@@ -7,10 +7,10 @@ import {
 } from "@/utils/frontendPermissionAccess";
 import "./WarehouseStatus.scss";
 
-const WarehouseStatus = ({ lowStockItems = [], onReceiveStock }) => {
+const WarehouseStatus = ({ lowStockItems = [], onReceiveStock, statusMessage = "" }) => {
   const { user } = useContext(AuthContext);
   const warnings = Array.isArray(lowStockItems) ? lowStockItems : [];
-  const isSafe = warnings.length === 0;
+  const isSafe = Boolean(statusMessage) || warnings.length === 0;
   const canWriteStock = hasAnyPermission(user, ["stock.write", "inventory.write"]);
   const [isOpen, setIsOpen] = useState(false);
   const wrapperRef = useRef(null);
@@ -45,6 +45,17 @@ const WarehouseStatus = ({ lowStockItems = [], onReceiveStock }) => {
   const orderedWarnings = isOpen
     ? [...warnings].sort((left, right) => Number(left.currentStock > 0) - Number(right.currentStock > 0))
     : [];
+
+  if (statusMessage) {
+    return (
+      <div className="warehouse-status-wrapper unavailable">
+        <div className="status-badge" role="status">
+          <Info size={18} aria-hidden="true" />
+          <span className="status-text">{statusMessage}</span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div

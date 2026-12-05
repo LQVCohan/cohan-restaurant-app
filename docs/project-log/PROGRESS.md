@@ -4,7 +4,9 @@
 
 ## Cập nhật ngày 05/12/2026 (UTC+7)
 
-- Sau khi ngừng sử dụng kho, thông báo nêu tên kho vừa ngừng và kho đang chọn. Tiêu điểm chuyển vào thông báo và kho đang chọn dựa trên danh sách hoạt động đã tải lại. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-04-warehouse-retirement-result.md)
+- Tổng quan kho hiển thị trạng thái đang tải hoặc lỗi tải tồn. Chỉ số sắp hết và hết hàng chỉ hiện số sau khi tải được dữ liệu. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-05-warehouse-stock-loading.md)
+
+- Sau khi ngừng sử dụng kho, thông báo nêu tên kho vừa ngừng và kho đang chọn. Tiêu điểm chuyển vào thông báo và kho đang chọn dựa trên danh sách hoạt động đã tải lại. CI đã qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-04-warehouse-retirement-result.md) · [CI main](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/47491338586)
 
 ## Cập nhật ngày 04/12/2026 (UTC+7)
 

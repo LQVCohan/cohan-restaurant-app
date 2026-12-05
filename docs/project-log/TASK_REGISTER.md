@@ -6,6 +6,7 @@ Bảng giữ tiêu đề và trạng thái theo JSON nguồn. Dấu — cho bi�
 
 | Hồ sơ | Tiêu đề | Trạng thái lưu | Ngày tạo | Khu vực |
 | --- | --- | --- | --- | --- |
+| [`12-05-warehouse-stock-loading`](../../.trellis/tasks/12-05-warehouse-stock-loading/task.json) | Show warehouse stock loading and errors without false shortages | `completed` | 2026-12-05 | frontend |
 | [`12-04-warehouse-retirement-result`](../../.trellis/tasks/12-04-warehouse-retirement-result/task.json) | Show the resulting warehouse after retirement | `completed` | 2026-12-04 | frontend |
 | [`12-04-warehouse-retirement-confirmation`](../../.trellis/tasks/12-04-warehouse-retirement-confirmation/task.json) | Confirm warehouse retirement in the manager interface | `completed` | 2026-12-04 | frontend |
 | [`12-04-warehouse-retirement-feedback`](../../.trellis/tasks/12-04-warehouse-retirement-feedback/task.json) | Explain warehouse retirement and its blockers | `completed` | 2026-12-04 | inventory |
