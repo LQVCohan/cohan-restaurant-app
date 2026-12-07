@@ -4,6 +4,8 @@ Các mốc chọn lọc từ commit và hồ sơ Trellis có thể kiểm chứn
 
 ## Đã tích hợp ngày 08/12/2026
 
+- Nút Nhập tất cả trong cảnh báo kho chọn sẵn mọi dòng trong phiếu. Có thể bỏ chọn từng dòng trước khi gửi. [Hồ sơ công việc](../../.trellis/tasks/12-08-warehouse-quick-receipt-select-all/prd.md)
+
 - Nhập kho nhanh hiện tên và mã kho nhận cạnh nút nhập, kể cả khi thử lại sau khi lưu một phần. [Hồ sơ công việc](../../.trellis/tasks/12-08-warehouse-quick-receipt-destination/prd.md)
 
 ## Đã tích hợp ngày 07/12/2026

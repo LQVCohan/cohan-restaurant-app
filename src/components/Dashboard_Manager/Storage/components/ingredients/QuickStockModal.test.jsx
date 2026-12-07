@@ -36,7 +36,7 @@ const ingredient = {
 };
 
 describe("QuickStockModal", () => {
-  it("submits only the rows the user filled in", async () => {
+  it.each([false, true])("submits only the selected row with selectAllOnOpen=%s", async (selectAllOnOpen) => {
     const onSubmit = vi.fn(async () => undefined);
 
     render(
@@ -44,6 +44,7 @@ describe("QuickStockModal", () => {
         isOpen
         onClose={vi.fn()}
         onSubmit={onSubmit}
+        selectAllOnOpen={selectAllOnOpen}
         entries={[
           ingredientEntry,
           { ...ingredientEntry, id: "ingredient-2", name: "Muối" },
@@ -56,7 +57,10 @@ describe("QuickStockModal", () => {
     );
 
     const rowCheckboxes = screen.getAllByRole("checkbox");
-    fireEvent.click(rowCheckboxes[0]);
+    rowCheckboxes.forEach((checkbox) => {
+      expect(checkbox.checked).toBe(selectAllOnOpen);
+    });
+    fireEvent.click(rowCheckboxes[selectAllOnOpen ? 1 : 0]);
     const quantityInputs = await screen.findAllByLabelText(/Số lượng/);
     const priceInputs = screen.getAllByLabelText(/Giá lô/);
     fireEvent.change(quantityInputs[0], {

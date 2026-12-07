@@ -752,7 +752,7 @@ test.describe("mobile warehouse actions", () => {
     await receipt.getByLabel("Nhà cung cấp / Nguồn chung").fill("Nguồn thử");
     for (const [name, qty] of [["Dầu ăn", "6"], ["Gạo tám", "8"]]) {
       const row = receipt.getByRole("article").filter({ hasText: name });
-      await row.getByRole("checkbox").check();
+      await expect(row.getByRole("checkbox")).toBeChecked();
       await row.getByLabel(/Số lượng/).fill(qty);
       await row.getByLabel(/Giá lô/).fill("90000");
     }

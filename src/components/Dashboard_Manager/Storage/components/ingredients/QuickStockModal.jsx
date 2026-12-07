@@ -53,6 +53,7 @@ const QuickStockModal = ({
   isOpen,
   onClose,
   entries = [],
+  selectAllOnOpen = false,
   destinationWarehouse,
   onSubmit,
   ingredients = [],
@@ -110,7 +111,7 @@ const QuickStockModal = ({
     setFormRows(
       normalized.map((entry) => ({
         ...entry,
-        selected: normalized.length === 1,
+        selected: selectAllOnOpen || normalized.length === 1,
         qty: "",
         unitPrice: "",
         lot: "",
@@ -138,7 +139,7 @@ const QuickStockModal = ({
     return () => window.clearTimeout(focusTimer);
     // activeCurrency intentionally omitted: changing currency converts the current draft below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, normalized]);
+  }, [isOpen, normalized, selectAllOnOpen]);
 
   useEffect(() => {
     if (!isOpen || prevCurrency === activeCurrency) return;
@@ -532,8 +533,17 @@ const QuickStockModal = ({
               <Zap size={18} />
             </span>
             <div>
-              <strong>Chọn mặt hàng cần nhập</strong>
-              <span>Chỉ các mặt hàng được chọn mới cần số lượng và giá lô.</span>
+              {selectAllOnOpen && normalized.length > 1 ? (
+                <>
+                  <strong>Kiểm tra mặt hàng cần nhập</strong>
+                  <span>Bỏ chọn mặt hàng bạn chưa cần nhập.</span>
+                </>
+              ) : (
+                <>
+                  <strong>Chọn mặt hàng cần nhập</strong>
+                  <span>Chỉ các mặt hàng được chọn mới cần số lượng và giá lô.</span>
+                </>
+              )}
             </div>
             <span className="qsm-fast-start__count">
               {selectedRowCount}/{formRows.length} đã chọn

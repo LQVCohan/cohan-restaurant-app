@@ -657,6 +657,7 @@ const StorageManagement = () => {
         isOpen={poOpen}
         onClose={() => setPoOpen(false)}
         entries={poEntries}
+        selectAllOnOpen
         destinationWarehouse={receiptWarehouse}
         ingredients={ingredients}
         currency={activeCurrency}
