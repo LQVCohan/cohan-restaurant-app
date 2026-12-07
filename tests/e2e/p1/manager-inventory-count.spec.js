@@ -8,6 +8,7 @@ async function openInventoryAudit(page, {
   initialStock = [],
   showAudit = true,
   extraWarehouses = [],
+  extraIngredients = [],
   warehouseUpdateError = null,
   warehouseRetirementError = null,
 } = {}) {
@@ -35,6 +36,7 @@ async function openInventoryAudit(page, {
   const currencyUpdates = [];
   const warehouseUpdates = [];
   const retiredWarehouseIds = new Set();
+  const deletedIngredientIds = new Set();
   await page.route("**/graphql", async (route) => {
     const { operationName, variables } = route.request().postDataJSON();
     let data;
@@ -44,10 +46,19 @@ async function openInventoryAudit(page, {
         const ingredients = [
           { id: "rice", name: "Gạo tám", sku: "GAO-01", baseUnit: "kg", minStock: 5, conversions: [] },
           { id: "oil", name: "Dầu ăn", sku: "DAU-02", baseUnit: "l", minStock: 5, conversions: [] },
+          ...extraIngredients,
         ];
-        data = { ingredients: ingredients.filter(({ name, sku }) => `${name} ${sku}`.toLowerCase().includes(search)) };
+        data = {
+          ingredients: ingredients.filter(({ id, name, sku }) =>
+            !deletedIngredientIds.has(id) && `${name} ${sku}`.toLowerCase().includes(search),
+          ).slice(0, variables.limit ?? 100),
+        };
         break;
       }
+      case "DeleteIngredient":
+        deletedIngredientIds.add(variables.id);
+        data = { deleteIngredient: true };
+        break;
       case "Warehouses":
         data = {
           warehouses: [warehouse, ...extraWarehouses.map((extra) => ({ ...warehouse, ...extra }))]
@@ -494,12 +505,67 @@ test.describe("mobile warehouse actions", () => {
     const list = page.getByRole("list", { name: "Nguyên liệu cần bổ sung" });
     await expect(list.getByRole("listitem")).toHaveCount(1);
     await expect(list.getByText("Dầu ăn")).toBeVisible();
+    await warning.tap();
+    await expect(list).toBeHidden();
 
-    await page.getByRole("tab", { name: "Kiểm kê", exact: true }).tap();
+    const auditTab = page.getByRole("tab", { name: "Kiểm kê", exact: true });
+    await auditTab.tap();
+    await expect(auditTab).toHaveAttribute("aria-selected", "true");
     await expect.poll(() => stockQueries.some(({ warehouseId, ingredientIds, limit }) =>
       warehouseId === "warehouse-1" && ingredientIds === undefined && limit === 200,
     )).toBe(true);
     await expect(warning).toBeVisible();
+  });
+
+  test("describes the scope of the warehouse overview on a phone", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    const extraIngredients = Array.from({ length: 199 }, (_, index) => ({
+      id: `extra-${index}`, name: `Nguyên liệu ${index}`,
+      sku: `NL-${index}`, baseUnit: "kg", minStock: 5, conversions: [],
+    }));
+    const lookup = page.waitForRequest((request) => {
+      if (!request.url().endsWith("/graphql")) return false;
+      const operation = request.postDataJSON();
+      return operation?.operationName === "StockItems" && operation.variables.limit === 200;
+    });
+    const initialStock = ["rice", "oil", ...extraIngredients.slice(0, 198).map(({ id }) => id)]
+      .map((ingredientId) => ({
+        __typename: "StockItem", id: `stock-${ingredientId}`, warehouseId: "warehouse-1",
+        ingredientId, onHand: 10, reserved: 0, batches: [], updatedAt: null,
+      }));
+    await openInventoryAudit(page, { showAudit: false, extraIngredients, initialStock });
+    const { ingredientIds } = (await lookup).postDataJSON().variables;
+    expect(ingredientIds).toHaveLength(200);
+    expect(ingredientIds).not.toContain("extra-198");
+
+    const overview = page.getByRole("region", { name: "Chỉ số vận hành kho" });
+    const description = "Số tồn và cảnh báo tính trên 200 nguyên liệu đầu tiên theo tên.";
+    const scope = overview.getByText(description);
+    await expect(overview).toHaveAccessibleDescription(description);
+    await expect(scope).toBeVisible();
+    await expect(overview.getByRole("article").filter({ hasText: "Nguyên liệu đã tải" }))
+      .toContainText("200");
+    const stockStatus = page.getByRole("status").filter({ hasText: "Chưa có cảnh báo trong 200 mục" });
+    await expect(stockStatus).toBeVisible();
+    const statusFits = await stockStatus.evaluate((element) => {
+      const message = element.getBoundingClientRect();
+      const badge = element.closest(".status-badge").getBoundingClientRect();
+      return message.right <= badge.right;
+    });
+    expect(statusFits).toBe(true);
+
+    const fitsOnScreen = await scope.evaluate((element) => {
+      const { left, right } = element.getBoundingClientRect();
+      return left >= 0 && right <= window.innerWidth && element.scrollWidth <= element.clientWidth;
+    });
+    expect(fitsOnScreen).toBe(true);
+    await page.getByRole("button", { name: "Xóa Gạo tám", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Đưa nguyên liệu vào thùng rác" });
+    await dialog.getByRole("button", { name: "Đưa vào thùng rác" }).click();
+
+    await expect(scope).toHaveCount(0);
+    await expect(overview.getByText("Tổng nguyên liệu")).toBeVisible();
+    await expect(page.getByRole("button", { name: "1 nguyên liệu cần bổ sung" })).toBeVisible();
   });
 
   test("waits for stock and retries a failure for the selected warehouse", async ({ page }) => {

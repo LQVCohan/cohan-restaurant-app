@@ -4,7 +4,9 @@
 
 ## Cập nhật ngày 07/12/2026 (UTC+7)
 
-- Tổng quan kho tra số tồn theo đúng danh sách nguyên liệu đang tính. Bản ghi tồn cũ của những nguyên liệu này vẫn được lấy ngay cả khi nhiều mặt hàng khác có cập nhật mới hơn. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-07-warehouse-stock-coverage.md)
+- Khi nhà hàng có trên 200 nguyên liệu, Tổng quan kho ghi rõ số tồn và cảnh báo tính trên 200 nguyên liệu đầu tiên theo tên. Trạng thái không có cảnh báo cũng nêu phạm vi đã kiểm tra. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-07-warehouse-overview-scope.md)
+
+- Tổng quan kho tra số tồn theo đúng danh sách nguyên liệu đang tính. Bản ghi tồn cũ của những nguyên liệu này vẫn được lấy ngay cả khi nhiều mặt hàng khác có cập nhật mới hơn. CI đã qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-07-warehouse-stock-coverage.md) · [CI main](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/47781663935)
 
 - Tổng quan kho tách số nguyên liệu còn hàng ở ngưỡng cảnh báo khỏi số nguyên liệu đã hết. Tìm theo tên hoặc mã nguyên liệu chỉ lọc danh sách. CI đã qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-07-warehouse-shortage-counts.md) · [CI main](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/47780372769)
 

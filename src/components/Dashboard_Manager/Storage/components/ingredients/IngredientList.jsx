@@ -77,6 +77,7 @@ const IngredientList = ({
   } = useIngredients(restaurantId, selectedWarehouseId, {
     withStock: true,
     withWarehouses: true,
+    onRefreshInventory: onReload,
   });
 
   const defaultWarehouseName = useMemo(() => {

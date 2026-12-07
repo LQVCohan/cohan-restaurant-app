@@ -6,6 +6,7 @@ Bảng giữ tiêu đề và trạng thái theo JSON nguồn. Dấu — cho bi�
 
 | Hồ sơ | Tiêu đề | Trạng thái lưu | Ngày tạo | Khu vực |
 | --- | --- | --- | --- | --- |
+| [`12-07-warehouse-overview-scope`](../../.trellis/tasks/12-07-warehouse-overview-scope/task.json) | Show when the warehouse overview is limited | `completed` | 2026-12-07 | frontend |
 | [`12-07-warehouse-stock-coverage`](../../.trellis/tasks/12-07-warehouse-stock-coverage/task.json) | Align warehouse stock lookup with the overview ingredients | `completed` | 2026-12-07 | frontend |
 | [`12-07-warehouse-shortage-counts`](../../.trellis/tasks/12-07-warehouse-shortage-counts/task.json) | Separate low-stock and out-of-stock counts | `completed` | 2026-12-07 | frontend |
 | [`12-05-warehouse-stock-retry`](../../.trellis/tasks/12-05-warehouse-stock-retry/task.json) | Retry a failed warehouse stock summary in place | `completed` | 2026-12-05 | frontend |

@@ -85,7 +85,7 @@ export function useIngredients(
   selectedWarehouseId = undefined,
   options = {}
 ) {
-  const { withStock = true, withWarehouses = true } = options;
+  const { withStock = true, withWarehouses = true, onRefreshInventory } = options;
   const apolloClient = useApolloClient();
 
   const [filters, setFilters] = useState({
@@ -317,6 +317,7 @@ export function useIngredients(
       refetchIngredientTrash?.(),
       refetchCategories?.(),
       withStock ? refetchStock?.() : Promise.resolve(),
+      onRefreshInventory?.(),
     ]);
   }, [
     refetchIngredients,
@@ -324,6 +325,7 @@ export function useIngredients(
     refetchCategories,
     refetchStock,
     withStock,
+    onRefreshInventory,
   ]);
 
   const createIngredientCategory = useCallback(

@@ -50,6 +50,8 @@ import {
   RECEIVE_STOCK,
 } from "./graphql/inventory.gql";
 
+const OVERVIEW_INGREDIENT_LIMIT = 200;
+
 const StorageManagement = () => {
   const { user } = useContext(AuthContext);
   const { showNotification } = useNotification();
@@ -92,14 +94,19 @@ const StorageManagement = () => {
     variables: {
       restaurantId: currentRestaurant,
       search: null,
-      limit: 200,
+      limit: OVERVIEW_INGREDIENT_LIMIT + 1,
     },
     skip: !restaurantReady,
     fetchPolicy: "cache-and-network",
     notifyOnNetworkStatusChange: true,
   });
 
-  const ingredients = useMemo(() => ingData?.ingredients || [], [ingData]);
+  const ingredients = useMemo(
+    () => ingData?.ingredients?.slice(0, OVERVIEW_INGREDIENT_LIMIT) || [],
+    [ingData],
+  );
+  const ingredientScopeLimited = (ingData?.ingredients?.length ?? 0) > OVERVIEW_INGREDIENT_LIMIT;
+  const ingredientCountUnavailable = !restaurantReady || ingLoading || Boolean(ingError);
   const ingredientIds = useMemo(() => ingredients.map(({ id }) => id), [ingredients]);
   const ingredientById = useMemo(
     () => new Map(ingredients.map((ingredient) => [String(ingredient.id), ingredient])),
@@ -148,7 +155,7 @@ const StorageManagement = () => {
       restaurantId: currentRestaurant,
       warehouseId: warehouseFilterId,
       ingredientIds,
-      limit: 200,
+      limit: OVERVIEW_INGREDIENT_LIMIT,
     },
     skip: !shouldFetchStockForKpi,
     fetchPolicy: "cache-and-network",
@@ -285,6 +292,12 @@ const StorageManagement = () => {
       .filter((it) => it.currentStock <= it.minStock);
   }, [ingredients, restaurantReady, stockItems, stockSummaryMessage]);
 
+  const stockAlertMessage = stockSummaryMessage || (
+    ingredientScopeLimited && lowStockItems.length === 0
+      ? `Chưa có cảnh báo trong ${OVERVIEW_INGREDIENT_LIMIT} mục`
+      : ""
+  );
+
   const [createWarehouseMu, { loading: creatingWarehouse }] = useMutation(CREATE_WAREHOUSE);
   const [receiveStockMu] = useMutation(RECEIVE_STOCK);
   const [poOpen, setPoOpen] = useState(false);
@@ -346,9 +359,9 @@ const StorageManagement = () => {
     return [
       {
         id: "total-ingredients",
-        label: "Tổng nguyên liệu",
-        value: ingredients.length,
-        helper: "đang theo dõi trong nhà hàng",
+        label: ingredientScopeLimited ? "Nguyên liệu đã tải" : "Tổng nguyên liệu",
+        value: ingredientCountUnavailable ? null : ingredients.length,
+        helper: ingredientScopeLimited ? "trong phạm vi tổng quan" : "đang theo dõi trong nhà hàng",
         icon: <Carrot size={18} />,
         tone: "neutral",
       },
@@ -377,7 +390,10 @@ const StorageManagement = () => {
         tone: "neutral",
       },
     ];
-  }, [ingredients.length, lowStockItems, stockSummaryMessage, warehouses.length]);
+  }, [
+    ingredientCountUnavailable, ingredientScopeLimited, ingredients.length,
+    lowStockItems, stockSummaryMessage, warehouses.length,
+  ]);
 
   const activeStorageActions = useMemo(() => {
     if (activeTab === "ingredients") return ingredientActions;
@@ -535,7 +551,11 @@ const StorageManagement = () => {
           />
         </section>
 
-        <section className="sm-kpi-section" aria-label="Chỉ số vận hành kho">
+        <section
+          className="sm-kpi-section"
+          aria-label="Chỉ số vận hành kho"
+          aria-describedby={ingredientScopeLimited ? "storage-ingredient-scope" : undefined}
+        >
           {storageKpis.map((item) => (
             <article className={`sm-kpi-card sm-kpi-card--${item.tone}`} key={item.id}>
               <div className="sm-kpi-card__icon" aria-hidden="true">{item.icon}</div>
@@ -548,6 +568,11 @@ const StorageManagement = () => {
               </div>
             </article>
           ))}
+          {ingredientScopeLimited && (
+            <p id="storage-ingredient-scope" className="sm-kpi-scope">
+              Số tồn và cảnh báo tính trên {OVERVIEW_INGREDIENT_LIMIT} nguyên liệu đầu tiên theo tên.
+            </p>
+          )}
         </section>
 
         <section className="sm-main-content" aria-label="Nội dung quản lý kho">
@@ -598,7 +623,7 @@ const StorageManagement = () => {
                   <WarehouseStatus
                     key={warehouseFilterId}
                     lowStockItems={lowStockItems}
-                    statusMessage={stockSummaryMessage}
+                    statusMessage={stockAlertMessage}
                     onRetry={stockSummaryError && !stockSummaryLoading ? retryStockSummary : undefined}
                     onReceiveStock={openShortageReceipt}
                   />

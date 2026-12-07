@@ -34,7 +34,7 @@ vi.mock("@apollo/client", async () => {
       }
       return [vi.fn(async () => ({ data: {} })), { loading: false }];
     }),
-    useQuery: vi.fn((query) => {
+    useQuery: vi.fn((query, options) => {
       const opName = operationName(query);
       const refetch = vi.fn(async () => ({
         data: opName === "Warehouses"
@@ -59,7 +59,7 @@ vi.mock("@apollo/client", async () => {
             ingredients: [
               { id: "ing-1", name: "Gạo ST25", baseUnit: "kg", minStock: 5 },
               ...apolloMocks.extraIngredients,
-            ],
+            ].slice(0, options.variables.limit),
           },
           loading: false,
           error: null,
@@ -210,6 +210,27 @@ describe("StorageManagement operations UI", () => {
     expect(screen.getByRole("tab", { name: /Công thức/i })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: /Kiểm kê/i })).toBeInTheDocument();
     expect(screen.getByText("Không có nguyên liệu phù hợp với bộ lọc hiện tại.")).toBeInTheDocument();
+  });
+
+  it.each([
+    { total: 200, label: "Tổng nguyên liệu", description: "" },
+    {
+      total: 201,
+      label: "Nguyên liệu đã tải",
+      description: "Số tồn và cảnh báo tính trên 200 nguyên liệu đầu tiên theo tên.",
+    },
+  ])("describes the overview for $total ingredients", ({ total, label, description }) => {
+    apolloMocks.extraIngredients = Array.from({ length: total - 1 }, (_, index) => ({
+      id: `extra-${index}`, name: `Nguyên liệu ${index}`, baseUnit: "kg", minStock: 5,
+    }));
+    renderPage();
+
+    const overview = screen.getByRole("region", { name: "Chỉ số vận hành kho" });
+    const ingredientCard = within(overview).getByText(label).closest(".sm-kpi-card");
+    const outOfStockCard = within(overview).getByText("Hết hàng").closest(".sm-kpi-card");
+    expect(overview).toHaveAccessibleDescription(description);
+    expect(within(ingredientCard).getByText("200")).toBeInTheDocument();
+    expect(within(outOfStockCard).getByText("199")).toBeInTheDocument();
   });
 
   it("keeps stock KPI values when switching to the recipes tab", async () => {
