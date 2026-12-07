@@ -87,10 +87,7 @@ const QuickStockModal = ({
   const [submitError, setSubmitError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [prevCurrency, setPrevCurrency] = useState(activeCurrency);
-  const todayDate = useMemo(
-    () => formatVietnamDateTimeLocal(new Date()).slice(0, 10),
-    [],
-  );
+  const todayDate = formatVietnamDateTimeLocal(new Date()).slice(0, 10);
 
   const ingredientMap = useMemo(() => {
     const map = new Map();
@@ -320,6 +317,7 @@ const QuickStockModal = ({
   const validate = () => {
     const nextErrors = {};
     const nextReceiptErrors = {};
+    const receiptToday = formatVietnamDateTimeLocal(new Date()).slice(0, 10);
     const selectedRows = formRows.filter(isRowSelectedForStock);
     const usesSharedDatetime = selectedRows.some((row) => !row.datetime);
 
@@ -373,7 +371,9 @@ const QuickStockModal = ({
         }
       }
 
-      if (row.datetime) {
+      if (fieldRefs.current.get(`${idx}:datetime`)?.validity.badInput) {
+        rowErrors.datetime = "Thời gian riêng không hợp lệ.";
+      } else if (row.datetime) {
         try {
           if (!DATETIME_LOCAL_RE.test(row.datetime)) throw new Error();
           toVietnamDateTimeISO(row.datetime);
@@ -382,17 +382,10 @@ const QuickStockModal = ({
         }
       }
 
-      if (row.expiry) {
-        const expiryDate = parseLocalDateOnly(row.expiry);
-        if (!expiryDate) {
-          rowErrors.expiry = "Hạn dùng không hợp lệ. Vui lòng chọn đúng ngày.";
-        } else {
-          const todayStart = new Date();
-          todayStart.setHours(0, 0, 0, 0);
-          if (expiryDate.getTime() < todayStart.getTime()) {
-            rowErrors.expiry = "Hạn dùng không được ở trong quá khứ.";
-          }
-        }
+      if (fieldRefs.current.get(`${idx}:expiry`)?.validity.badInput || (row.expiry && !parseLocalDateOnly(row.expiry))) {
+        rowErrors.expiry = "Hạn dùng không hợp lệ. Vui lòng chọn đúng ngày.";
+      } else if (row.expiry && row.expiry < receiptToday) {
+        rowErrors.expiry = "Hạn dùng không được ở trong quá khứ.";
       }
 
       if (Object.keys(rowErrors).length) nextErrors[idx] = rowErrors;
@@ -406,15 +399,8 @@ const QuickStockModal = ({
     } else {
       const firstInvalidIndex = Number(Object.keys(nextErrors)[0]);
       if (Number.isInteger(firstInvalidIndex)) {
-        const rowErrors = nextErrors[firstInvalidIndex];
-        window.setTimeout(
-          () =>
-            focusField(
-              firstInvalidIndex,
-              rowErrors.unitPrice ? "unitPrice" : "qty",
-            ),
-          0,
-        );
+        const [firstField] = Object.keys(nextErrors[firstInvalidIndex]);
+        window.setTimeout(() => focusField(firstInvalidIndex, firstField), 0);
       }
     }
 
@@ -528,6 +514,7 @@ const QuickStockModal = ({
         <form
           id={formId}
           className="qsm-form"
+          noValidate
           onSubmit={(event) => {
             event.preventDefault();
             void submit();
@@ -594,6 +581,8 @@ const QuickStockModal = ({
               const derived = getDerivedPricing(row);
               const suggestedPrices = getSuggestedPrices(row, hint, derived);
               const rowDatetimeHelpId = `${formId}-row-datetime-${idx}`;
+              const expiryErrorId = `${formId}-expiry-error-${idx}`;
+              const datetimeErrorId = `${formId}-datetime-error-${idx}`;
               const priceInputId = `${formId}-price-${idx}`;
               const optionalHasError = Boolean(
                 errors[idx]?.expiry || errors[idx]?.datetime,
@@ -658,6 +647,7 @@ const QuickStockModal = ({
                     <label className="qsm-field">
                       <span className="qsm-label">Đơn vị</span>
                       <select
+                        ref={(node) => setFieldRef(idx, "unit", node)}
                         name={`stock-unit-${idx}`}
                         autoComplete="off"
                         value={row.unit}
@@ -779,7 +769,7 @@ const QuickStockModal = ({
                     </summary>
                     <div className="qsm-details__content">
                       <div className="qsm-grid qsm-grid--details">
-                        {formRows.length > 1 ? (
+                        {normalized.length > 1 ? (
                           <>
                             <label className="qsm-field">
                               <span className="qsm-label">Nguồn riêng</span>
@@ -798,12 +788,16 @@ const QuickStockModal = ({
                             <label className="qsm-field qsm-field--datetime">
                               <span className="qsm-label">Thời gian riêng</span>
                               <input
+                                ref={(node) => setFieldRef(idx, "datetime", node)}
                                 type="datetime-local"
                                 lang="vi-VN"
                                 name={`stock-datetime-${idx}`}
                                 autoComplete="off"
                                 value={row.datetime}
-                                aria-describedby={rowDatetimeHelpId}
+                                aria-invalid={Boolean(errors[idx]?.datetime)}
+                                aria-describedby={errors[idx]?.datetime
+                                  ? `${rowDatetimeHelpId} ${datetimeErrorId}`
+                                  : rowDatetimeHelpId}
                                 onChange={(event) =>
                                   updateRow(idx, { datetime: event.target.value })
                                 }
@@ -821,7 +815,7 @@ const QuickStockModal = ({
                                     )}`}
                               </span>
                               {errors[idx]?.datetime ? (
-                                <small className="qsm-error">
+                                <small className="qsm-error" id={datetimeErrorId}>
                                   {errors[idx].datetime}
                                 </small>
                               ) : null}
@@ -847,8 +841,11 @@ const QuickStockModal = ({
                         <label className="qsm-field">
                           <span className="qsm-label">Hạn dùng</span>
                           <input
+                            ref={(node) => setFieldRef(idx, "expiry", node)}
                             type="date"
                             lang="vi-VN"
+                            aria-invalid={Boolean(errors[idx]?.expiry)}
+                            aria-describedby={errors[idx]?.expiry ? expiryErrorId : undefined}
                             name={`stock-expiry-${idx}`}
                             autoComplete="off"
                             value={row.expiry}
@@ -859,7 +856,7 @@ const QuickStockModal = ({
                             className={errors[idx]?.expiry ? "error" : ""}
                           />
                           {errors[idx]?.expiry ? (
-                            <small className="qsm-error">
+                            <small className="qsm-error" id={expiryErrorId}>
                               {errors[idx].expiry}
                             </small>
                           ) : null}

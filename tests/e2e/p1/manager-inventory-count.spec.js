@@ -754,6 +754,10 @@ test.describe("mobile warehouse actions", () => {
       await row.getByLabel(/Số lượng/).fill(qty);
       await row.getByLabel(/Giá lô/).fill("90000");
     }
+    const riceRow = receipt.getByRole("article").filter({ hasText: "Gạo tám" });
+    await riceRow.getByText("Thông tin lô và ghi chú", { exact: true }).tap();
+    await riceRow.getByLabel(/Thời gian riêng/).fill("2026-12-01T16:30");
+    await riceRow.getByLabel("Nguồn riêng").fill("Nguồn gạo");
     await receipt.getByRole("button", { name: "Nhập 2 mặt hàng" }).tap();
 
     const feedback = receipt.getByRole("alert");
@@ -780,13 +784,15 @@ test.describe("mobile warehouse actions", () => {
     await expect(receipt.getByLabel(/Số lượng/)).toHaveValue("8");
     await expect(receipt.getByLabel(/Giá lô/)).toHaveValue("90000");
     await expect(receipt.getByLabel("Nhà cung cấp / Nguồn chung")).toHaveValue("Nguồn thử");
+    await expect(riceRow.getByLabel(/Thời gian riêng/)).toHaveValue("2026-12-01T16:30");
+    await expect(riceRow.getByLabel("Nguồn riêng")).toHaveValue("Nguồn gạo");
 
     await retry.tap();
     await expect(receipt).toBeHidden();
     expect(received.filter(({ ingredientId }) => ingredientId === "oil")).toHaveLength(1);
     expect(received.filter(({ ingredientId }) => ingredientId === "rice")).toEqual([
-      expect.objectContaining({ qty: 8, costPerBaseUnit: 11250, supplierNote: "Nguồn thử" }),
-      expect.objectContaining({ qty: 8, costPerBaseUnit: 11250, supplierNote: "Nguồn thử" }),
+      expect.objectContaining({ qty: 8, costPerBaseUnit: 11250, supplierNote: "Nguồn gạo" }),
+      expect.objectContaining({ qty: 8, costPerBaseUnit: 11250, supplierNote: "Nguồn gạo" }),
     ]);
   });
 
@@ -874,7 +880,19 @@ test.describe("mobile warehouse actions", () => {
     await expect(receipt.getByText("Gạo tám", { exact: true })).toHaveCount(0);
     await receipt.getByLabel(/Số lượng/).fill("6");
     await receipt.getByLabel(/Giá lô/).fill("90000");
-    await receipt.getByRole("button", { name: "Nhập kho ngay" }).tap();
+    const lotDetails = receipt.getByText("Thông tin lô và ghi chú", { exact: true });
+    await lotDetails.tap();
+    const expiry = receipt.getByLabel(/Hạn dùng/);
+    await expiry.fill("2000-01-01");
+    await lotDetails.tap();
+    const saveReceipt = receipt.getByRole("button", { name: "Nhập kho ngay" });
+    await saveReceipt.tap();
+    await expect(expiry).toBeFocused();
+    await expect(expiry).toHaveAccessibleDescription("Hạn dùng không được ở trong quá khứ.");
+    await expect(expiry).toHaveAttribute("aria-invalid", "true");
+    expect(received).toHaveLength(0);
+    await expiry.fill("");
+    await saveReceipt.tap();
     await expect(receipt).toBeHidden();
     expect(received).toEqual([expect.objectContaining({
       restaurantId: TEST_RESTAURANT.id, warehouseId: warehouse.id,

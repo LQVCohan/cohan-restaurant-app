@@ -4,7 +4,9 @@
 
 ## Cập nhật ngày 07/12/2026 (UTC+7)
 
-- Hộp Nhập kho nhanh thu gọn phần đầu trên điện thoại để dành thêm chỗ cho biểu mẫu. Quy tắc nút rộng cả hàng chỉ áp dụng trong trang theo dõi đơn. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-07-warehouse-quick-stock-header.md)
+- Khi sửa phiếu Nhập kho nhanh, tiêu điểm chuyển đến đúng ô cần sửa. Hạn dùng và thời gian riêng được đọc cùng thông báo lỗi. Sau khi lưu một phần, dòng còn lại vẫn có thể sửa nguồn và thời gian riêng. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-07-warehouse-receipt-field-feedback.md)
+
+- Hộp Nhập kho nhanh thu gọn phần đầu trên điện thoại để dành thêm chỗ cho biểu mẫu. Quy tắc nút rộng cả hàng chỉ áp dụng trong trang theo dõi đơn. CI đã qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-07-warehouse-quick-stock-header.md) · [CI main](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/47871112211)
 
 - Phiếu mở từ cảnh báo kho giữ mã riêng cho từng dòng trong suốt lần mở. Nếu máy chủ đã ghi nhưng trình duyệt mất phản hồi, gửi lại cùng nội dung chỉ lấy kết quả tồn. Nếu nội dung đã thay đổi, giao diện yêu cầu đối chiếu lịch sử. CI đã qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-07-warehouse-receipt-idempotency.md) · [CI main](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/47795248999)
 
