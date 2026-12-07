@@ -77,7 +77,12 @@ async function openInventoryAudit(page, {
         data = { updateRestaurant: currencySettings };
         break;
       }
-      case "StockItems": data = { stockItems: stock }; break;
+      case "StockItems": {
+        const { ingredientIds, limit = 200 } = variables;
+        const rows = ingredientIds?.length ? stock.filter(({ ingredientId }) => ingredientIds.includes(ingredientId)) : stock;
+        data = { stockItems: rows.slice(0, limit) };
+        break;
+      }
       case "ReceiveStock": {
         received.push(variables);
         const item = {
@@ -458,6 +463,43 @@ test.describe("mobile warehouse actions", () => {
     await expect(management.getByRole("article")).toHaveCount(1);
     await management.getByRole("button", { name: "Đóng quản lý kho" }).tap();
     await expect(warehouseSelect).toHaveValue("warehouse-2");
+  });
+
+  test("includes older stock for the ingredients in the warehouse overview", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    const makeStock = (ingredientId, onHand, reserved = 0) => ({
+      __typename: "StockItem", id: `stock-${ingredientId}`, warehouseId: "warehouse-1",
+      ingredientId, onHand, reserved, batches: [], updatedAt: null,
+    });
+    const stockQueries = [];
+    page.on("request", (request) => {
+      if (request.url().endsWith("/graphql") && request.postDataJSON()?.operationName === "StockItems") {
+        stockQueries.push(request.postDataJSON().variables);
+      }
+    });
+    await openInventoryAudit(page, {
+      showAudit: false,
+      initialStock: [
+        ...Array.from({ length: 200 }, (_, index) => makeStock(`other-${index}`, 10)),
+        makeStock("rice", 10, 2),
+      ],
+    });
+
+    const warning = page.getByRole("button", { name: "1 nguyên liệu cần bổ sung" });
+    await expect(warning).toBeVisible();
+    expect(stockQueries).toContainEqual(expect.objectContaining({
+      warehouseId: "warehouse-1", ingredientIds: ["rice", "oil"], limit: 200,
+    }));
+    await warning.tap();
+    const list = page.getByRole("list", { name: "Nguyên liệu cần bổ sung" });
+    await expect(list.getByRole("listitem")).toHaveCount(1);
+    await expect(list.getByText("Dầu ăn")).toBeVisible();
+
+    await page.getByRole("tab", { name: "Kiểm kê", exact: true }).tap();
+    await expect.poll(() => stockQueries.some(({ warehouseId, ingredientIds, limit }) =>
+      warehouseId === "warehouse-1" && ingredientIds === undefined && limit === 200,
+    )).toBe(true);
+    await expect(warning).toBeVisible();
   });
 
   test("waits for stock and retries a failure for the selected warehouse", async ({ page }) => {

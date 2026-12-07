@@ -4,6 +4,8 @@ Các mốc chọn lọc từ commit và hồ sơ Trellis có thể kiểm chứn
 
 ## Đã tích hợp ngày 07/12/2026
 
+- Cảnh báo tổng quan kho lấy bản ghi tồn theo mã nguyên liệu và kho đang chọn. [Hồ sơ công việc](../../.trellis/tasks/12-07-warehouse-stock-coverage/prd.md)
+
 - Tổng quan kho tách số nguyên liệu Sắp hết và Hết hàng. Danh sách bổ sung tập hợp cả hai nhóm. [Hồ sơ công việc](../../.trellis/tasks/12-07-warehouse-shortage-counts/prd.md)
 
 ## Đã tích hợp ngày 05/12/2026

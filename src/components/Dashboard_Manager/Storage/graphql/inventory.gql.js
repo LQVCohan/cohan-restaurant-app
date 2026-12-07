@@ -304,10 +304,11 @@ export const CREATE_WAREHOUSE = gql`
 `;
 
 export const STOCK_ITEMS_QUERY = gql`
-  query StockItems($restaurantId: ID!, $warehouseId: ID, $limit: Int = 200) {
+  query StockItems($restaurantId: ID!, $warehouseId: ID, $ingredientIds: [ID!], $limit: Int = 200) {
     stockItems(
       restaurantId: $restaurantId
       warehouseId: $warehouseId
+      ingredientIds: $ingredientIds
       limit: $limit
     ) {
       id

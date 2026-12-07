@@ -100,6 +100,7 @@ const StorageManagement = () => {
   });
 
   const ingredients = useMemo(() => ingData?.ingredients || [], [ingData]);
+  const ingredientIds = useMemo(() => ingredients.map(({ id }) => id), [ingredients]);
   const ingredientById = useMemo(
     () => new Map(ingredients.map((ingredient) => [String(ingredient.id), ingredient])),
     [ingredients],
@@ -131,8 +132,9 @@ const StorageManagement = () => {
     restaurantReady && !whLoading && !whError && whData && warehouses.length === 0,
   );
 
-  const shouldFetchStockForKpi = restaurantReady && Boolean(warehouseFilterId);
-  const shouldFetchMovementsForAudit = shouldFetchStockForKpi && activeTab === "inventory";
+  const warehouseReady = restaurantReady && Boolean(warehouseFilterId);
+  const shouldFetchStockForKpi = warehouseReady && ingredientIds.length > 0;
+  const shouldFetchAuditData = warehouseReady && activeTab === "inventory";
   // ponytail: recipes are heavy; fetch them only when the recipe tab is visible.
   const recipeRestaurantId = activeTab === "recipes" ? currentRestaurant : null;
 
@@ -145,6 +147,7 @@ const StorageManagement = () => {
     variables: {
       restaurantId: currentRestaurant,
       warehouseId: warehouseFilterId,
+      ingredientIds,
       limit: 200,
     },
     skip: !shouldFetchStockForKpi,
@@ -173,6 +176,17 @@ const StorageManagement = () => {
   };
 
   const {
+    data: auditStockData,
+    loading: auditStockLoading,
+    error: auditStockError,
+    refetch: refetchAuditStock,
+  } = useQuery(STOCK_ITEMS_QUERY, {
+    variables: { restaurantId: currentRestaurant, warehouseId: warehouseFilterId, limit: 200 },
+    skip: !shouldFetchAuditData,
+    fetchPolicy: "cache-and-network",
+  });
+
+  const {
     data: movementData,
     loading: movementLoading,
     error: movementError,
@@ -184,7 +198,7 @@ const StorageManagement = () => {
       limit: 100,
       sort: -1,
     },
-    skip: !shouldFetchMovementsForAudit,
+    skip: !shouldFetchAuditData,
     fetchPolicy: "cache-and-network",
   });
 
@@ -234,8 +248,11 @@ const StorageManagement = () => {
   }, [recipes, recipeCategoryId]);
 
   const reloadIngredientsAndStock = useCallback(async () => {
-    await Promise.all([refetchIngredients?.(), refetchStock?.()]);
-  }, [refetchIngredients, refetchStock]);
+    const refreshes = [refetchIngredients()];
+    if (shouldFetchStockForKpi) refreshes.push(refetchStock());
+    if (shouldFetchAuditData) refreshes.push(refetchAuditStock());
+    await Promise.all(refreshes);
+  }, [refetchIngredients, refetchStock, refetchAuditStock, shouldFetchStockForKpi, shouldFetchAuditData]);
 
   const lowStockItems = useMemo(() => {
     if (!restaurantReady || stockSummaryMessage) return [];
@@ -440,11 +457,11 @@ const StorageManagement = () => {
           restaurantId={currentRestaurant}
           warehouseId={warehouseFilterId}
           ingredients={ingredients}
-          stockItems={stockItems}
+          stockItems={auditStockData?.stockItems || []}
           movements={movements}
           warehouses={warehouses}
-          loading={stockLoading || movementLoading}
-          error={stockError || movementError}
+          loading={auditStockLoading || movementLoading}
+          error={auditStockError || movementError}
           onReload={async () => {
             await Promise.allSettled([reloadIngredientsAndStock(), refetchMovements?.()]);
           }}
@@ -569,9 +586,8 @@ const StorageManagement = () => {
                     activeTab={activeTab}
                     onTabChange={(t) => {
                       setActiveTab(t);
-                      if (warehouseFilterId && ["inventory", "ingredients"].includes(t)) {
-                        refetchStock?.();
-                        if (t === "inventory") refetchMovements?.();
+                      if (shouldFetchStockForKpi && ["inventory", "ingredients"].includes(t)) {
+                        refetchStock();
                       }
                       if (t === "recipes") refreshRecipes?.();
                     }}
