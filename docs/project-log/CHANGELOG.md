@@ -4,6 +4,8 @@ Các mốc chọn lọc từ commit và hồ sơ Trellis có thể kiểm chứn
 
 ## Đã tích hợp ngày 07/12/2026
 
+- Tiêu đề Nhập kho nhanh vừa một dòng trên điện thoại. Nút Đóng giữ vùng chạm 44 × 44 px. [Hồ sơ công việc](../../.trellis/tasks/12-07-warehouse-quick-stock-header/prd.md)
+
 - Khi thử lại trong cùng phiếu nhập bổ sung, máy chủ nhận diện dòng đã ghi để tránh cộng tồn lần nữa nếu lần gửi trước bị mất phản hồi. [Hồ sơ công việc](../../.trellis/tasks/12-07-warehouse-receipt-idempotency/prd.md)
 
 - Nhập bổ sung từ Tổng quan kho giữ dữ liệu các dòng còn lại khi phiếu lưu được một phần. Dòng đã lưu không xuất hiện khi nhập lại. [Hồ sơ công việc](../../.trellis/tasks/12-07-warehouse-stock-receipt-retry/prd.md)

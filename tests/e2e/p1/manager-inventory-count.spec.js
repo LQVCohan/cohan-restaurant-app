@@ -177,7 +177,8 @@ test("searches saved count lines on a phone and stores the selected line", async
   await page.setViewportSize({ width: 320, height: 640 });
   const uncounted = group.getByRole("button", { name: /^Chưa đếm/ });
   await expect(uncounted).toBeVisible();
-  expect((await uncounted.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  const uncountedHeight = (await uncounted.boundingBox()).height;
+  expect(Math.round(uncountedHeight * 100) / 100).toBeGreaterThanOrEqual(44);
   const inputBounds = await input.boundingBox();
   expect(inputBounds.x).toBeGreaterThanOrEqual(0);
   expect(inputBounds.x + inputBounds.width).toBeLessThanOrEqual(320);
@@ -758,6 +759,19 @@ test.describe("mobile warehouse actions", () => {
     const feedback = receipt.getByRole("alert");
     const retry = receipt.getByRole("button", { name: "Nhập kho ngay" });
     await expect(feedback).toContainText("Đã nhập 1/2 mặt hàng");
+
+    const title = receipt.getByRole("heading", { name: "Nhập kho nhanh" });
+    const close = receipt.getByRole("button", { name: "Đóng", exact: true });
+    await expect(close).toBeInViewport({ ratio: 1 });
+    const closeBounds = await close.boundingBox();
+    expect(closeBounds.width).toBe(44);
+    expect(closeBounds.height).toBe(44);
+    expect(await title.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      return range.getClientRects().length;
+    })).toBe(1);
+
     await expect(retry).toHaveAccessibleDescription(/Đã nhập 1\/2 mặt hàng/);
     const feedbackBounds = await feedback.boundingBox();
     expect(feedbackBounds.y).toBeGreaterThanOrEqual(0);

@@ -556,8 +556,15 @@
 }
 
 @media (max-width: 620px) {
-  .storage-modal-quick-stock .modal-header h2 {
-    font-size: 1rem;
+  .storage-modal-quick-stock .modal-header {
+    h2 {
+      font-size: 1rem;
+    }
+
+    .modal-close {
+      width: 44px;
+      height: 44px;
+    }
   }
 
   .qsm-wrapper {
