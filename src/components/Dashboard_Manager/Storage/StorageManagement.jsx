@@ -55,7 +55,6 @@ const StorageManagement = () => {
   const { showNotification } = useNotification();
   const [activeTab, setActiveTab] = useState("ingredients");
   const [selectedWarehouseId, setSelectedWarehouseId] = useState(undefined);
-  const [ingredientSearch, setIngredientSearch] = useState("");
   const [ingredientActions, setIngredientActions] = useState(null);
   const [supplyActions, setSupplyActions] = useState(null);
   const [recipeActions, setRecipeActions] = useState(null);
@@ -92,7 +91,7 @@ const StorageManagement = () => {
   } = useQuery(INGREDIENTS_QUERY, {
     variables: {
       restaurantId: currentRestaurant,
-      search: ingredientSearch || null,
+      search: null,
       limit: 200,
     },
     skip: !restaurantReady,
@@ -325,7 +324,8 @@ const StorageManagement = () => {
   ]);
 
   const storageKpis = useMemo(() => {
-    const outStockItems = lowStockItems.filter((item) => Number(item.currentStock) <= 0);
+    const outStockCount = lowStockItems.filter((item) => item.currentStock <= 0).length;
+    const lowStockCount = lowStockItems.length - outStockCount;
     return [
       {
         id: "total-ingredients",
@@ -338,18 +338,18 @@ const StorageManagement = () => {
       {
         id: "low-stock",
         label: "Sắp hết",
-        value: stockSummaryMessage ? null : lowStockItems.length,
-        helper: "dưới hoặc bằng ngưỡng cảnh báo",
+        value: stockSummaryMessage ? null : lowStockCount,
+        helper: "còn hàng, ở ngưỡng cảnh báo",
         icon: <AlertCircle size={18} />,
-        tone: stockSummaryMessage ? "neutral" : lowStockItems.length ? "warning" : "good",
+        tone: stockSummaryMessage ? "neutral" : lowStockCount ? "warning" : "good",
       },
       {
         id: "out-stock",
         label: "Hết hàng",
-        value: stockSummaryMessage ? null : outStockItems.length,
+        value: stockSummaryMessage ? null : outStockCount,
         helper: "cần kiểm kho hoặc nhập bổ sung",
         icon: <Boxes size={18} />,
-        tone: stockSummaryMessage ? "neutral" : outStockItems.length ? "danger" : "good",
+        tone: stockSummaryMessage ? "neutral" : outStockCount ? "danger" : "good",
       },
       {
         id: "warehouses",
@@ -386,7 +386,6 @@ const StorageManagement = () => {
           loading={ingLoading || stockLoading}
           error={ingError || stockError}
           onReload={reloadIngredientsAndStock}
-          onSearch={setIngredientSearch}
         />
       ),
     },

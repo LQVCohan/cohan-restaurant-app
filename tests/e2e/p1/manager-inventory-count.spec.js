@@ -39,12 +39,15 @@ async function openInventoryAudit(page, {
     const { operationName, variables } = route.request().postDataJSON();
     let data;
     switch (operationName) {
-      case "Ingredients":
-        data = { ingredients: [
+      case "Ingredients": {
+        const search = String(variables.search || "").toLowerCase();
+        const ingredients = [
           { id: "rice", name: "Gạo tám", sku: "GAO-01", baseUnit: "kg", minStock: 5, conversions: [] },
           { id: "oil", name: "Dầu ăn", sku: "DAU-02", baseUnit: "l", minStock: 5, conversions: [] },
-        ] };
+        ];
+        data = { ingredients: ingredients.filter(({ name, sku }) => `${name} ${sku}`.toLowerCase().includes(search)) };
         break;
+      }
       case "Warehouses":
         data = {
           warehouses: [warehouse, ...extraWarehouses.map((extra) => ({ ...warehouse, ...extra }))]
@@ -623,7 +626,7 @@ test.describe("mobile warehouse actions", () => {
     await expect(cards).toHaveCount(4);
     for (const [label, count] of [
       ["Tổng nguyên liệu", "2"],
-      ["Sắp hết", "2"],
+      ["Sắp hết", "1"],
       ["Hết hàng", "1"],
       ["Kho đang có", "1"],
     ]) {
@@ -635,6 +638,13 @@ test.describe("mobile warehouse actions", () => {
       expect(cardBounds.x + cardBounds.width).toBeLessThanOrEqual(320);
       expect(labelBounds.width).toBeGreaterThan(cardBounds.width * 0.75);
     }
+
+    const search = page.getByPlaceholder("Tìm tên, mã nguyên liệu...");
+    await search.fill("GAO");
+    await expect(page.locator(".il-card").filter({ hasText: "Gạo tám" })).toBeVisible();
+    await expect(page.locator(".il-card").filter({ hasText: "Dầu ăn" })).toHaveCount(0);
+    await expect(cards.filter({ hasText: "Tổng nguyên liệu" }).getByText("2", { exact: true })).toBeVisible();
+    await expect(trigger).toBeVisible();
 
     await trigger.tap();
     await expect(trigger).toHaveAttribute("aria-expanded", "true");
@@ -663,6 +673,7 @@ test.describe("mobile warehouse actions", () => {
     await expect(list.getByRole("listitem")).toHaveCount(1);
     await expect(list.getByText("Gạo tám")).toBeVisible();
     await expect(cards.filter({ hasText: "Hết hàng" }).getByText("0", { exact: true })).toBeVisible();
+    await expect(cards.filter({ hasText: "Sắp hết" }).getByText("1", { exact: true })).toBeVisible();
     expect(await cards.evaluateAll((items) => new Set(items.map((item) => item.offsetTop)).size)).toBe(2);
 
     await page.setViewportSize({ width: 1440, height: 900 });

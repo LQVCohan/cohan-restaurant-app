@@ -2,6 +2,10 @@
 
 Các mốc chọn lọc từ commit và hồ sơ Trellis có thể kiểm chứng. Ngày ghi dưới đây là ngày của mốc code; thông tin phát hành theo phiên bản nằm trong [log phát hành](RELEASE_DEPLOY.md). [Lịch sử main tại mốc chốt](https://github.com/LQVCohan/cohan-restaurant-app/commits/ceebf2c913fd632035552518766f3073ad8369df)
 
+## Đã tích hợp ngày 07/12/2026
+
+- Tổng quan kho tách số nguyên liệu Sắp hết và Hết hàng. Danh sách bổ sung tập hợp cả hai nhóm. [Hồ sơ công việc](../../.trellis/tasks/12-07-warehouse-shortage-counts/prd.md)
+
 ## Đã tích hợp ngày 05/12/2026
 
 - Tổng quan kho có nút Thử lại cạnh thông báo lỗi. [Hồ sơ công việc](../../.trellis/tasks/12-05-warehouse-stock-retry/prd.md)

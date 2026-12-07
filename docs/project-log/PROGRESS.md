@@ -2,9 +2,13 @@
 
 **Mốc đối chiếu ban đầu lúc 14:14 ngày 02/12/2026 (UTC+7).** Nhánh tích hợp `main` ở [`ceebf2c91`](https://github.com/LQVCohan/cohan-restaurant-app/commit/ceebf2c913fd632035552518766f3073ad8369df), commit lúc 17:45 ngày 01/12/2026 (UTC+7). Khi chốt mốc, GitHub có **3 PR mở (2 nháp) và 5 issue mở**. Trạng thái triển khai production **chưa xác minh**. [PR đang mở](https://github.com/LQVCohan/cohan-restaurant-app/pulls) · [Issue đang mở](https://github.com/LQVCohan/cohan-restaurant-app/issues)
 
+## Cập nhật ngày 07/12/2026 (UTC+7)
+
+- Tổng quan kho tách số nguyên liệu còn hàng ở ngưỡng cảnh báo khỏi số nguyên liệu đã hết. Tìm theo tên hoặc mã nguyên liệu chỉ lọc danh sách. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-07-warehouse-shortage-counts.md)
+
 ## Cập nhật ngày 05/12/2026 (UTC+7)
 
-- Khi tải tồn kho lỗi, nút Thử lại tải lại phần dữ liệu bị lỗi ngay tại kho đang xem. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-05-warehouse-stock-retry.md)
+- Khi tải tồn kho lỗi, nút Thử lại tải lại phần dữ liệu bị lỗi ngay tại kho đang xem. CI đã qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-05-warehouse-stock-retry.md) · [CI main](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/47497750424)
 
 - Tổng quan kho hiển thị trạng thái đang tải hoặc lỗi tải tồn. Chỉ số sắp hết và hết hàng chỉ hiện số sau khi tải được dữ liệu. CI đã qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-05-warehouse-stock-loading.md) · [CI main](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/47495772339)
 
