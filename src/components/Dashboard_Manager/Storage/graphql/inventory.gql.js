@@ -489,6 +489,7 @@ export const RECEIVE_STOCK = gql`
     $lot: String
     $expiry: DateTime
     $supplierNote: String
+    $receiptKey: String
   ) {
     receiveStock(
       restaurantId: $restaurantId
@@ -500,6 +501,7 @@ export const RECEIVE_STOCK = gql`
       lot: $lot
       expiry: $expiry
       supplierNote: $supplierNote
+      receiptKey: $receiptKey
     ) {
       id
       restaurantId

@@ -12,6 +12,7 @@ async function openInventoryAudit(page, {
   warehouseUpdateError = null,
   warehouseRetirementError = null,
   rejectFirstReceiptFor = null,
+  loseFirstReceiptResponseFor = null,
 } = {}) {
   await installSmokeApiMocks(page, { authRole: "manager" });
   const restaurantId = TEST_RESTAURANT.id;
@@ -31,6 +32,7 @@ async function openInventoryAudit(page, {
     __typename: "Restaurant", id: restaurantId, defaultCurrency: "VND", manualUsdToVndRate: 26000,
   };
   const received = [];
+  const appliedReceipts = [];
   const saved = [];
   const savedDocuments = [];
   const documentQueries = [];
@@ -101,12 +103,22 @@ async function openInventoryAudit(page, {
           rejectFirstReceiptFor = null;
           return route.fulfill({ json: { errors: [{ message: "Receipt rejected" }] } });
         }
+        const previous = stock.find(({ ingredientId }) => ingredientId === variables.ingredientId);
+        if (variables.receiptKey && appliedReceipts.some(({ receiptKey }) => receiptKey === variables.receiptKey)) {
+          data = { receiveStock: previous };
+          break;
+        }
         const item = {
           __typename: "StockItem", id: `stock-${variables.ingredientId}`,
           restaurantId, warehouseId: warehouse.id, ingredientId: variables.ingredientId,
-          onHand: variables.qty, reserved: 0, batches: [], updatedAt: count.periodEnd,
+          onHand: (previous?.onHand ?? 0) + variables.qty, reserved: 0, batches: [], updatedAt: count.periodEnd,
         };
         stock = [...stock.filter(({ ingredientId }) => ingredientId !== variables.ingredientId), item];
+        appliedReceipts.push(variables);
+        if (variables.ingredientId === loseFirstReceiptResponseFor) {
+          loseFirstReceiptResponseFor = null;
+          return route.abort("connectionreset");
+        }
         data = { receiveStock: item };
         break;
       }
@@ -146,7 +158,7 @@ async function openInventoryAudit(page, {
   });
   await page.goto("/manager#inventory");
   if (showAudit) await page.getByRole("tab", { name: "Kiểm kê", exact: true }).click();
-  return { saved, savedDocuments, documentQueries, warehouse, count, received, currencyUpdates, warehouseUpdates };
+  return { saved, savedDocuments, documentQueries, warehouse, count, received, appliedReceipts, currencyUpdates, warehouseUpdates };
 }
 
 test("searches saved count lines on a phone and stores the selected line", async ({ page }) => {
@@ -762,6 +774,34 @@ test.describe("mobile warehouse actions", () => {
       expect.objectContaining({ qty: 8, costPerBaseUnit: 11250, supplierNote: "Nguồn thử" }),
       expect.objectContaining({ qty: 8, costPerBaseUnit: 11250, supplierNote: "Nguồn thử" }),
     ]);
+  });
+
+  test("reuses the receipt key when a saved stock receipt loses its response", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    const { received, appliedReceipts } = await openInventoryAudit(page, {
+      showAudit: false,
+      loseFirstReceiptResponseFor: "oil",
+    });
+
+    await page.getByRole("button", { name: "2 nguyên liệu cần bổ sung" }).tap();
+    await page.getByRole("button", { name: "Nhập kho Dầu ăn" }).tap();
+    const receipt = page.getByRole("dialog", { name: "Nhập kho nhanh" });
+    await receipt.getByLabel(/Số lượng/).fill("6");
+    await receipt.getByLabel(/Giá lô/).fill("90000");
+    const save = receipt.getByRole("button", { name: "Nhập kho ngay" });
+    await save.tap();
+
+    await expect(receipt.getByRole("alert")).toContainText("Chưa xác nhận thêm mặt hàng nào");
+    await expect(receipt.getByLabel(/Số lượng/)).toHaveValue("6");
+    expect(appliedReceipts).toHaveLength(1);
+    expect(received[0].receiptKey).toMatch(/^[a-f0-9]{32}$/);
+    await save.tap();
+
+    await expect(receipt).toBeHidden();
+    expect(received).toHaveLength(2);
+    expect(received[1]).toEqual(received[0]);
+    expect(appliedReceipts).toHaveLength(1);
+    await expect(page.getByRole("button", { name: "1 nguyên liệu cần bổ sung" })).toBeVisible();
   });
 
   test("opens one out-of-stock ingredient and refreshes its warning after receiving stock", async ({ page }) => {

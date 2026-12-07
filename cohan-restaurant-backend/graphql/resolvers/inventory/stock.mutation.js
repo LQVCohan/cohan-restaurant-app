@@ -1,4 +1,5 @@
 // src/graphql/resolvers/inventory/stockItem.mutation.js
+import { createHash } from "node:crypto";
 import mongoose from "mongoose";
 import { GraphQLError } from "graphql";
 import {
@@ -9,6 +10,14 @@ import {
 } from "../../../models/index.js";
 import { PERMISSIONS } from "../../../src/constants/permissions.js";
 import { requireRestaurantPermission } from "../../../src/services/auth/authorization.service.js";
+
+const hashReceipt = (values) =>
+  createHash("sha256").update(JSON.stringify(values)).digest("hex");
+
+const receiptConflict = () =>
+  new GraphQLError("Dòng nhập này đã được ghi với thông tin khác. Kiểm tra lịch sử nhập kho.", {
+    extensions: { code: "STOCK_RECEIPT_KEY_REUSED" },
+  });
 
 export default {
   receiveStock: async (
@@ -23,6 +32,7 @@ export default {
       lot,
       expiry,
       supplierNote,
+      receiptKey,
     },
     ctx,
   ) => {
@@ -43,16 +53,53 @@ export default {
 
     await requireRestaurantPermission(ctx, restaurantId, PERMISSIONS.STOCK_WRITE);
 
+    if (receiptKey != null && !/^[a-f0-9]{32}$/.test(receiptKey)) {
+      throw new GraphQLError("Invalid stock receipt key");
+    }
+    const scope = { restaurantId, warehouseId, ingredientId };
+    const movement = {
+      ...scope,
+      type: "inbound",
+      qty: nQty,
+      reason: reason || "Nhập kho",
+      meta: {
+        lot: lot?.trim() || null,
+        expiry: expiry || null,
+        supplierNote: supplierNote?.trim() || null,
+        costPerBaseUnit: nCost,
+        totalValue: nQty * nCost,
+      },
+    };
+
+    // The movement's built-in unique ID also serializes concurrent keyed receipts.
+    const movementId = receiptKey == null
+      ? null
+      : hashReceipt(["receiveStock", restaurantId.toLowerCase(), receiptKey]).slice(0, 24);
+    const fingerprint = movementId ? hashReceipt(movement) : null;
+    if (movementId) {
+      movement._id = movementId;
+      movement.meta.receiptFingerprint = fingerprint;
+    }
+
     const session = await mongoose.startSession();
     try {
       await session.withTransaction(async () => {
+        if (movementId) {
+          const saved = await StockMovement.findById(movementId).session(session).lean();
+          if (saved) {
+            if (saved.meta?.receiptFingerprint !== fingerprint) throw receiptConflict();
+            return;
+          }
+        }
+
+        await StockMovement.create([movement], { session });
         await StockItem.findOneAndUpdate(
-          { restaurantId, warehouseId, ingredientId },
+          scope,
           {
             $inc: { onHand: nQty },
             $push: {
               batches: {
-                lot: lot?.trim() || undefined,
+                lot: movement.meta.lot || undefined,
                 qty: nQty,
                 expiry: expiry || undefined,
                 costPerBaseUnit: nCost,
@@ -63,45 +110,23 @@ export default {
           { new: true, upsert: true, runValidators: true, session },
         );
 
-        await StockMovement.create(
-          [
-            {
-              restaurantId,
-              warehouseId,
-              ingredientId,
-              type: "inbound",
-              qty: nQty,
-              reason: reason || "Nhập kho",
-              meta: {
-                lot: lot?.trim() || null,
-                expiry: expiry || null,
-                supplierNote: supplierNote?.trim() || null,
-                costPerBaseUnit: nCost,
-                totalValue: nQty * nCost,
-              },
-            },
-          ],
-          { session },
-        );
-
-        // V1 source-of-truth: Last purchase price (low-risk, dễ kiểm soát)
         await Ingredient.updateOne(
           { _id: ingredientId, restaurantId },
           { $set: { costPerBaseUnit: nCost } },
           { session },
         );
       });
-
-      return StockItem.findOne({
-        restaurantId,
-        warehouseId,
-        ingredientId,
-      }).lean({ virtuals: true });
-    } catch (e) {
-      throw new GraphQLError(e?.message || "receiveStock failed");
+    } catch (error) {
+      if (error instanceof GraphQLError) throw error;
+      if (!movementId || error?.code !== 11000 || error.keyPattern?._id !== 1) {
+        throw new GraphQLError(error?.message || "receiveStock failed");
+      }
+      const saved = await StockMovement.findById(movementId).lean();
+      if (saved?.meta?.receiptFingerprint !== fingerprint) throw receiptConflict();
     } finally {
-      session.endSession();
+      await session.endSession();
     }
+    return StockItem.findOne(scope).lean({ virtuals: true });
   },
 
   upsertStockItem: async (

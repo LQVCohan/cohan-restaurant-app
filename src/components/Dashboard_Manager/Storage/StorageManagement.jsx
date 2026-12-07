@@ -3,6 +3,7 @@ import React, {
   useState,
   useEffect,
   useMemo,
+  useRef,
   useCallback,
   useContext,
 } from "react";
@@ -23,6 +24,7 @@ import InventoryAuditTab from "./components/inventory/InventoryAuditTab";
 // Hooks & Icons
 import { useRecipes } from "@/hooks/useRecipes";
 import { useNotification } from "@/hooks/useNotification";
+import { getGraphQLErrorCode } from "@/utils/graphqlErrorUtils";
 import { getInventoryActionErrorMessage } from "@/utils/inventorySupplySupplierPrintErrorMessages";
 import { useRestaurantCurrency } from "@/hooks/useRestaurantCurrency";
 import { hasAnyPermission } from "@/utils/frontendPermissionAccess";
@@ -302,6 +304,7 @@ const StorageManagement = () => {
   const [receiveStockMu] = useMutation(RECEIVE_STOCK);
   const [poOpen, setPoOpen] = useState(false);
   const [poEntries, setPoEntries] = useState([]);
+  const receiptDraft = useRef(null);
 
   const openShortageReceipt = (items) => {
     if (!canWriteInventory || !currentRestaurant || !items.length) return;
@@ -310,6 +313,11 @@ const StorageManagement = () => {
       return;
     }
 
+    receiptDraft.current = {
+      restaurantId: currentRestaurant,
+      warehouseId: warehouseFilterId,
+      keys: new Map(),
+    };
     setPoEntries(items.map((item) => ({
       id: item.id,
       type: "ingredient",
@@ -653,7 +661,10 @@ const StorageManagement = () => {
         usdToVndRate={usdToVndRate}
         onSubmit={async (rows) => {
           if (!canWriteInventory) throw new Error("Bạn không có quyền nhập kho.");
-          if (!warehouseFilterId) throw new Error("Vui lòng chọn kho cụ thể để nhập kho.");
+          const draft = receiptDraft.current;
+          if (!draft || draft.restaurantId !== currentRestaurant || draft.warehouseId !== warehouseFilterId) {
+            throw new Error("Kho đang chọn đã thay đổi. Vui lòng mở lại phiếu tại đúng kho.");
+          }
           if (!rows?.length) throw new Error("Danh sách nhập kho đang trống.");
 
           const receipts = rows.map((row) => {
@@ -668,10 +679,16 @@ const StorageManagement = () => {
               conversions: ingredient.conversions || [],
             });
 
+            if (!draft.keys.has(row.id)) {
+              const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
+              draft.keys.set(row.id, Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join(""));
+            }
+
             return {
-              restaurantId: currentRestaurant,
-              warehouseId: warehouseFilterId,
+              restaurantId: draft.restaurantId,
+              warehouseId: draft.warehouseId,
               ingredientId: row.id,
+              receiptKey: draft.keys.get(row.id),
               qty: qtyBase,
               costPerBaseUnit,
               reason: buildReason(row),
@@ -687,13 +704,18 @@ const StorageManagement = () => {
             .filter((_, index) => results[index].status === "fulfilled")
             .map(({ id }) => id);
           const firstFailure = results.find(({ status }) => status === "rejected");
-          const failureMessage = getInventoryActionErrorMessage(
-            firstFailure?.reason,
-            "Kiểm tra các dòng còn lại rồi thử lại.",
+          const hasConflict = results.some(({ reason }) =>
+            getGraphQLErrorCode(reason) === "STOCK_RECEIPT_KEY_REUSED",
           );
+          const failureMessage = hasConflict
+            ? "Có dòng đã được ghi với thông tin khác. Kiểm tra lịch sử nhập kho."
+            : getInventoryActionErrorMessage(
+              firstFailure?.reason,
+              "Kiểm tra các dòng còn lại rồi thử lại trong phiếu này.",
+            );
 
           if (completedIds.length === 0) {
-            throw new Error(`Chưa nhập được mặt hàng nào. ${failureMessage}`);
+            throw new Error(`Chưa xác nhận thêm mặt hàng nào. ${failureMessage}`);
           }
 
           // Query errors belong to the overview. They do not undo a saved movement.

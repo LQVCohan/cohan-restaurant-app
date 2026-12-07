@@ -1,0 +1,7 @@
+{
+  "id": "12-07-warehouse-receipt-idempotency",
+  "title": "Prevent duplicate stock receipts after a lost response",
+  "status": "completed",
+  "area": "inventory",
+  "createdAt": "2026-12-07"
+}

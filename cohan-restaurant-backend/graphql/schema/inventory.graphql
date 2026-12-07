@@ -542,6 +542,7 @@ extend type Mutation {
     lot: String
     expiry: DateTime
     supplierNote: String
+    receiptKey: String
   ): StockItem!
 
   upsertRecipe(input: UpsertRecipeInput!): Recipe!

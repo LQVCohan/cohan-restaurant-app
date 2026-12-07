@@ -4,7 +4,9 @@
 
 ## Cập nhật ngày 07/12/2026 (UTC+7)
 
-- Khi nhập bổ sung chỉ thành công một phần, hộp thoại nêu kết quả cạnh nút nhập, bỏ các dòng đã được xác nhận và giữ thông tin các dòng còn lại. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-07-warehouse-stock-receipt-retry.md)
+- Phiếu mở từ cảnh báo kho giữ mã riêng cho từng dòng trong suốt lần mở. Nếu máy chủ đã ghi nhưng trình duyệt mất phản hồi, gửi lại cùng nội dung chỉ lấy kết quả tồn. Nếu nội dung đã thay đổi, giao diện yêu cầu đối chiếu lịch sử. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-07-warehouse-receipt-idempotency.md)
+
+- Khi nhập bổ sung chỉ thành công một phần, hộp thoại nêu kết quả cạnh nút nhập, bỏ các dòng đã được xác nhận và giữ thông tin các dòng còn lại. CI đã qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-07-warehouse-stock-receipt-retry.md) · [CI main](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/47787338967)
 
 - Trên điện thoại, các tab kho nằm trong hai cột phía trên cảnh báo. Việc đóng cảnh báo khi chạm tab giữ nguyên vị trí điều hướng. CI đã qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-07-warehouse-mobile-tabs.md) · [CI main](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/47784831958)
 
