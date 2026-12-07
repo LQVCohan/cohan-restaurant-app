@@ -4,7 +4,9 @@
 
 ## Cập nhật ngày 07/12/2026 (UTC+7)
 
-- Trên điện thoại, các tab kho nằm trong hai cột phía trên cảnh báo. Việc đóng cảnh báo khi chạm tab giữ nguyên vị trí điều hướng. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-07-warehouse-mobile-tabs.md)
+- Khi nhập bổ sung chỉ thành công một phần, hộp thoại nêu kết quả cạnh nút nhập, bỏ các dòng đã được xác nhận và giữ thông tin các dòng còn lại. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-07-warehouse-stock-receipt-retry.md)
+
+- Trên điện thoại, các tab kho nằm trong hai cột phía trên cảnh báo. Việc đóng cảnh báo khi chạm tab giữ nguyên vị trí điều hướng. CI đã qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-07-warehouse-mobile-tabs.md) · [CI main](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/47784831958)
 
 - Khi nhà hàng có trên 200 nguyên liệu, Tổng quan kho ghi rõ số tồn và cảnh báo tính trên 200 nguyên liệu đầu tiên theo tên. Trạng thái không có cảnh báo cũng nêu phạm vi đã kiểm tra. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-07-warehouse-overview-scope.md)
 

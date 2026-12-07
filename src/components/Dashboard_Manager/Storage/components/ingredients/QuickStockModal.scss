@@ -81,6 +81,9 @@
 }
 
 .qsm-submit-error {
+  flex: 0 0 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding: 10px 12px;
   border: 1px solid rgba(181, 71, 71, 0.24);
   border-radius: 11px;
@@ -496,6 +499,7 @@
 }
 
 .qsm-footer {
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
 }

@@ -1,0 +1,7 @@
+{
+  "id": "12-07-warehouse-stock-receipt-retry",
+  "title": "Keep only unfinished lines after a partial stock receipt",
+  "status": "completed",
+  "area": "frontend",
+  "createdAt": "2026-12-07"
+}

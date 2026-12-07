@@ -656,58 +656,58 @@ const StorageManagement = () => {
           if (!warehouseFilterId) throw new Error("Vui lòng chọn kho cụ thể để nhập kho.");
           if (!rows?.length) throw new Error("Danh sách nhập kho đang trống.");
 
+          const receipts = rows.map((row) => {
+            const ingredient = ingredientById.get(String(row.id));
+            if (!ingredient) throw new Error(`Không tìm thấy nguyên liệu ${row.id}.`);
+
+            const { qtyBase, costPerBaseUnit } = calculateStockReceipt({
+              qty: row.qty,
+              unit: row.unit || ingredient.baseUnit,
+              unitPrice: row.unitPrice,
+              baseUnit: ingredient.baseUnit,
+              conversions: ingredient.conversions || [],
+            });
+
+            return {
+              restaurantId: currentRestaurant,
+              warehouseId: warehouseFilterId,
+              ingredientId: row.id,
+              qty: qtyBase,
+              costPerBaseUnit,
+              reason: buildReason(row),
+              lot: row.lot || null,
+              expiry: row.expiry || null,
+              supplierNote: row.supplier || null,
+            };
+          });
           const results = await Promise.allSettled(
-            rows.map((row) => {
-              const ingredient = ingredientById.get(String(row.id));
-              if (!ingredient) throw new Error(`Không tìm thấy nguyên liệu ${row.name || row.id}.`);
-
-              const { qtyBase, costPerBaseUnit } = calculateStockReceipt({
-                qty: row.qty,
-                unit: row.unit || ingredient.baseUnit,
-                unitPrice: row.unitPrice,
-                baseUnit: ingredient.baseUnit,
-                conversions: ingredient.conversions || [],
-              });
-
-              return receiveStockMu({
-                variables: {
-                  restaurantId: currentRestaurant,
-                  warehouseId: warehouseFilterId,
-                  ingredientId: row.id,
-                  qty: qtyBase,
-                  costPerBaseUnit,
-                  reason: buildReason(row),
-                  lot: row.lot || null,
-                  expiry: row.expiry || null,
-                  supplierNote: row.supplier || null,
-                },
-              });
-            }),
+            receipts.map((variables) => receiveStockMu({ variables })),
+          );
+          const completedIds = rows
+            .filter((_, index) => results[index].status === "fulfilled")
+            .map(({ id }) => id);
+          const firstFailure = results.find(({ status }) => status === "rejected");
+          const failureMessage = getInventoryActionErrorMessage(
+            firstFailure?.reason,
+            "Kiểm tra các dòng còn lại rồi thử lại.",
           );
 
-          const failed = results.filter((item) => item.status === "rejected");
-          const successCount = results.length - failed.length;
-          if (successCount === 0) {
-            const firstError = failed[0]?.reason;
-            throw new Error(
-              getInventoryActionErrorMessage(
-                firstError,
-                `Nhập kho thất bại cho ${rows.length} nguyên liệu.`,
-              ),
-            );
+          if (completedIds.length === 0) {
+            throw new Error(`Chưa nhập được mặt hàng nào. ${failureMessage}`);
           }
 
-          await reloadIngredientsAndStock();
-          if (failed.length === 0) {
+          // Query errors belong to the overview. They do not undo a saved movement.
+          await reloadIngredientsAndStock().catch(() => {});
+          if (!firstFailure) {
             setPoOpen(false);
             showNotification(`Nhập kho thành công ${rows.length} nguyên liệu.`, "success");
             return;
           }
 
-          showNotification(
-            `⚠️ Nhập kho thành công ${successCount}/${rows.length} nguyên liệu. Vui lòng kiểm tra các dòng lỗi.`,
-            "warning",
-          );
+          return {
+            completedIds,
+            message: `Đã nhập ${completedIds.length}/${rows.length} mặt hàng. ${failureMessage}`,
+          };
         }}
       />
     </div>

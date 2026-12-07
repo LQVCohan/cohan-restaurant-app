@@ -63,6 +63,7 @@ const QuickStockModal = ({
   const generatedId = useId().replace(/:/g, "");
   const formId = `quick-stock-${generatedId}`;
   const receiptDatetimeHelpId = `${formId}-datetime-help`;
+  const submitErrorId = `${formId}-submit-error`;
   const fieldRefs = useRef(new Map());
   const receiptDatetimeRef = useRef(null);
 
@@ -454,7 +455,12 @@ const QuickStockModal = ({
 
     try {
       setSubmitting(true);
-      await onSubmit?.(payload);
+      const result = await onSubmit?.(payload);
+      if (result?.completedIds) {
+        const completed = new Set(result.completedIds);
+        setFormRows((rows) => rows.filter(({ id }) => !completed.has(id)));
+        setSubmitError(result.message);
+      }
     } catch (error) {
       const message = error?.message || "";
       if (message.includes("DateTime cannot represent")) {
@@ -582,12 +588,6 @@ const QuickStockModal = ({
             </label>
           </section>
 
-          {submitError ? (
-            <div className="qsm-submit-error" role="alert">
-              {submitError}
-            </div>
-          ) : null}
-
           <div className="qsm-list">
             {formRows.map((row, idx) => {
               const hint = priceHintsByIngredient[String(row.id)];
@@ -600,7 +600,7 @@ const QuickStockModal = ({
               );
 
               return (
-                <article className={`qsm-item ${row.selected ? "is-selected" : "is-skipped"}`} key={`${row.id}-${idx}`}>
+                <article className={`qsm-item ${row.selected ? "is-selected" : "is-skipped"}`} key={`${row.type}-${row.id}`}>
                   <div className="qsm-item__head">
                     <div>
                       <div className="qsm-name">{row.name || "—"}</div>
@@ -889,6 +889,11 @@ const QuickStockModal = ({
       </Modal.Body>
 
       <Modal.Footer className="qsm-footer">
+        {submitError && (
+          <div className="qsm-submit-error" id={submitErrorId} role="alert">
+            {submitError}
+          </div>
+        )}
         <span className="qsm-footer__hint">
           <kbd>Enter</kbd>
           <span>chuyển ô; Enter tại giá cuối để nhập kho</span>
@@ -906,6 +911,7 @@ const QuickStockModal = ({
             type="submit"
             form={formId}
             className="qsm-btn qsm-btn--primary"
+            aria-describedby={submitError ? submitErrorId : undefined}
             disabled={submitting || !formRows.length}
           >
             <PackagePlus size={17} aria-hidden="true" />

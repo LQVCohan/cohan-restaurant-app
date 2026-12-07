@@ -11,6 +11,7 @@ async function openInventoryAudit(page, {
   extraIngredients = [],
   warehouseUpdateError = null,
   warehouseRetirementError = null,
+  rejectFirstReceiptFor = null,
 } = {}) {
   await installSmokeApiMocks(page, { authRole: "manager" });
   const restaurantId = TEST_RESTAURANT.id;
@@ -96,6 +97,10 @@ async function openInventoryAudit(page, {
       }
       case "ReceiveStock": {
         received.push(variables);
+        if (variables.ingredientId === rejectFirstReceiptFor) {
+          rejectFirstReceiptFor = null;
+          return route.fulfill({ json: { errors: [{ message: "Receipt rejected" }] } });
+        }
         const item = {
           __typename: "StockItem", id: `stock-${variables.ingredientId}`,
           restaurantId, warehouseId: warehouse.id, ingredientId: variables.ingredientId,
@@ -717,6 +722,46 @@ test.describe("mobile warehouse actions", () => {
     await expect(importFile).toBeFocused();
     const [picker] = await Promise.all([page.waitForEvent("filechooser"), page.keyboard.press("Enter")]);
     expect(await picker.element().getAttribute("accept")).toBe(".xlsx,.xls,.csv");
+  });
+
+  test("retries only the unfinished line after a partial warehouse receipt", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    const { received } = await openInventoryAudit(page, {
+      showAudit: false,
+      rejectFirstReceiptFor: "rice",
+    });
+
+    await page.getByRole("button", { name: "2 nguyên liệu cần bổ sung" }).tap();
+    await page.getByRole("button", { name: "Nhập tất cả (2)" }).tap();
+    const receipt = page.getByRole("dialog", { name: "Nhập kho nhanh" });
+    await receipt.getByLabel("Nhà cung cấp / Nguồn chung").fill("Nguồn thử");
+    for (const [name, qty] of [["Dầu ăn", "6"], ["Gạo tám", "8"]]) {
+      const row = receipt.getByRole("article").filter({ hasText: name });
+      await row.getByRole("checkbox").check();
+      await row.getByLabel(/Số lượng/).fill(qty);
+      await row.getByLabel(/Giá lô/).fill("90000");
+    }
+    await receipt.getByRole("button", { name: "Nhập 2 mặt hàng" }).tap();
+
+    const feedback = receipt.getByRole("alert");
+    const retry = receipt.getByRole("button", { name: "Nhập kho ngay" });
+    await expect(feedback).toContainText("Đã nhập 1/2 mặt hàng");
+    await expect(retry).toHaveAccessibleDescription(/Đã nhập 1\/2 mặt hàng/);
+    const feedbackBounds = await feedback.boundingBox();
+    expect(feedbackBounds.y).toBeGreaterThanOrEqual(0);
+    expect(feedbackBounds.y + feedbackBounds.height).toBeLessThanOrEqual(640);
+    await expect(receipt.getByText("Dầu ăn", { exact: true })).toHaveCount(0);
+    await expect(receipt.getByLabel(/Số lượng/)).toHaveValue("8");
+    await expect(receipt.getByLabel(/Giá lô/)).toHaveValue("90000");
+    await expect(receipt.getByLabel("Nhà cung cấp / Nguồn chung")).toHaveValue("Nguồn thử");
+
+    await retry.tap();
+    await expect(receipt).toBeHidden();
+    expect(received.filter(({ ingredientId }) => ingredientId === "oil")).toHaveLength(1);
+    expect(received.filter(({ ingredientId }) => ingredientId === "rice")).toEqual([
+      expect.objectContaining({ qty: 8, costPerBaseUnit: 11250, supplierNote: "Nguồn thử" }),
+      expect.objectContaining({ qty: 8, costPerBaseUnit: 11250, supplierNote: "Nguồn thử" }),
+    ]);
   });
 
   test("opens one out-of-stock ingredient and refreshes its warning after receiving stock", async ({ page }) => {

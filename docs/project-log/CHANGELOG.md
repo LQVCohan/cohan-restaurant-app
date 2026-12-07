@@ -4,6 +4,8 @@ Các mốc chọn lọc từ commit và hồ sơ Trellis có thể kiểm chứn
 
 ## Đã tích hợp ngày 07/12/2026
 
+- Nhập bổ sung từ Tổng quan kho giữ dữ liệu các dòng còn lại khi phiếu lưu được một phần. Dòng đã lưu không xuất hiện khi nhập lại. [Hồ sơ công việc](../../.trellis/tasks/12-07-warehouse-stock-receipt-retry/prd.md)
+
 - Thanh kho trên điện thoại hiện đủ bốn tab trong hai cột. Có thể mở Kiểm kê ngay khi danh sách cảnh báo đang mở. [Hồ sơ công việc](../../.trellis/tasks/12-07-warehouse-mobile-tabs/prd.md)
 
 - Tổng quan kho hiển thị phạm vi 200 nguyên liệu khi danh sách còn dữ liệu ngoài giới hạn. [Hồ sơ công việc](../../.trellis/tasks/12-07-warehouse-overview-scope/prd.md)
