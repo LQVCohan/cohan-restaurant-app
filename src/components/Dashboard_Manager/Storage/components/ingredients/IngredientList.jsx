@@ -80,12 +80,8 @@ const IngredientList = ({
     onRefreshInventory: onReload,
   });
 
-  const defaultWarehouseName = useMemo(() => {
-    if (!warehouses?.length) return null;
-    if (typeof effectiveWarehouseId !== "string") return null;
-    const wh = warehouses.find((w) => w.id === effectiveWarehouseId);
-    return wh?.name || null;
-  }, [warehouses, effectiveWarehouseId]);
+  const selectedWarehouse = warehouses.find(({ id }) => id === effectiveWarehouseId);
+  const defaultWarehouseName = selectedWarehouse?.name ?? null;
 
   const [showModal, setShowModal] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
@@ -805,6 +801,7 @@ const IngredientList = ({
         isOpen={quickStockOpen}
         onClose={() => setQuickStockOpen(false)}
         entries={quickEntries}
+        destinationWarehouse={selectedWarehouse}
         ingredients={filteredIngredients}
         onGetPriceSuggestions={getPriceSuggestions}
         currency={activeCurrency}

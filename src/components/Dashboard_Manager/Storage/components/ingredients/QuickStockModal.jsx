@@ -53,6 +53,7 @@ const QuickStockModal = ({
   isOpen,
   onClose,
   entries = [],
+  destinationWarehouse,
   onSubmit,
   ingredients = [],
   onGetPriceSuggestions,
@@ -64,6 +65,7 @@ const QuickStockModal = ({
   const formId = `quick-stock-${generatedId}`;
   const receiptDatetimeHelpId = `${formId}-datetime-help`;
   const submitErrorId = `${formId}-submit-error`;
+  const destinationId = `${formId}-destination`;
   const fieldRefs = useRef(new Map());
   const receiptDatetimeRef = useRef(null);
 
@@ -186,6 +188,11 @@ const QuickStockModal = ({
   if (!isOpen) return null;
 
   const selectedRowCount = formRows.filter(isRowSelectedForStock).length;
+  const hasDestination = Boolean(destinationWarehouse?.name);
+  const submitDescription = [
+    hasDestination && destinationId,
+    submitError && submitErrorId,
+  ].filter(Boolean).join(" ") || undefined;
 
   const setFieldRef = (idx, field, node) => {
     const key = `${idx}:${field}`;
@@ -891,6 +898,15 @@ const QuickStockModal = ({
             {submitError}
           </div>
         )}
+        {hasDestination && (
+          <p className="qsm-footer__destination" id={destinationId}>
+            <span>Kho nhận</span>
+            <strong>
+              {destinationWarehouse.name}
+              {destinationWarehouse.code && ` · ${destinationWarehouse.code}`}
+            </strong>
+          </p>
+        )}
         <span className="qsm-footer__hint">
           <kbd>Enter</kbd>
           <span>chuyển ô; Enter tại giá cuối để nhập kho</span>
@@ -908,7 +924,7 @@ const QuickStockModal = ({
             type="submit"
             form={formId}
             className="qsm-btn qsm-btn--primary"
-            aria-describedby={submitError ? submitErrorId : undefined}
+            aria-describedby={submitDescription}
             disabled={submitting || !formRows.length}
           >
             <PackagePlus size={17} aria-hidden="true" />

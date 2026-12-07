@@ -2,9 +2,13 @@
 
 **Mốc đối chiếu ban đầu lúc 14:14 ngày 02/12/2026 (UTC+7).** Nhánh tích hợp `main` ở [`ceebf2c91`](https://github.com/LQVCohan/cohan-restaurant-app/commit/ceebf2c913fd632035552518766f3073ad8369df), commit lúc 17:45 ngày 01/12/2026 (UTC+7). Khi chốt mốc, GitHub có **3 PR mở (2 nháp) và 5 issue mở**. Trạng thái triển khai production **chưa xác minh**. [PR đang mở](https://github.com/LQVCohan/cohan-restaurant-app/pulls) · [Issue đang mở](https://github.com/LQVCohan/cohan-restaurant-app/issues)
 
+## Cập nhật ngày 08/12/2026 (UTC+7)
+
+- Tên và mã kho nhận nằm cạnh nút nhập trong Nhập kho nhanh. Thông tin được đọc cùng nút và vẫn thấy khi cuộn hoặc thử lại phiếu lưu một phần. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-08-warehouse-quick-receipt-destination.md)
+
 ## Cập nhật ngày 07/12/2026 (UTC+7)
 
-- Khi sửa phiếu Nhập kho nhanh, tiêu điểm chuyển đến đúng ô cần sửa. Hạn dùng và thời gian riêng được đọc cùng thông báo lỗi. Sau khi lưu một phần, dòng còn lại vẫn có thể sửa nguồn và thời gian riêng. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-07-warehouse-receipt-field-feedback.md)
+- Khi sửa phiếu Nhập kho nhanh, tiêu điểm chuyển đến đúng ô cần sửa. Hạn dùng và thời gian riêng được đọc cùng thông báo lỗi. Sau khi lưu một phần, dòng còn lại vẫn có thể sửa nguồn và thời gian riêng. CI đã qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-07-warehouse-receipt-field-feedback.md) · [CI main](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/47873018570)
 
 - Hộp Nhập kho nhanh thu gọn phần đầu trên điện thoại để dành thêm chỗ cho biểu mẫu. Quy tắc nút rộng cả hàng chỉ áp dụng trong trang theo dõi đơn. CI đã qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-07-warehouse-quick-stock-header.md) · [CI main](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/47871112211)
 

@@ -2,6 +2,10 @@
 
 Các mốc chọn lọc từ commit và hồ sơ Trellis có thể kiểm chứng. Ngày ghi dưới đây là ngày của mốc code; thông tin phát hành theo phiên bản nằm trong [log phát hành](RELEASE_DEPLOY.md). [Lịch sử main tại mốc chốt](https://github.com/LQVCohan/cohan-restaurant-app/commits/ceebf2c913fd632035552518766f3073ad8369df)
 
+## Đã tích hợp ngày 08/12/2026
+
+- Nhập kho nhanh hiện tên và mã kho nhận cạnh nút nhập, kể cả khi thử lại sau khi lưu một phần. [Hồ sơ công việc](../../.trellis/tasks/12-08-warehouse-quick-receipt-destination/prd.md)
+
 ## Đã tích hợp ngày 07/12/2026
 
 - Phiếu Nhập kho nhanh đưa tiêu điểm đến đúng ô lỗi và mở thông tin lô khi cần. [Hồ sơ công việc](../../.trellis/tasks/12-07-warehouse-receipt-field-feedback/prd.md)

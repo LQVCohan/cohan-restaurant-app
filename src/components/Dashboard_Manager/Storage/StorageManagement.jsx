@@ -304,6 +304,7 @@ const StorageManagement = () => {
   const [receiveStockMu] = useMutation(RECEIVE_STOCK);
   const [poOpen, setPoOpen] = useState(false);
   const [poEntries, setPoEntries] = useState([]);
+  const [receiptWarehouse, setReceiptWarehouse] = useState(null);
   const receiptDraft = useRef(null);
 
   const openShortageReceipt = (items) => {
@@ -318,6 +319,7 @@ const StorageManagement = () => {
       warehouseId: warehouseFilterId,
       keys: new Map(),
     };
+    setReceiptWarehouse(warehouses.find(({ id }) => id === warehouseFilterId));
     setPoEntries(items.map((item) => ({
       id: item.id,
       type: "ingredient",
@@ -439,7 +441,6 @@ const StorageManagement = () => {
           restaurantId={currentRestaurant}
           warehouseId={warehouseFilterId}
           warehouses={warehouses}
-          warehousesLoading={whLoading}
           onReload={reloadIngredientsAndStock}
           onRegisterActions={setSupplyActions}
         />
@@ -656,6 +657,7 @@ const StorageManagement = () => {
         isOpen={poOpen}
         onClose={() => setPoOpen(false)}
         entries={poEntries}
+        destinationWarehouse={receiptWarehouse}
         ingredients={ingredients}
         currency={activeCurrency}
         usdToVndRate={usdToVndRate}

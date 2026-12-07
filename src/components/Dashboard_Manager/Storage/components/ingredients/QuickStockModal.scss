@@ -504,6 +504,23 @@
   justify-content: space-between;
 }
 
+.qsm-footer__destination {
+  flex: 0 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  min-width: 0;
+  margin: 0;
+  color: #43594f;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+
+  strong {
+    min-width: 0;
+  }
+}
+
 .qsm-footer__hint {
   display: inline-flex;
   align-items: center;

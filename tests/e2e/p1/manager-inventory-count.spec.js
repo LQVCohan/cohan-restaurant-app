@@ -110,7 +110,7 @@ async function openInventoryAudit(page, {
         }
         const item = {
           __typename: "StockItem", id: `stock-${variables.ingredientId}`,
-          restaurantId, warehouseId: warehouse.id, ingredientId: variables.ingredientId,
+          restaurantId, warehouseId: variables.warehouseId, ingredientId: variables.ingredientId,
           onHand: (previous?.onHand ?? 0) + variables.qty, reserved: 0, batches: [], updatedAt: count.periodEnd,
         };
         stock = [...stock.filter(({ ingredientId }) => ingredientId !== variables.ingredientId), item];
@@ -742,8 +742,10 @@ test.describe("mobile warehouse actions", () => {
     const { received } = await openInventoryAudit(page, {
       showAudit: false,
       rejectFirstReceiptFor: "rice",
+      extraWarehouses: [{ id: "warehouse-2", name: "Kho phụ tầng hai", code: "T2" }],
     });
 
+    await page.getByRole("combobox", { name: "Kho hàng" }).selectOption("warehouse-2");
     await page.getByRole("button", { name: "2 nguyên liệu cần bổ sung" }).tap();
     await page.getByRole("button", { name: "Nhập tất cả (2)" }).tap();
     const receipt = page.getByRole("dialog", { name: "Nhập kho nhanh" });
@@ -776,6 +778,9 @@ test.describe("mobile warehouse actions", () => {
       return range.getClientRects().length;
     })).toBe(1);
 
+    const destination = receipt.getByText("Kho phụ tầng hai · T2", { exact: true });
+    await expect(destination).toBeInViewport({ ratio: 1 });
+    await expect(retry).toHaveAccessibleDescription(/Kho nhận Kho phụ tầng hai · T2/);
     await expect(retry).toHaveAccessibleDescription(/Đã nhập 1\/2 mặt hàng/);
     const feedbackBounds = await feedback.boundingBox();
     expect(feedbackBounds.y).toBeGreaterThanOrEqual(0);
@@ -789,6 +794,7 @@ test.describe("mobile warehouse actions", () => {
 
     await retry.tap();
     await expect(receipt).toBeHidden();
+    expect(received.map(({ warehouseId }) => warehouseId)).toEqual(Array(3).fill("warehouse-2"));
     expect(received.filter(({ ingredientId }) => ingredientId === "oil")).toHaveLength(1);
     expect(received.filter(({ ingredientId }) => ingredientId === "rice")).toEqual([
       expect.objectContaining({ qty: 8, costPerBaseUnit: 11250, supplierNote: "Nguồn gạo" }),
