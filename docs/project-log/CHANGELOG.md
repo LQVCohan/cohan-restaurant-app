@@ -4,6 +4,8 @@ Các mốc chọn lọc từ commit và hồ sơ Trellis có thể kiểm chứn
 
 ## Đã tích hợp ngày 07/12/2026
 
+- Thanh kho trên điện thoại hiện đủ bốn tab trong hai cột. Có thể mở Kiểm kê ngay khi danh sách cảnh báo đang mở. [Hồ sơ công việc](../../.trellis/tasks/12-07-warehouse-mobile-tabs/prd.md)
+
 - Tổng quan kho hiển thị phạm vi 200 nguyên liệu khi danh sách còn dữ liệu ngoài giới hạn. [Hồ sơ công việc](../../.trellis/tasks/12-07-warehouse-overview-scope/prd.md)
 
 - Cảnh báo tổng quan kho lấy bản ghi tồn theo mã nguyên liệu và kho đang chọn. [Hồ sơ công việc](../../.trellis/tasks/12-07-warehouse-stock-coverage/prd.md)

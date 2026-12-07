@@ -505,12 +505,18 @@ test.describe("mobile warehouse actions", () => {
     const list = page.getByRole("list", { name: "Nguyên liệu cần bổ sung" });
     await expect(list.getByRole("listitem")).toHaveCount(1);
     await expect(list.getByText("Dầu ăn")).toBeVisible();
-    await warning.tap();
-    await expect(list).toBeHidden();
+    const tabs = page.getByRole("tablist", { name: "Nhóm chức năng kho" }).getByRole("tab");
+    await expect(tabs).toHaveCount(4);
+    const allTabsFit = await tabs.evaluateAll((items) => items.every((item) => {
+      const { left, right, height } = item.getBoundingClientRect();
+      return left >= 0 && right <= window.innerWidth && height >= 44;
+    }));
+    expect(allTabsFit).toBe(true);
 
     const auditTab = page.getByRole("tab", { name: "Kiểm kê", exact: true });
     await auditTab.tap();
     await expect(auditTab).toHaveAttribute("aria-selected", "true");
+    await expect(list).toBeHidden();
     await expect.poll(() => stockQueries.some(({ warehouseId, ingredientIds, limit }) =>
       warehouseId === "warehouse-1" && ingredientIds === undefined && limit === 200,
     )).toBe(true);

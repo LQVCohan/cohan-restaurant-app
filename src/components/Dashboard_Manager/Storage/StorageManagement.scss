@@ -460,8 +460,13 @@ $sm-danger: #b54747;
 @media (max-width: 768px) {
   .storage-management {
     .sm-toolbar-wrapper {
-      flex-direction: column-reverse;
+      flex-direction: column;
+      flex-wrap: nowrap;
       align-items: stretch;
+    }
+
+    .toolbar-left {
+      flex: 0 0 auto;
     }
 
     .toolbar-right {
