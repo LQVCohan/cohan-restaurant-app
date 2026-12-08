@@ -111,6 +111,21 @@
   font-weight: 650;
 }
 
+.qsm-search-control {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+
+  input {
+    flex: 1;
+    min-width: 0;
+
+    &::-webkit-search-cancel-button {
+      display: none;
+    }
+  }
+}
+
 .qsm-search-summary {
   display: flex;
   align-items: center;

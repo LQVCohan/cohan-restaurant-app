@@ -4,7 +4,9 @@
 
 ## Cập nhật ngày 08/12/2026 (UTC+7)
 
-- Khi có dòng đã chọn nằm ngoài bộ lọc, số dòng hiện cạnh nút nhập. Xem cả phiếu bỏ bộ lọc và đưa tiêu điểm đến dòng đầu tiên trong nhóm đó. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-08-warehouse-receipt-hidden-selection.md)
+- Xóa tìm kiếm hiện lại toàn bộ phiếu và đưa tiêu điểm về ô tìm. Các dòng đã chọn và dữ liệu đã điền được giữ lại. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-08-warehouse-receipt-clear-search.md)
+
+- Khi có dòng đã chọn nằm ngoài bộ lọc, số dòng hiện cạnh nút nhập. Xem cả phiếu bỏ bộ lọc và đưa tiêu điểm đến dòng đầu tiên trong nhóm đó. CI đã qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-08-warehouse-receipt-hidden-selection.md) · [CI main](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/48018919058)
 
 - Khi lọc phiếu Nhập kho nhanh, có thể chọn hoặc bỏ chọn cùng lúc các dòng đang hiện. Các dòng ở ngoài kết quả giữ nguyên lựa chọn và dữ liệu đã điền. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-08-warehouse-receipt-toggle-search-results.md)
 

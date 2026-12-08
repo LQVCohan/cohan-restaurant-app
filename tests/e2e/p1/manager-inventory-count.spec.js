@@ -853,9 +853,19 @@ test.describe("mobile warehouse actions", () => {
     await search.fill("a");
     await receipt.getByRole("button", { name: "Chọn kết quả", exact: true }).tap();
     await expect(receipt.getByRole("button", { name: "Nhập 4 mặt hàng" })).toBeVisible();
+    const clearSearch = receipt.getByRole("button", { name: "Xóa tìm kiếm", exact: true });
     await search.fill("khong co mat hang nay");
     await expect(receipt.getByRole("status")).toContainText("Không tìm thấy mặt hàng.");
     await expect(receipt.getByRole("button", { name: /Chọn kết quả/i })).toHaveCount(0);
+    await clearSearch.scrollIntoViewIfNeeded();
+    await expect(clearSearch).toBeInViewport({ ratio: 1 });
+    const clearSearchBox = await clearSearch.boundingBox();
+    expect(Math.round(clearSearchBox.height * 100) / 100).toBeGreaterThanOrEqual(44);
+    await clearSearch.tap();
+    await expect(search).toBeFocused();
+    await expect(search).toHaveValue("");
+    await expect(clearSearch).toHaveCount(0);
+    await expect(receipt.getByRole("article")).toHaveCount(4);
     await search.fill("dau an");
     await expect(receipt.getByRole("article")).toHaveCount(1);
     await expect(receipt.getByRole("status")).toContainText("Đang hiện 1/4 mặt hàng");
@@ -866,6 +876,17 @@ test.describe("mobile warehouse actions", () => {
     await price.press("Enter");
     expect(received).toHaveLength(0);
     await expect(search).toHaveValue("dau an");
+
+    await search.focus();
+    await search.press("Tab");
+    await expect(clearSearch).toBeFocused();
+    await clearSearch.press("Enter");
+    await expect(search).toBeFocused();
+    await expect(search).toHaveValue("");
+    await expect(oil.getByLabel(/Số lượng/)).toHaveValue("6");
+    await expect(price).toHaveValue("90000");
+    expect(received).toHaveLength(0);
+    await search.fill("dau an");
 
     await receipt.getByRole("button", { name: "Nhập 4 mặt hàng" }).tap();
     await expect(search).toHaveValue("");

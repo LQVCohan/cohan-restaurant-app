@@ -75,9 +75,11 @@ const QuickStockModal = ({
   const receiptDatetimeHelpId = `${formId}-datetime-help`;
   const submitErrorId = `${formId}-submit-error`;
   const destinationId = `${formId}-destination`;
+  const lineSearchId = `${formId}-line-search`;
   const hiddenSelectionId = `${formId}-hidden-selection`;
   const fieldRefs = useRef(new Map());
   const receiptDatetimeRef = useRef(null);
+  const lineSearchRef = useRef(null);
 
   const normalized = useMemo(
     () =>
@@ -651,19 +653,35 @@ const QuickStockModal = ({
           </section>
 
           {showLineSearch && (
-            <label className="qsm-field">
-              <span className="qsm-label">Tìm mặt hàng trong phiếu</span>
-              <input
-                type="search"
-                autoComplete="off"
-                value={lineSearch}
-                onChange={(event) => setLineSearch(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" && !event.nativeEvent.isComposing) event.preventDefault();
-                }}
-                placeholder="Tên nguyên liệu hoặc vật tư"
-              />
-            </label>
+            <div className="qsm-field">
+              <label className="qsm-label" htmlFor={lineSearchId}>Tìm mặt hàng trong phiếu</label>
+              <div className="qsm-search-control">
+                <input
+                  id={lineSearchId}
+                  ref={lineSearchRef}
+                  type="search"
+                  autoComplete="off"
+                  value={lineSearch}
+                  onChange={(event) => setLineSearch(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" && !event.nativeEvent.isComposing) event.preventDefault();
+                  }}
+                  placeholder="Tên nguyên liệu hoặc vật tư"
+                />
+                {lineSearch && (
+                  <button
+                    type="button"
+                    className="qsm-fast-start__toggle"
+                    onClick={() => {
+                      lineSearchRef.current?.focus();
+                      setLineSearch("");
+                    }}
+                  >
+                    Xóa tìm kiếm
+                  </button>
+                )}
+              </div>
+            </div>
           )}
           {lineQuery && (
             <div className="qsm-search-summary">
