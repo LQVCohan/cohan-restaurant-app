@@ -781,7 +781,26 @@ test.describe("mobile warehouse actions", () => {
     await riceRow.getByLabel("Nguồn riêng").fill("Nguồn gạo");
     await search.fill("dau an");
     await expect(riceRow).toHaveCount(0);
-    await receipt.getByRole("button", { name: "Nhập 2 mặt hàng" }).tap();
+    let releaseReceipt;
+    const receiptResponse = new Promise((resolve) => { releaseReceipt = resolve; });
+    await page.route("**/graphql", async (route) => {
+      const { operationName, variables } = route.request().postDataJSON();
+      if (operationName === "ReceiveStock" && variables.ingredientId === "rice") {
+        await receiptResponse;
+      }
+      return route.fallback();
+    });
+
+    await receipt.getByRole("button", { name: "Nhập 2 mặt hàng" }).focus();
+    try {
+      await page.keyboard.press("Enter");
+      const pending = receipt.getByRole("button", { name: "Đang nhập…" });
+      await expect(pending).toBeFocused();
+      await expect(pending).toBeDisabled();
+      await page.keyboard.press("Enter");
+    } finally {
+      releaseReceipt();
+    }
 
     const feedback = receipt.getByRole("alert");
     const retry = receipt.getByRole("button", { name: "Nhập 1 mặt hàng" });
@@ -816,7 +835,9 @@ test.describe("mobile warehouse actions", () => {
     await expect(riceRow.getByLabel(/Thời gian riêng/)).toHaveValue("2026-12-01T16:30");
     await expect(riceRow.getByLabel("Nguồn riêng")).toHaveValue("Nguồn gạo");
 
-    await retry.tap();
+    await expect(retry).toBeFocused();
+    await expect(retry).toBeEnabled();
+    await page.keyboard.press("Enter");
     await expect(receipt).toBeHidden();
     expect(received.map(({ warehouseId }) => warehouseId)).toEqual(Array(3).fill("warehouse-2"));
     expect(received.filter(({ ingredientId }) => ingredientId === "oil")).toHaveLength(1);

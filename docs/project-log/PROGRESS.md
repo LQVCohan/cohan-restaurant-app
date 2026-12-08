@@ -4,7 +4,9 @@
 
 ## Cập nhật ngày 08/12/2026 (UTC+7)
 
-- Nếu phiếu đang lọc và chỉ một phần được lưu, màn hình hiện lại mọi dòng còn lại. Các dòng đã lưu được gỡ khỏi phiếu, còn lựa chọn và nội dung của các dòng chưa lưu được giữ lại. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-08-warehouse-receipt-reveal-unfinished.md)
+- Nhập kho nhanh giữ tiêu điểm ở nút Nhập trong lúc lưu. Sau khi lưu một phần, người dùng có thể bấm Enter để tiếp tục với dòng còn lại. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-08-warehouse-receipt-submit-focus.md)
+
+- Nếu phiếu đang lọc và chỉ một phần được lưu, màn hình hiện lại mọi dòng còn lại. Các dòng đã lưu được gỡ khỏi phiếu, còn lựa chọn và nội dung của các dòng chưa lưu được giữ lại. CI đã qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-08-warehouse-receipt-reveal-unfinished.md) · [CI main](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/48022078222)
 
 - Xóa tìm kiếm hiện lại toàn bộ phiếu và đưa tiêu điểm về ô tìm. Các dòng đã chọn và dữ liệu đã điền được giữ lại. CI đã qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-08-warehouse-receipt-clear-search.md) · [CI main](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/48020268464)
 

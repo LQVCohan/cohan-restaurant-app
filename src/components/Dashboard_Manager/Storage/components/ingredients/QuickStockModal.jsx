@@ -1066,7 +1066,8 @@ const QuickStockModal = ({
             form={formId}
             className="qsm-btn qsm-btn--primary"
             aria-describedby={submitDescription}
-            disabled={submitting || !formRows.length}
+            aria-disabled={submitting || undefined}
+            disabled={!formRows.length}
           >
             <PackagePlus size={17} aria-hidden="true" />
             {submitting
