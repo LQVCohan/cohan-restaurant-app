@@ -75,6 +75,7 @@ const QuickStockModal = ({
   const receiptDatetimeHelpId = `${formId}-datetime-help`;
   const submitErrorId = `${formId}-submit-error`;
   const destinationId = `${formId}-destination`;
+  const hiddenSelectionId = `${formId}-hidden-selection`;
   const fieldRefs = useRef(new Map());
   const receiptDatetimeRef = useRef(null);
 
@@ -205,12 +206,16 @@ const QuickStockModal = ({
     !lineQuery || normalizeLineSearch(name).includes(lineQuery),
   );
   const matchingRowCount = matchingRows.filter(Boolean).length;
+  const hiddenSelectionCount = formRows.filter((row, idx) =>
+    row.selected && !matchingRows[idx],
+  ).length;
   const allMatchingRowsSelected = formRows.every((row, idx) =>
     !matchingRows[idx] || row.selected,
   );
   const hasDestination = Boolean(destinationWarehouse?.name);
   const submitDescription = [
     hasDestination && destinationId,
+    hiddenSelectionCount > 0 && hiddenSelectionId,
     submitError && submitErrorId,
   ].filter(Boolean).join(" ") || undefined;
 
@@ -224,6 +229,14 @@ const QuickStockModal = ({
     const target = fieldRefs.current.get(`${idx}:${field}`);
     target?.focus();
     target?.select?.();
+  };
+
+  const reviewHiddenSelection = () => {
+    const firstHiddenIndex = formRows.findIndex((row, idx) =>
+      row.selected && !matchingRows[idx],
+    );
+    setLineSearch("");
+    window.setTimeout(() => focusField(firstHiddenIndex, "selected"), 0);
   };
 
   const updateRow = (idx, patch) => {
@@ -1000,6 +1013,21 @@ const QuickStockModal = ({
               {destinationWarehouse.code && ` · ${destinationWarehouse.code}`}
             </strong>
           </p>
+        )}
+        {hiddenSelectionCount > 0 && (
+          <div className="qsm-footer__selection">
+            <p id={hiddenSelectionId}>
+              {hiddenSelectionCount} dòng đã chọn nằm ngoài kết quả.
+            </p>
+            <button
+              type="button"
+              className="qsm-fast-start__toggle"
+              onClick={reviewHiddenSelection}
+              disabled={submitting}
+            >
+              Xem cả phiếu
+            </button>
+          </div>
         )}
         <span className="qsm-footer__hint">
           <kbd>Enter</kbd>

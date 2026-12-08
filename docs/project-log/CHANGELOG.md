@@ -4,6 +4,8 @@ Các mốc chọn lọc từ commit và hồ sơ Trellis có thể kiểm chứn
 
 ## Đã tích hợp ngày 08/12/2026
 
+- Phiếu Nhập kho nhanh báo số dòng đã chọn ngoài kết quả tìm kiếm và có nút Xem cả phiếu cạnh nút nhập. [Hồ sơ công việc](../../.trellis/tasks/12-08-warehouse-receipt-hidden-selection/prd.md)
+
 - Phiếu Nhập kho nhanh cho phép chọn hoặc bỏ chọn riêng các kết quả tìm kiếm. [Hồ sơ công việc](../../.trellis/tasks/12-08-warehouse-receipt-toggle-search-results/prd.md)
 
 - Phiếu Nhập kho nhanh từ bốn dòng có ô tìm theo tên và tự hiện lại dòng lỗi khi lưu. [Hồ sơ công việc](../../.trellis/tasks/12-08-warehouse-quick-receipt-search/prd.md)

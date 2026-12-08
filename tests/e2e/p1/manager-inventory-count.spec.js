@@ -839,6 +839,18 @@ test.describe("mobile warehouse actions", () => {
     for (const checkbox of await resultCheckboxes.all()) {
       await expect(checkbox).not.toBeChecked();
     }
+    const hiddenSelection = receipt.getByText("2 dòng đã chọn nằm ngoài kết quả.", { exact: true });
+    await expect(hiddenSelection).toBeInViewport({ ratio: 1 });
+    await expect(receipt.getByRole("button", { name: "Nhập 2 mặt hàng" }))
+      .toHaveAccessibleDescription(/2 dòng đã chọn nằm ngoài kết quả/);
+    await receipt.getByRole("button", { name: "Xem cả phiếu", exact: true }).tap();
+    await expect(search).toHaveValue("");
+    await expect(hiddenSelection).toHaveCount(0);
+    const salt = receipt.getByRole("article").filter({ hasText: "Muối" });
+    await expect(salt.getByRole("checkbox")).toBeFocused();
+    await expect(salt.getByRole("checkbox")).toBeChecked();
+
+    await search.fill("a");
     await receipt.getByRole("button", { name: "Chọn kết quả", exact: true }).tap();
     await expect(receipt.getByRole("button", { name: "Nhập 4 mặt hàng" })).toBeVisible();
     await search.fill("khong co mat hang nay");
