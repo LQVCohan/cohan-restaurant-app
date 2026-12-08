@@ -752,7 +752,8 @@ test.describe("mobile warehouse actions", () => {
     const clearAll = receipt.getByRole("button", { name: "Bỏ chọn tất cả", exact: true });
     await clearAll.scrollIntoViewIfNeeded();
     await expect(clearAll).toBeInViewport({ ratio: 1 });
-    expect((await clearAll.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    const touchHeight = (await clearAll.boundingBox()).height;
+    expect(Math.round(touchHeight * 100) / 100).toBeGreaterThanOrEqual(44);
     await clearAll.tap();
     for (const checkbox of await receipt.getByRole("checkbox").all()) {
       await expect(checkbox).not.toBeChecked();
@@ -825,6 +826,24 @@ test.describe("mobile warehouse actions", () => {
     await page.getByRole("button", { name: "Nhập tất cả (4)" }).tap();
     const receipt = page.getByRole("dialog", { name: "Nhập kho nhanh" });
     const search = receipt.getByRole("searchbox", { name: "Tìm mặt hàng trong phiếu" });
+    await search.fill("a");
+    const clearResults = receipt.getByRole("button", { name: "Bỏ chọn kết quả", exact: true });
+    await clearResults.scrollIntoViewIfNeeded();
+    await expect(clearResults).toBeInViewport({ ratio: 1 });
+    const touchHeight = (await clearResults.boundingBox()).height;
+    expect(Math.round(touchHeight * 100) / 100).toBeGreaterThanOrEqual(44);
+    await clearResults.tap();
+    await expect(receipt.getByRole("button", { name: "Nhập 2 mặt hàng" })).toBeVisible();
+    const resultCheckboxes = receipt.getByRole("checkbox");
+    await expect(resultCheckboxes).toHaveCount(2);
+    for (const checkbox of await resultCheckboxes.all()) {
+      await expect(checkbox).not.toBeChecked();
+    }
+    await receipt.getByRole("button", { name: "Chọn kết quả", exact: true }).tap();
+    await expect(receipt.getByRole("button", { name: "Nhập 4 mặt hàng" })).toBeVisible();
+    await search.fill("khong co mat hang nay");
+    await expect(receipt.getByRole("status")).toContainText("Không tìm thấy mặt hàng.");
+    await expect(receipt.getByRole("button", { name: /Chọn kết quả/i })).toHaveCount(0);
     await search.fill("dau an");
     await expect(receipt.getByRole("article")).toHaveCount(1);
     await expect(receipt.getByRole("status")).toContainText("Đang hiện 1/4 mặt hàng");

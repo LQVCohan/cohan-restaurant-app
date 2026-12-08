@@ -199,13 +199,15 @@ const QuickStockModal = ({
   if (!isOpen) return null;
 
   const selectedRowCount = formRows.filter(isRowSelectedForStock).length;
-  const allRowsSelected = selectedRowCount === formRows.length;
   const showLineSearch = formRows.length >= 4;
   const lineQuery = showLineSearch ? normalizeLineSearch(lineSearch) : "";
   const matchingRows = formRows.map(({ name }) =>
     !lineQuery || normalizeLineSearch(name).includes(lineQuery),
   );
   const matchingRowCount = matchingRows.filter(Boolean).length;
+  const allMatchingRowsSelected = formRows.every((row, idx) =>
+    !matchingRows[idx] || row.selected,
+  );
   const hasDestination = Boolean(destinationWarehouse?.name);
   const submitDescription = [
     hasDestination && destinationId,
@@ -259,9 +261,13 @@ const QuickStockModal = ({
     }
   };
 
-  const toggleAllRows = () => {
-    setFormRows((rows) => rows.map((row) => ({ ...row, selected: !allRowsSelected })));
-    setErrors({});
+  const toggleMatchingRows = () => {
+    setFormRows((rows) => rows.map((row, idx) =>
+      matchingRows[idx] ? { ...row, selected: !allMatchingRowsSelected } : row,
+    ));
+    setErrors((current) => Object.fromEntries(
+      Object.entries(current).filter(([idx]) => !matchingRows[idx]),
+    ));
     setSubmitError("");
   };
 
@@ -573,20 +579,20 @@ const QuickStockModal = ({
                 </>
               )}
             </div>
-            {formRows.length > 1 ? (
+            {!lineQuery && (formRows.length > 1 ? (
               <button
                 type="button"
                 className="qsm-fast-start__toggle"
-                onClick={toggleAllRows}
+                onClick={toggleMatchingRows}
                 disabled={submitting}
               >
-                {allRowsSelected ? "Bỏ chọn tất cả" : "Chọn tất cả"}
+                {allMatchingRowsSelected ? "Bỏ chọn tất cả" : "Chọn tất cả"}
               </button>
             ) : (
               <span className="qsm-fast-start__count">
                 {selectedRowCount}/{formRows.length} đã chọn
               </span>
-            )}
+            ))}
           </section>
 
           <section className="qsm-receipt" aria-label="Thông tin chung của phiếu nhập">
@@ -647,12 +653,24 @@ const QuickStockModal = ({
             </label>
           )}
           {lineQuery && (
-            <p className="qsm-search-status" role="status">
-              {matchingRowCount
-                ? `Đang hiện ${matchingRowCount}/${formRows.length} mặt hàng.`
-                : "Không tìm thấy mặt hàng."}
-              {" "}Nút nhập áp dụng cho toàn bộ dòng đã chọn.
-            </p>
+            <div className="qsm-search-summary">
+              <p className="qsm-search-status" role="status">
+                {matchingRowCount
+                  ? `Đang hiện ${matchingRowCount}/${formRows.length} mặt hàng.`
+                  : "Không tìm thấy mặt hàng."}
+                {" "}Nút nhập áp dụng cho toàn bộ dòng đã chọn.
+              </p>
+              {matchingRowCount > 0 && (
+                <button
+                  type="button"
+                  className="qsm-fast-start__toggle"
+                  onClick={toggleMatchingRows}
+                  disabled={submitting}
+                >
+                  {allMatchingRowsSelected ? "Bỏ chọn kết quả" : "Chọn kết quả"}
+                </button>
+              )}
+            </div>
           )}
           <div className="qsm-list">
             {formRows.map((row, idx) => {
