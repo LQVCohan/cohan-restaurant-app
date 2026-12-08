@@ -742,13 +742,19 @@ test.describe("mobile warehouse actions", () => {
     const { received } = await openInventoryAudit(page, {
       showAudit: false,
       rejectFirstReceiptFor: "rice",
+      extraIngredients: [
+        { id: "salt", name: "Muối", sku: "MUOI", baseUnit: "kg", minStock: 5, conversions: [] },
+        { id: "sugar", name: "Đường", sku: "DUONG", baseUnit: "kg", minStock: 5, conversions: [] },
+        { id: "pepper", name: "Tiêu", sku: "TIEU", baseUnit: "kg", minStock: 5, conversions: [] },
+      ],
       extraWarehouses: [{ id: "warehouse-2", name: "Kho phụ tầng hai", code: "T2" }],
     });
 
     await page.getByRole("combobox", { name: "Kho hàng" }).selectOption("warehouse-2");
-    await page.getByRole("button", { name: "2 nguyên liệu cần bổ sung" }).tap();
-    await page.getByRole("button", { name: "Nhập tất cả (2)" }).tap();
+    await page.getByRole("button", { name: "5 nguyên liệu cần bổ sung" }).tap();
+    await page.getByRole("button", { name: "Nhập tất cả (5)" }).tap();
     const receipt = page.getByRole("dialog", { name: "Nhập kho nhanh" });
+    const search = receipt.getByRole("searchbox", { name: "Tìm mặt hàng trong phiếu" });
     const clearAll = receipt.getByRole("button", { name: "Bỏ chọn tất cả", exact: true });
     await clearAll.scrollIntoViewIfNeeded();
     await expect(clearAll).toBeInViewport({ ratio: 1 });
@@ -759,6 +765,9 @@ test.describe("mobile warehouse actions", () => {
       await expect(checkbox).not.toBeChecked();
     }
     await receipt.getByRole("button", { name: "Chọn tất cả", exact: true }).tap();
+    for (const name of ["Muối", "Đường", "Tiêu"]) {
+      await receipt.getByRole("article").filter({ hasText: name }).getByRole("checkbox").uncheck();
+    }
     await receipt.getByLabel("Nhà cung cấp / Nguồn chung").fill("Nguồn thử");
     for (const [name, qty] of [["Dầu ăn", "6"], ["Gạo tám", "8"]]) {
       const row = receipt.getByRole("article").filter({ hasText: name });
@@ -770,11 +779,16 @@ test.describe("mobile warehouse actions", () => {
     await riceRow.getByText("Thông tin lô và ghi chú", { exact: true }).tap();
     await riceRow.getByLabel(/Thời gian riêng/).fill("2026-12-01T16:30");
     await riceRow.getByLabel("Nguồn riêng").fill("Nguồn gạo");
+    await search.fill("dau an");
+    await expect(riceRow).toHaveCount(0);
     await receipt.getByRole("button", { name: "Nhập 2 mặt hàng" }).tap();
 
     const feedback = receipt.getByRole("alert");
-    const retry = receipt.getByRole("button", { name: "Nhập kho ngay" });
+    const retry = receipt.getByRole("button", { name: "Nhập 1 mặt hàng" });
     await expect(feedback).toContainText("Đã nhập 1/2 mặt hàng");
+    await expect(search).toHaveValue("");
+    await expect(receipt.getByRole("article")).toHaveCount(4);
+    await expect(riceRow.getByRole("checkbox")).toBeChecked();
 
     const title = receipt.getByRole("heading", { name: "Nhập kho nhanh" });
     const close = receipt.getByRole("button", { name: "Đóng", exact: true });
@@ -796,8 +810,8 @@ test.describe("mobile warehouse actions", () => {
     expect(feedbackBounds.y).toBeGreaterThanOrEqual(0);
     expect(feedbackBounds.y + feedbackBounds.height).toBeLessThanOrEqual(640);
     await expect(receipt.getByText("Dầu ăn", { exact: true })).toHaveCount(0);
-    await expect(receipt.getByLabel(/Số lượng/)).toHaveValue("8");
-    await expect(receipt.getByLabel(/Giá lô/)).toHaveValue("90000");
+    await expect(riceRow.getByLabel(/Số lượng/)).toHaveValue("8");
+    await expect(riceRow.getByLabel(/Giá lô/)).toHaveValue("90000");
     await expect(receipt.getByLabel("Nhà cung cấp / Nguồn chung")).toHaveValue("Nguồn thử");
     await expect(riceRow.getByLabel(/Thời gian riêng/)).toHaveValue("2026-12-01T16:30");
     await expect(riceRow.getByLabel("Nguồn riêng")).toHaveValue("Nguồn gạo");

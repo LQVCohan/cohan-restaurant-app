@@ -499,6 +499,7 @@ const QuickStockModal = ({
       if (result?.completedIds) {
         const completed = new Set(result.completedIds);
         setFormRows((rows) => rows.filter(({ id }) => !completed.has(id)));
+        setLineSearch("");
         setSubmitError(result.message);
       }
     } catch (error) {

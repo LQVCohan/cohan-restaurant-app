@@ -4,6 +4,8 @@ Các mốc chọn lọc từ commit và hồ sơ Trellis có thể kiểm chứn
 
 ## Đã tích hợp ngày 08/12/2026
 
+- Sau khi lưu một phần, Nhập kho nhanh tự xóa bộ lọc để hiện các dòng còn lại. [Hồ sơ công việc](../../.trellis/tasks/12-08-warehouse-receipt-reveal-unfinished/prd.md)
+
 - Phiếu Nhập kho nhanh có nút Xóa tìm kiếm ngay cạnh ô tìm. [Hồ sơ công việc](../../.trellis/tasks/12-08-warehouse-receipt-clear-search/prd.md)
 
 - Phiếu Nhập kho nhanh báo số dòng đã chọn ngoài kết quả tìm kiếm và có nút Xem cả phiếu cạnh nút nhập. [Hồ sơ công việc](../../.trellis/tasks/12-08-warehouse-receipt-hidden-selection/prd.md)
