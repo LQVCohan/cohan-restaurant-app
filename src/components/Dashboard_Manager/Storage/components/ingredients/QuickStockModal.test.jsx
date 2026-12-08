@@ -91,6 +91,28 @@ describe("QuickStockModal", () => {
     expect(onSubmit.mock.calls[0][0]).toHaveLength(1);
   });
 
+  it("guides selection when the only row is unchecked", () => {
+    const onSubmit = vi.fn();
+    render(
+      <QuickStockModal
+        isOpen
+        onClose={vi.fn()}
+        onSubmit={onSubmit}
+        entries={[ingredientEntry]}
+        ingredients={[ingredient]}
+      />,
+    );
+
+    const rowCheckbox = screen.getByRole("checkbox");
+    fireEvent.click(rowCheckbox);
+    fireEvent.click(screen.getByRole("button", { name: "Chọn mặt hàng" }));
+
+    expect(rowCheckbox).toHaveFocus();
+    expect(rowCheckbox).not.toBeChecked();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
   it("does not validate rows the user did not select", async () => {
     const onSubmit = vi.fn(async () => undefined);
     render(

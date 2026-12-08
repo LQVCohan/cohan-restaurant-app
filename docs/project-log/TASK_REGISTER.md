@@ -6,6 +6,7 @@ Bảng giữ tiêu đề và trạng thái theo JSON nguồn. Dấu — cho bi�
 
 | Hồ sơ | Tiêu đề | Trạng thái lưu | Ngày tạo | Khu vực |
 | --- | --- | --- | --- | --- |
+| [`12-08-warehouse-receipt-select-action`](../../.trellis/tasks/12-08-warehouse-receipt-select-action/task.json) | Guide selection before submitting a quick stock receipt | `completed` | 2026-12-08 | frontend |
 | [`12-08-warehouse-receipt-submit-focus`](../../.trellis/tasks/12-08-warehouse-receipt-submit-focus/task.json) | Keep keyboard focus on quick receipt submit while waiting | `completed` | 2026-12-08 | frontend |
 | [`12-08-warehouse-receipt-reveal-unfinished`](../../.trellis/tasks/12-08-warehouse-receipt-reveal-unfinished/task.json) | Reveal unfinished lines after a partial stock receipt | `completed` | 2026-12-08 | frontend |
 | [`12-08-warehouse-receipt-clear-search`](../../.trellis/tasks/12-08-warehouse-receipt-clear-search/task.json) | Clear quick receipt search in one action | `completed` | 2026-12-08 | frontend |

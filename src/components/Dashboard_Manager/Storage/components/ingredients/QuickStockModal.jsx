@@ -202,6 +202,7 @@ const QuickStockModal = ({
   if (!isOpen) return null;
 
   const selectedRowCount = formRows.filter(isRowSelectedForStock).length;
+  const needsSelection = !submitting && formRows.length > 0 && selectedRowCount === 0;
   const showLineSearch = formRows.length >= 4;
   const lineQuery = showLineSearch ? normalizeLineSearch(lineSearch) : "";
   const matchingRows = formRows.map(({ name }) =>
@@ -231,6 +232,16 @@ const QuickStockModal = ({
     const target = fieldRefs.current.get(`${idx}:${field}`);
     target?.focus();
     target?.select?.();
+  };
+
+  const focusFirstSelectableRow = () => {
+    const firstMatchingIndex = matchingRows.indexOf(true);
+    if (firstMatchingIndex >= 0) {
+      focusField(firstMatchingIndex, "selected");
+      return;
+    }
+    setLineSearch("");
+    window.setTimeout(() => focusField(0, "selected"), 0);
   };
 
   const reviewHiddenSelection = () => {
@@ -377,8 +388,7 @@ const QuickStockModal = ({
       setSubmitError("Chọn ít nhất một mặt hàng cần nhập kho.");
       setReceiptErrors({});
       setErrors({});
-      if (!matchingRows[0]) setLineSearch("");
-      window.setTimeout(() => focusField(0, "selected"), 0);
+      focusFirstSelectableRow();
       return false;
     }
 
@@ -1062,21 +1072,22 @@ const QuickStockModal = ({
             Huỷ
           </button>
           <button
-            type="submit"
+            type={needsSelection ? "button" : "submit"}
             form={formId}
+            onClick={needsSelection ? focusFirstSelectableRow : undefined}
             className="qsm-btn qsm-btn--primary"
             aria-describedby={submitDescription}
             aria-disabled={submitting || undefined}
             disabled={!formRows.length}
           >
-            <PackagePlus size={17} aria-hidden="true" />
+            {!needsSelection && <PackagePlus size={17} aria-hidden="true" />}
             {submitting
               ? "Đang nhập…"
-              : formRows.length > 1
-                ? selectedRowCount > 0
+              : needsSelection
+                ? "Chọn mặt hàng"
+                : formRows.length > 1
                   ? `Nhập ${selectedRowCount} mặt hàng`
-                  : "Chọn mặt hàng cần nhập"
-                : "Nhập kho ngay"}
+                  : "Nhập kho ngay"}
           </button>
         </div>
       </Modal.Footer>

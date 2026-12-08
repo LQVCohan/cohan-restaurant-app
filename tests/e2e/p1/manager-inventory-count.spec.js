@@ -930,6 +930,23 @@ test.describe("mobile warehouse actions", () => {
     expect(received).toHaveLength(0);
 
     await receipt.getByRole("button", { name: "Bỏ chọn tất cả", exact: true }).tap();
+    const chooseItems = receipt.getByRole("button", { name: "Chọn mặt hàng", exact: true });
+    await expect(chooseItems).toBeInViewport({ ratio: 1 });
+    expect(await chooseItems.evaluate((button) => button.scrollWidth <= button.clientWidth)).toBe(true);
+    await search.fill("dau an");
+    await chooseItems.focus();
+    await page.keyboard.press("Enter");
+    await expect(oil.getByRole("checkbox")).toBeFocused();
+    await expect(oil.getByRole("checkbox")).not.toBeChecked();
+    await expect(search).toHaveValue("dau an");
+
+    await search.fill("khong co mat hang nay");
+    await chooseItems.tap();
+    await expect(search).toHaveValue("");
+    await expect(rice.getByRole("checkbox")).toBeFocused();
+    await expect(receipt.getByRole("alert")).toHaveCount(0);
+    expect(received).toHaveLength(0);
+
     await search.fill("dau an");
     await oil.getByRole("checkbox").check();
     await expect(oil.getByLabel(/Số lượng/)).toHaveValue("6");
