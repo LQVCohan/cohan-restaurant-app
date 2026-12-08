@@ -189,6 +189,7 @@ const QuickStockModal = ({
   if (!isOpen) return null;
 
   const selectedRowCount = formRows.filter(isRowSelectedForStock).length;
+  const allRowsSelected = selectedRowCount === formRows.length;
   const hasDestination = Boolean(destinationWarehouse?.name);
   const submitDescription = [
     hasDestination && destinationId,
@@ -240,6 +241,12 @@ const QuickStockModal = ({
     if (selected) {
       window.setTimeout(() => focusField(idx, "qty"), 0);
     }
+  };
+
+  const toggleAllRows = () => {
+    setFormRows((rows) => rows.map((row) => ({ ...row, selected: !allRowsSelected })));
+    setErrors({});
+    setSubmitError("");
   };
 
   const getIngredient = (row) => ingredientMap.get(String(row.id));
@@ -545,9 +552,20 @@ const QuickStockModal = ({
                 </>
               )}
             </div>
-            <span className="qsm-fast-start__count">
-              {selectedRowCount}/{formRows.length} đã chọn
-            </span>
+            {formRows.length > 1 ? (
+              <button
+                type="button"
+                className="qsm-fast-start__toggle"
+                onClick={toggleAllRows}
+                disabled={submitting}
+              >
+                {allRowsSelected ? "Bỏ chọn tất cả" : "Chọn tất cả"}
+              </button>
+            ) : (
+              <span className="qsm-fast-start__count">
+                {selectedRowCount}/{formRows.length} đã chọn
+              </span>
+            )}
           </section>
 
           <section className="qsm-receipt" aria-label="Thông tin chung của phiếu nhập">

@@ -58,6 +58,24 @@
   }
 }
 
+.qsm-fast-start__toggle {
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid #a7b9b1;
+  border-radius: 9px;
+  background: #fff;
+  color: #234d40;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid #234d40;
+    outline-offset: 2px;
+  }
+}
+
 .qsm-fast-start__count {
   padding: 5px 8px;
   border: 1px solid rgba(83, 108, 97, 0.18);
@@ -595,6 +613,14 @@
 
   .qsm-fast-start {
     grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .qsm-fast-start:has(> .qsm-fast-start__toggle) {
+    grid-template-columns: minmax(0, 1fr) auto;
+
+    .qsm-fast-start__icon {
+      display: none;
+    }
   }
 
   .qsm-fast-start__count {

@@ -69,6 +69,12 @@ describe("QuickStockModal", () => {
     fireEvent.change(priceInputs[0], {
       target: { value: "90000" },
     });
+    fireEvent.click(screen.getByRole("button", { name: "Chọn tất cả", exact: true }));
+    expect(rowCheckboxes.every((checkbox) => checkbox.checked)).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Bỏ chọn tất cả" }));
+    expect(rowCheckboxes.every((checkbox) => !checkbox.checked)).toBe(true);
+    fireEvent.click(rowCheckboxes[0]);
+    expect(priceInputs[0]).toHaveValue(90000);
     expect(quantityInputs[0]).toHaveValue(5);
     fireEvent.click(screen.getByRole("button", { name: "Nhập 1 mặt hàng" }));
 

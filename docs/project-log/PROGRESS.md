@@ -4,7 +4,9 @@
 
 ## Cập nhật ngày 08/12/2026 (UTC+7)
 
-- Từ cảnh báo kho, Nhập tất cả mở phiếu với mọi dòng được chọn sẵn. Người dùng có thể bỏ chọn từng dòng và chỉ các dòng đã chọn mới được gửi. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-08-warehouse-quick-receipt-select-all.md)
+- Phiếu nhiều dòng cho phép bỏ chọn hoặc chọn cả nhóm bằng một lần chạm, rồi chọn lại từng dòng nếu cần. Đổi lựa chọn giữ số lượng và giá đã điền. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-08-warehouse-quick-receipt-bulk-toggle.md)
+
+- Từ cảnh báo kho, Nhập tất cả mở phiếu với mọi dòng được chọn sẵn. Người dùng có thể bỏ chọn từng dòng và chỉ các dòng đã chọn mới được gửi. CI đã qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-08-warehouse-quick-receipt-select-all.md) · [CI main](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/47880898030)
 
 - Tên và mã kho nhận nằm cạnh nút nhập trong Nhập kho nhanh. Thông tin được đọc cùng nút và vẫn thấy khi cuộn hoặc thử lại phiếu lưu một phần. CI đã qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-08-warehouse-quick-receipt-destination.md) · [CI main](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/47879205909)
 

@@ -749,6 +749,15 @@ test.describe("mobile warehouse actions", () => {
     await page.getByRole("button", { name: "2 nguyên liệu cần bổ sung" }).tap();
     await page.getByRole("button", { name: "Nhập tất cả (2)" }).tap();
     const receipt = page.getByRole("dialog", { name: "Nhập kho nhanh" });
+    const clearAll = receipt.getByRole("button", { name: "Bỏ chọn tất cả", exact: true });
+    await clearAll.scrollIntoViewIfNeeded();
+    await expect(clearAll).toBeInViewport({ ratio: 1 });
+    expect((await clearAll.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    await clearAll.tap();
+    for (const checkbox of await receipt.getByRole("checkbox").all()) {
+      await expect(checkbox).not.toBeChecked();
+    }
+    await receipt.getByRole("button", { name: "Chọn tất cả", exact: true }).tap();
     await receipt.getByLabel("Nhà cung cấp / Nguồn chung").fill("Nguồn thử");
     for (const [name, qty] of [["Dầu ăn", "6"], ["Gạo tám", "8"]]) {
       const row = receipt.getByRole("article").filter({ hasText: name });
