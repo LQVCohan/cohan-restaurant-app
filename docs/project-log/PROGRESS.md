@@ -4,7 +4,9 @@
 
 ## Cập nhật ngày 08/12/2026 (UTC+7)
 
-- Phiếu nhiều dòng cho phép bỏ chọn hoặc chọn cả nhóm bằng một lần chạm, rồi chọn lại từng dòng nếu cần. Đổi lựa chọn giữ số lượng và giá đã điền. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-08-warehouse-quick-receipt-bulk-toggle.md)
+- Phiếu từ bốn dòng có thể tìm mặt hàng theo tên có dấu hoặc không dấu. Tìm kiếm giữ lựa chọn và bản nháp. Nếu lưu gặp lỗi ở dòng đang ẩn, phiếu đưa tiêu điểm đến ô lỗi. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-08-warehouse-quick-receipt-search.md)
+
+- Phiếu nhiều dòng cho phép bỏ chọn hoặc chọn cả nhóm bằng một lần chạm, rồi chọn lại từng dòng nếu cần. Đổi lựa chọn giữ số lượng và giá đã điền. CI đã qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-08-warehouse-quick-receipt-bulk-toggle.md) · [CI main](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/48013955391)
 
 - Từ cảnh báo kho, Nhập tất cả mở phiếu với mọi dòng được chọn sẵn. Người dùng có thể bỏ chọn từng dòng và chỉ các dòng đã chọn mới được gửi. CI đã qua. [Nhật ký phiên](../../.trellis/workspace/codex/2026-12-08-warehouse-quick-receipt-select-all.md) · [CI main](https://github.com/LQVCohan/cohan-restaurant-app/actions/runs/47880898030)
 

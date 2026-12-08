@@ -43,6 +43,14 @@ const formatVietnamDateTimeDisplay = (value) => {
 
 const isRowSelectedForStock = (row) => Boolean(row?.selected);
 
+const normalizeLineSearch = (value) => value
+  .toLowerCase()
+  .normalize("NFD")
+  .replace(/\p{M}/gu, "")
+  .replaceAll("đ", "d")
+  .trim()
+  .replace(/\s+/g, " ");
+
 /**
  * QuickStockModal
  * - Dùng chung cho nguyên liệu và vật tư
@@ -82,6 +90,7 @@ const QuickStockModal = ({
   );
 
   const [formRows, setFormRows] = useState([]);
+  const [lineSearch, setLineSearch] = useState("");
   const [receiptSupplier, setReceiptSupplier] = useState("");
   const [receiptDatetime, setReceiptDatetime] = useState("");
   const [receiptErrors, setReceiptErrors] = useState({});
@@ -106,6 +115,7 @@ const QuickStockModal = ({
     const defaultDate = formatVietnamDateTimeLocal(new Date());
     fieldRefs.current.clear();
     setReceiptSupplier("");
+    setLineSearch("");
     setReceiptDatetime(defaultDate);
     setReceiptErrors({});
     setFormRows(
@@ -190,6 +200,12 @@ const QuickStockModal = ({
 
   const selectedRowCount = formRows.filter(isRowSelectedForStock).length;
   const allRowsSelected = selectedRowCount === formRows.length;
+  const showLineSearch = formRows.length >= 4;
+  const lineQuery = showLineSearch ? normalizeLineSearch(lineSearch) : "";
+  const matchingRows = formRows.map(({ name }) =>
+    !lineQuery || normalizeLineSearch(name).includes(lineQuery),
+  );
+  const matchingRowCount = matchingRows.filter(Boolean).length;
   const hasDestination = Boolean(destinationWarehouse?.name);
   const submitDescription = [
     hasDestination && destinationId,
@@ -340,6 +356,7 @@ const QuickStockModal = ({
       setSubmitError("Chọn ít nhất một mặt hàng cần nhập kho.");
       setReceiptErrors({});
       setErrors({});
+      if (!matchingRows[0]) setLineSearch("");
       window.setTimeout(() => focusField(0, "selected"), 0);
       return false;
     }
@@ -415,6 +432,7 @@ const QuickStockModal = ({
       const firstInvalidIndex = Number(Object.keys(nextErrors)[0]);
       if (Number.isInteger(firstInvalidIndex)) {
         const [firstField] = Object.keys(nextErrors[firstInvalidIndex]);
+        if (!matchingRows[firstInvalidIndex]) setLineSearch("");
         window.setTimeout(() => focusField(firstInvalidIndex, firstField), 0);
       }
     }
@@ -507,11 +525,14 @@ const QuickStockModal = ({
       focusField(idx, "unitPrice");
       return;
     }
-    if (idx < formRows.length - 1) {
-      focusField(idx + 1, "qty");
+    const nextRow = formRows.findIndex((row, index) =>
+      index > idx && row.selected && matchingRows[index],
+    );
+    if (nextRow !== -1) {
+      focusField(nextRow, "qty");
       return;
     }
-    event.currentTarget.form?.requestSubmit();
+    if (!lineQuery) event.currentTarget.form?.requestSubmit();
   };
 
   return (
@@ -610,6 +631,29 @@ const QuickStockModal = ({
             </label>
           </section>
 
+          {showLineSearch && (
+            <label className="qsm-field">
+              <span className="qsm-label">Tìm mặt hàng trong phiếu</span>
+              <input
+                type="search"
+                autoComplete="off"
+                value={lineSearch}
+                onChange={(event) => setLineSearch(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !event.nativeEvent.isComposing) event.preventDefault();
+                }}
+                placeholder="Tên nguyên liệu hoặc vật tư"
+              />
+            </label>
+          )}
+          {lineQuery && (
+            <p className="qsm-search-status" role="status">
+              {matchingRowCount
+                ? `Đang hiện ${matchingRowCount}/${formRows.length} mặt hàng.`
+                : "Không tìm thấy mặt hàng."}
+              {" "}Nút nhập áp dụng cho toàn bộ dòng đã chọn.
+            </p>
+          )}
           <div className="qsm-list">
             {formRows.map((row, idx) => {
               const hint = priceHintsByIngredient[String(row.id)];
@@ -624,7 +668,11 @@ const QuickStockModal = ({
               );
 
               return (
-                <article className={`qsm-item ${row.selected ? "is-selected" : "is-skipped"}`} key={`${row.type}-${row.id}`}>
+                <article
+                  className={`qsm-item ${row.selected ? "is-selected" : "is-skipped"}`}
+                  key={`${row.type}-${row.id}`}
+                  hidden={!matchingRows[idx]}
+                >
                   <div className="qsm-item__head">
                     <div>
                       <div className="qsm-name">{row.name || "—"}</div>
@@ -937,7 +985,7 @@ const QuickStockModal = ({
         )}
         <span className="qsm-footer__hint">
           <kbd>Enter</kbd>
-          <span>chuyển ô; Enter tại giá cuối để nhập kho</span>
+          <span>{lineQuery ? "chuyển ô trong kết quả tìm kiếm" : "chuyển ô; Enter tại giá cuối để nhập kho"}</span>
         </span>
         <div className="qsm-footer__actions">
           <button

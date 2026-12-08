@@ -811,6 +811,49 @@ test.describe("mobile warehouse actions", () => {
     ]);
   });
 
+  test("finds a receipt line without hiding validation or losing its draft", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    const { received } = await openInventoryAudit(page, {
+      showAudit: false,
+      extraIngredients: [
+        { id: "salt", name: "Muối", sku: "MUOI", baseUnit: "kg", minStock: 5, conversions: [] },
+        { id: "sugar", name: "Đường", sku: "DUONG", baseUnit: "kg", minStock: 5, conversions: [] },
+      ],
+    });
+
+    await page.getByRole("button", { name: "4 nguyên liệu cần bổ sung" }).tap();
+    await page.getByRole("button", { name: "Nhập tất cả (4)" }).tap();
+    const receipt = page.getByRole("dialog", { name: "Nhập kho nhanh" });
+    const search = receipt.getByRole("searchbox", { name: "Tìm mặt hàng trong phiếu" });
+    await search.fill("dau an");
+    await expect(receipt.getByRole("article")).toHaveCount(1);
+    await expect(receipt.getByRole("status")).toContainText("Đang hiện 1/4 mặt hàng");
+    const oil = receipt.getByRole("article").filter({ hasText: "Dầu ăn" });
+    await oil.getByLabel(/Số lượng/).fill("6");
+    const price = oil.getByLabel(/Giá lô/);
+    await price.fill("90000");
+    await price.press("Enter");
+    expect(received).toHaveLength(0);
+    await expect(search).toHaveValue("dau an");
+
+    await receipt.getByRole("button", { name: "Nhập 4 mặt hàng" }).tap();
+    await expect(search).toHaveValue("");
+    const rice = receipt.getByRole("article").filter({ hasText: "Gạo tám" });
+    await expect(rice.getByLabel(/Số lượng/)).toBeFocused();
+    expect(received).toHaveLength(0);
+
+    await receipt.getByRole("button", { name: "Bỏ chọn tất cả", exact: true }).tap();
+    await search.fill("dau an");
+    await oil.getByRole("checkbox").check();
+    await expect(oil.getByLabel(/Số lượng/)).toHaveValue("6");
+    await expect(price).toHaveValue("90000");
+    await receipt.getByRole("button", { name: "Nhập 1 mặt hàng" }).tap();
+    await expect(receipt).toBeHidden();
+    expect(received).toEqual([expect.objectContaining({
+      ingredientId: "oil", qty: 6, costPerBaseUnit: 15000,
+    })]);
+  });
+
   test("reuses the receipt key when a saved stock receipt loses its response", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     const { received, appliedReceipts } = await openInventoryAudit(page, {
