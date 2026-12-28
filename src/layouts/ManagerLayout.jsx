@@ -236,28 +236,29 @@ const BrandRestaurantSelector = ({ selection }) => {
   } = selection;
 
   if (loading && !hasBrands && !restaurantOptions.length) return null;
+  const brandName = selectedBrand?.name || (hasBrands ? brandOptions[0]?.name : "Chưa gán");
 
   return (
     <div className="manager-scope-selector" aria-label="Phạm vi quản lý Brand và chi nhánh">
       <label>
         <span>Chuỗi</span>
         {brandOptions.length > 1 ? (
-          <select value={selectedBrandId || ""} onChange={(event) => setSelectedBrandId(event.target.value)}>
-            <option value="">Nhà hàng chưa gán chuỗi</option>
+          <select title={selectedBrand?.name} value={selectedBrandId || ""} onChange={(event) => setSelectedBrandId(event.target.value)}>
+            <option value="">Chưa gán</option>
             {brandOptions.map((brand) => <option key={brand.id} value={brand.id}>{brand.name}</option>)}
           </select>
         ) : (
-          <strong>{selectedBrand?.name || (hasBrands ? brandOptions[0]?.name : "Nhà hàng chưa gán chuỗi")}</strong>
+          <strong title={brandName}>{brandName}</strong>
         )}
       </label>
       <label>
         <span>Chi nhánh</span>
         {restaurantOptions.length > 1 ? (
-          <select value={selectedRestaurantId || ""} onChange={(event) => setSelectedRestaurantId(event.target.value)}>
+          <select title={selectedRestaurant?.name} value={selectedRestaurantId || ""} onChange={(event) => setSelectedRestaurantId(event.target.value)}>
             {restaurantOptions.map((restaurant) => <option key={restaurant.id} value={restaurant.id}>{restaurant.name}</option>)}
           </select>
         ) : (
-          <strong>{selectedRestaurant?.name || "Chưa có chi nhánh"}</strong>
+          <strong title={selectedRestaurant?.name}>{selectedRestaurant?.name || "Chưa có chi nhánh"}</strong>
         )}
       </label>
     </div>

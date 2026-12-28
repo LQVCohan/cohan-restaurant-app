@@ -117,7 +117,6 @@ const RecentOrders = ({
 
         {isEmpty ? (
           <DashboardState state="empty" title="Chưa có đơn hàng trong thời gian đã chọn">
-            <p>Đơn mới sẽ xuất hiện tại đây sau khi được tạo.</p>
             {typeof onOpenPOS === "function" ? (
               <div className="empty-state__actions">
                 <button

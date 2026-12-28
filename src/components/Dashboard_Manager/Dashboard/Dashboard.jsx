@@ -96,6 +96,9 @@ const Dashboard = ({ staffRoster = null, canOpenInventory = false }) => {
     safePendingOrders.length || safePendingReservations.length ||
     safePendingSupportRequests.length || alertsCount
   );
+  const priorityClass = loading || error || restaurantsLoading
+    ? ""
+    : hasPriorityWork ? " dashboard-priority--active" : " dashboard-priority--clear";
   const resourceCounts = {
     customers: Number(stats?.customers || 0),
     tables: Number(stats?.tables || 0),
@@ -174,6 +177,7 @@ const Dashboard = ({ staffRoster = null, canOpenInventory = false }) => {
                 <Store size={15} aria-hidden="true" />
                 <select
                   aria-label="Chọn nhà hàng"
+                  title={selectedRestaurant?.name}
                   value={selectedRestaurantId || ""}
                   onChange={(event) =>
                     handleRestaurantChange?.(event.target.value)
@@ -306,7 +310,7 @@ const Dashboard = ({ staffRoster = null, canOpenInventory = false }) => {
       ) : (
         <>
           <section
-            className={`dashboard-priority${hasPriorityWork ? " dashboard-priority--active" : ""}`}
+            className={`dashboard-priority${priorityClass}`}
             aria-labelledby="dashboard-priority-title"
           >
             <h2 id="dashboard-priority-title">Cần xử lý</h2>
@@ -436,7 +440,6 @@ const Dashboard = ({ staffRoster = null, canOpenInventory = false }) => {
                   <div className="dashboard-card__head dashboard-card__head--compact">
                     <div>
                       <h3>Đơn hàng gần đây</h3>
-                      <p>Các đơn mới nhất trong kỳ đã chọn.</p>
                     </div>
                     {!loading && safeRecentOrders.length > 0 ? (
                       <span className="orders-pill">

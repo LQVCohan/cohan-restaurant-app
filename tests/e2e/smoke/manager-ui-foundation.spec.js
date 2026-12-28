@@ -69,3 +69,18 @@ test("finance heading remains readable against the dark page header", async ({ p
   expect(background).not.toBe("rgba(0, 0, 0, 0)");
   expect(contrast(color, background)).toBeGreaterThanOrEqual(4.5);
 });
+
+test("clear desktop queues leave revenue and actions in view", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await installSmokeApiMocks(page, { authRole: "manager" });
+  await page.goto("/manager#dashboard");
+  const queues = page.locator(".dashboard-priority--clear");
+  await expect(queues).toBeVisible();
+  for (const width of [1366, 1024]) {
+    await page.setViewportSize({ width, height: 768 });
+    await expect(page.getByRole("heading", { name: "Doanh thu và đơn hàng" })).toBeInViewport();
+    await expect(queues.locator(".dashboard-support-open")).toBeInViewport();
+    const toolbar = page.getByRole("group", { name: "Công cụ tổng quan" });
+    await expect.poll(() => toolbar.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  }
+});

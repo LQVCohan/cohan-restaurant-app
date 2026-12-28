@@ -270,7 +270,7 @@ describe("Dashboard manager command center", () => {
     renderDashboard({ recentOrders: [] });
 
     expect(screen.getByRole("region", { name: "Cần xử lý" }))
-      .not.toHaveClass("dashboard-priority--active");
+      .toHaveClass("dashboard-priority--clear");
     expect(screen.getByText("Không có yêu cầu nào đang chờ").closest(".dashboard-state"))
       .toHaveClass("dashboard-state--clear");
     expect(screen.getByText("Chưa có đơn hàng trong thời gian đã chọn").closest(".dashboard-state"))
@@ -321,6 +321,7 @@ describe("Dashboard manager command center", () => {
     expect(screen.getByText("Không thể tải món bán chạy.")).toBeVisible();
     expect(screen.queryByRole("region", { name: "Các số liệu vận hành cơ bản" }))
       .not.toBeInTheDocument();
+    expect(document.querySelector(".dashboard-priority--clear")).toBeNull();
     expect(screen.queryByText("Tồn kho ổn định")).not.toBeInTheDocument();
   });
 });

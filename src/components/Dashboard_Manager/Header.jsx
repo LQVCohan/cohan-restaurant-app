@@ -224,7 +224,7 @@ const Header = ({
             <div className="user-menu-container" ref={userMenuRef}>
               <button className={`user-menu-btn ${showUserMenu ? "user-menu-btn--active" : ""}`} onClick={() => { setShowUserMenu((value) => !value); setShowNotifications(false); }} type="button" aria-label="Mở menu tài khoản" aria-expanded={showUserMenu} title={roleTooltip}>
                 {renderAvatar("user-avatar", true)}
-                <div className="user-info"><span className="user-name">{normalizedUser.fullName}</span><span className="user-roleName">{roleLine}</span></div>
+                <div className="user-info"><span className="user-name" title={normalizedUser.fullName}>{normalizedUser.fullName}</span><span className="user-roleName">{roleLine}</span></div>
                 <span className="user-chevron"><FiChevronDown /></span>
               </button>
 
