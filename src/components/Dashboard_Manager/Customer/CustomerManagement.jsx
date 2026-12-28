@@ -776,16 +776,14 @@ const CustomerManagement = () => {
       <ManagementPageHeader
         density="compact"
         showTimeWidget={false}
-        eyebrow="KHÁCH HÀNG"
         title="Quản lý khách hàng"
-        subtitle="Tìm kiếm, phân hạng và chăm sóc khách hàng theo từng chi nhánh."
         icon={<Users size={20} aria-hidden="true" />}
         selectedRestaurant={selectedRestaurantId}
         onRestaurantChange={handleRestaurantChange}
         restaurantList={restaurantOptions}
         restaurantDisabled={restaurantsLoading || !hasRestaurants}
         restaurantPlaceholder={
-          restaurantsLoading ? "Đang tải nhà hàng..." : "Chưa có nhà hàng"
+          restaurantsLoading ? "Đang tải nhà hàng..." : hasRestaurants ? "Chọn chi nhánh" : "Chưa có nhà hàng"
         }
         stats={[]}
         statsPlacement="none"
@@ -800,7 +798,7 @@ const CustomerManagement = () => {
       <ManagerCommandBar
         searchValue={searchQuery}
         onSearchChange={handleSearch}
-        searchPlaceholder="Tìm theo tên, số điện thoại hoặc mã khách..."
+        searchPlaceholder="Tên, SĐT hoặc mã khách…"
         leftSlot={
           <div className="cm-quick-filter-wrap">
             <div className="cm-quick-filters">

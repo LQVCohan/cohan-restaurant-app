@@ -93,10 +93,9 @@ const Header = ({
             <Package size={22} />
           </div>
           <div>
-            <p className="page-eyebrow">Vận hành kho</p>
             <h1 className="page-title">Quản lý kho</h1>
             <p className="page-subtitle">
-              Theo dõi tồn, nhập xuất, kiểm kê và chuyển hàng giữa các kho trong cùng nhà hàng.
+              Chỉ chuyển hàng giữa các kho cùng nhà hàng.
             </p>
           </div>
         </div>

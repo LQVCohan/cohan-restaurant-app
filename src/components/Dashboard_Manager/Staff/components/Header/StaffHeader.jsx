@@ -5,46 +5,38 @@ import "./StaffHeaderContextPolish.scss";
 
 const STAFF_PAGE_COPY = {
   dashboard: {
-    eyebrow: "TRUNG TÂM NHÂN SỰ",
     title: "Quản lý nhân sự",
     compactTitle: "Nhân sự",
-    subtitle:
-      "Theo dõi hồ sơ, trạng thái làm việc, chấm công và phân công nhân viên theo từng nhà hàng.",
   },
   attendance: {
     eyebrow: "NHÂN SỰ · CHẤM CÔNG",
     title: "Chấm công nhân viên",
     compactTitle: "Chấm công",
-    subtitle:
-      "Kiểm tra vào ca, tan ca, chỉnh công và tăng ca trong ngày đang chọn.",
+    subtitle: "Giờ vào, ra và tăng ca",
   },
   leave: {
     eyebrow: "NHÂN SỰ · NGHỈ PHÉP",
     title: "Nghỉ phép nhân viên",
     compactTitle: "Nghỉ phép",
-    subtitle:
-      "Theo dõi đơn nghỉ phép, trạng thái duyệt và số hồ sơ cần xử lý.",
+    subtitle: "Đơn nghỉ và trạng thái duyệt",
   },
   schedule: {
     eyebrow: "NHÂN SỰ · LỊCH LÀM",
     title: "Lịch làm nhân viên",
     compactTitle: "Lịch làm",
-    subtitle:
-      "Lập lịch, kiểm tra ca và rà soát lịch theo từng nhà hàng.",
+    subtitle: "Phân ca theo nhà hàng",
   },
   performance: {
     eyebrow: "NHÂN SỰ · HIỆU SUẤT",
     title: "Hiệu suất nhân viên",
     compactTitle: "Hiệu suất",
-    subtitle:
-      "Theo dõi điểm hiệu suất, phản hồi và các dữ liệu ảnh hưởng đến đánh giá.",
+    subtitle: "Điểm đánh giá và phản hồi",
   },
   reports: {
     eyebrow: "NHÂN SỰ · BÁO CÁO",
     title: "Báo cáo nhân sự",
     compactTitle: "Báo cáo",
-    subtitle:
-      "Tổng hợp dữ liệu nhân sự, chấm công, lịch làm và kết quả vận hành.",
+    subtitle: "Chấm công, lịch làm và hiệu suất",
   },
 };
 
@@ -107,8 +99,8 @@ const StaffHeader = ({
 
     return [
       { id: "total", icon: "👥", label: "Tổng nhân viên", value: stats.totalStaff || 0 },
-      { id: "active", icon: "🟢", label: "Đang trực tuyến", value: stats.activeStaff || 0, suffix: "nhân viên" },
-      { id: "leave", icon: "📅", label: "Đang nghỉ phép", value: stats.onLeaveStaff || 0, suffix: "hồ sơ" },
+      { id: "active", icon: "🟢", label: "Trực tuyến", value: stats.activeStaff || 0 },
+      { id: "leave", icon: "📅", label: "Nghỉ phép", value: stats.onLeaveStaff || 0 },
       {
         id: "rate",
         icon: "⭐",
@@ -116,7 +108,7 @@ const StaffHeader = ({
         value: hasAverageRate
           ? (Math.round(parsedAverageRate * 10) / 10).toFixed(1)
           : "—",
-        suffix: hasAverageRate ? "/5.0" : "chưa có dữ liệu",
+        suffix: hasAverageRate ? "/5" : "",
       },
     ];
   }, [stats]);

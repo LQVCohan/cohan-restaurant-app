@@ -234,6 +234,7 @@ const ManagementPageHeader = ({
             <select
               className="mph-select"
               aria-label={restaurantPlaceholder}
+              title={restaurantList.find((item) => getRestaurantId(item) === String(selectedRestaurant))?.name}
               value={selectedRestaurant || ""}
               onChange={(e) => publishRestaurantSelection(e.target.value)}
               disabled={restaurantDisabled}

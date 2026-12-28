@@ -224,3 +224,10 @@
     .mph-select, .mph-btn { width: 100%; }
   }
 }
+
+@media (min-width: 1024px) {
+  .management-page-header .mph-select {
+    max-width: min(100%, 20rem);
+    text-overflow: ellipsis;
+  }
+}

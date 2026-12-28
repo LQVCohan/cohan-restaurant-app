@@ -196,7 +196,7 @@ describe("StorageManagement operations UI", () => {
 
     expect(await screen.findByRole("heading", { name: "Quản lý kho" })).toBeInTheDocument();
     expect(
-      screen.getByText("Theo dõi tồn, nhập xuất, kiểm kê và chuyển hàng giữa các kho trong cùng nhà hàng."),
+      screen.getByText("Chỉ chuyển hàng giữa các kho cùng nhà hàng."),
     ).toBeInTheDocument();
     expect(screen.getByLabelText("Nhà hàng")).toBeInTheDocument();
     expect(screen.getByLabelText("Kho hàng")).toBeInTheDocument();
