@@ -5,7 +5,9 @@ import { describe, expect, it, vi } from "vitest";
 import MobileHome from "./MobileHome";
 
 vi.mock("./components/Categories", () => ({
-  default: () => <div data-testid="categories" />,
+  default: ({ onCategorySelect }) => (
+    <button onClick={() => onCategorySelect({ name: "Phở & bún" })}>Chọn danh mục</button>
+  ),
 }));
 
 vi.mock("./components/RestaurantGrid", () => ({
@@ -42,6 +44,14 @@ describe("MobileHome search", () => {
     expect(
       new URLSearchParams(screen.getByTestId("query-string").textContent).get("q"),
     ).toBe("Cá nướng");
+  });
+
+  it("searches for the selected category without losing accents or ampersands", () => {
+    render(<MemoryRouter><MobileHome /><LocationProbe /></MemoryRouter>);
+    fireEvent.click(screen.getByRole("button", { name: "Chọn danh mục" }));
+    expect(screen.getByTestId("pathname")).toHaveTextContent("/search");
+    expect(new URLSearchParams(screen.getByTestId("query-string").textContent).get("q"))
+      .toBe("Phở & bún");
   });
 
   it("links directly to restaurant discovery", () => {

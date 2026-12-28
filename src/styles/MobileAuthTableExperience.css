@@ -80,11 +80,9 @@
 
   .login-page-wrapper .auth-audience-grid small {
     margin-top: 2px !important;
-    overflow: hidden !important;
     font-size: 0.61rem !important;
     line-height: 1.2 !important;
-    white-space: nowrap !important;
-    text-overflow: ellipsis !important;
+    white-space: normal !important;
   }
 
   .login-page-wrapper .field-label {

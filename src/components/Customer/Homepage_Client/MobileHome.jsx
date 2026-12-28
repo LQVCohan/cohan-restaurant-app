@@ -42,8 +42,7 @@ export default function MobileHome() {
   const handleCategorySelect = useCallback(
     (category) => {
       const categoryName = typeof category === "object" ? category?.name : category;
-      const suffix = categoryName ? `?category=${encodeURIComponent(categoryName)}` : "";
-      navigate(`/cus-menu${suffix}`);
+      navigate(categoryName ? `/search?q=${encodeURIComponent(categoryName)}` : "/cus-menu");
     },
     [navigate],
   );

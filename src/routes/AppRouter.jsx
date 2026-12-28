@@ -351,9 +351,7 @@ const AppRouter = () => (
     <Route
       path="/manager"
       element={withPrivateRoute(
-        <ManagerLayout>
-          <Dashboard />
-        </ManagerLayout>,
+        <ManagerLayout />,
         ["manager", "admin", "hr", "accountant"],
       )}
     />
@@ -375,9 +373,7 @@ const AppRouter = () => (
     <Route
       path="/manager/reservation-changes"
       element={withPrivateRoute(
-        <ManagerLayout>
-          <ReservationChangeReviewPage />
-        </ManagerLayout>,
+        <Navigate to="/manager#reservation-changes" replace />,
         ["manager", "admin"],
       )}
     />
@@ -438,9 +434,7 @@ const AppRouter = () => (
     <Route
       path="/reservations"
       element={withPrivateRoute(
-        <ManagerLayout>
-          <ReservationChangeReviewPage />
-        </ManagerLayout>,
+        <Navigate to="/manager#reservation-changes" replace />,
         ["admin", "manager"],
       )}
     />

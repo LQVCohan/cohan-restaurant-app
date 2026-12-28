@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useState, useEffect, useMemo, useContext } from "react";
 import { useLocation } from "react-router-dom";
+import ReservationChangeReviewPage from "@/components/Dashboard_Manager/Reservations/ReservationChangeReviewPage";
 import Sidebar from "../components/Dashboard_Manager/Sidebar";
 import Header from "../components/Dashboard_Manager/Header";
 import "./ManagerLayout.scss";
@@ -55,7 +56,7 @@ const LOG_PAGE_PERMISSIONS = ["log.read", "admin.audit.read", "system.manage", "
 const IS_TEST_ENV = import.meta.env.MODE === "test";
 
 const VALID_MANAGER_PAGES = new Set([
-  "dashboard", "brands", "tables", "table-qr", "orders", "menu", "modifiers", "combos", "inventory", "staff", "customers",
+  "dashboard", "brands", "tables", "table-qr", "orders", "reservation-changes", "menu", "modifiers", "combos", "inventory", "staff", "customers",
   "customer-analytics", "analytics", "transactions", "transfer-review", "payment-settings", "wallet", "reports", "schedules",
   "promotions", "finance", "payroll", "reviews", "settings", "rates", "setting",
   "backup", "logs", "print-management", "restaurant-info-management", "rbac", "system-users", "ai-handoff",
@@ -91,6 +92,7 @@ const MANAGER_PAGE_PERMISSION_ACCESS = {
   brands: ["restaurant.read", "restaurant.write", "system.manage"],
   analytics: ["report.read"],
   orders: ["order.read"],
+  "reservation-changes": ["reservation.read"],
   menu: ["menu.read"],
   modifiers: ["menu.read"],
   combos: ["menu.read"],
@@ -133,6 +135,7 @@ const PAGE_CONFIG = {
   brands: page("Quản lý chuỗi", "Quản lý Brand, chi nhánh và chủ sở hữu", "🏢", ["brand", "chuỗi", "chi nhánh", "owner"]),
   tables: page("Quản lý bàn", "Theo dõi trạng thái bàn, sơ đồ tầng và đặt chỗ", "🪑", ["bàn", "table", "đặt bàn", "sơ đồ"]),
   "table-qr": page("QR truy cập bàn", "Sinh QR để khách quét tại bàn và xem order hiện tại", "📱", ["qr", "bàn", "quét", "order", "khách"]),
+  "reservation-changes": page("Duyệt thay đổi đặt bàn", "Xem và xử lý yêu cầu thay đổi đặt bàn", "📅", ["đặt bàn", "reservation"]),
   orders: page("Quản lý đơn hàng", "Xử lý đơn tại chỗ, mang đi, giao hàng và thanh toán", "🧾", ["order", "đơn", "timeline", "thanh toán"]),
   menu: page("Quản lý menu", "Quản lý món ăn, giá bán, danh mục và trạng thái phục vụ", "🍜", ["món", "menu", "giá", "danh mục"]),
   modifiers: page("Cấu hình tuỳ chọn", "Tạo size, topping và tuỳ chọn áp dụng cho món", "🧩", ["modifier", "topping", "size", "tuỳ chọn"]),
@@ -295,10 +298,11 @@ const ManagerLayout = () => {
   const allowedPages = useMemo(() => {
     const navItems = Object.entries(MANAGER_PAGE_PERMISSION_ACCESS).map(([id, permissions]) => ({ id, permissions }));
     const pageSet = new Set(filterNavigationByPermissionAccess(navItems, user).map((item) => item.id));
+    if (!isAdminUser && !isManagerRole(roleName)) pageSet.delete("reservation-changes");
     if (!isAdminUser) ADMIN_ONLY_MANAGER_PAGES.forEach((pageId) => pageSet.delete(pageId));
     if (brandAccessResolved && !hasBrandManagementAccess) pageSet.delete("brands");
     return pageSet;
-  }, [brandAccessResolved, hasBrandManagementAccess, isAdminUser, user]);
+  }, [brandAccessResolved, hasBrandManagementAccess, isAdminUser, roleName, user]);
 
   useEffect(() => {
     if (!requestedRestaurantId) return;
@@ -453,6 +457,7 @@ const ManagerLayout = () => {
       case "brands": return <BrandManagement />;
       case "tables": return <TableManagement canViewOrders={allowedPages.has("orders")} onOpenTableSettings={allowedPages.has(TABLE_SETTINGS_ACTION) ? openTableSettings : undefined} />;
       case "table-qr": return <TableQrManagementPage />;
+      case "reservation-changes": return <ReservationChangeReviewPage />;
       case "orders": return <OrderManagement />;
       case "menu": return <MenuManagement />;
       case "modifiers": return <ModifierManagement key={brandSelection.selectedRestaurantId || "no-restaurant"} />;
