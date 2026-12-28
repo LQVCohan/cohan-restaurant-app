@@ -116,6 +116,7 @@ function RestaurantBar({
         <select
           className={styles.restaurantSelect}
           aria-label="Nhà hàng POS"
+          title={restaurantOptions.find((item) => String(item.id) === String(selectedRestaurantId))?.name}
           value={selectedRestaurantId}
           onChange={onRestaurantChange}
           disabled={isLocked}

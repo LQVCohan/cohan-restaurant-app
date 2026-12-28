@@ -1023,9 +1023,9 @@ const MenuManagement = () => {
 
     return [
       { key: "total", label: "Tổng món", value: sourceItems.length, hint: "Trong khung giờ hiện tại" },
-      { key: "selling", label: "Đang bán", value: sellingCount, hint: "Sẵn sàng hiển thị và nhận order" },
-      { key: "paused", label: "Tạm ngưng/hết món", value: pausedCount, hint: "Cần kiểm tra trước khi mở bán" },
-      { key: "categories", label: "Danh mục", value: categories.length, hint: "Đang dùng để phân nhóm món" },
+      { key: "selling", label: "Đang bán", value: sellingCount, hint: "Sẵn sàng nhận đơn" },
+      { key: "paused", label: "Tạm ngưng/hết món", value: pausedCount, hint: "Kiểm tra trước khi bán" },
+      { key: "categories", label: "Danh mục", value: categories.length, hint: "Nhóm món hiện có" },
     ];
   }, [categories.length, enrichedItems]);
 
@@ -1322,9 +1322,7 @@ const MenuManagement = () => {
       <ManagementPageHeader
         density="compact"
         showTimeWidget={false}
-        eyebrow="Vận hành thực đơn"
         title="Quản lý thực đơn"
-        subtitle="Theo dõi khung giờ, trạng thái bán và dữ liệu món trong một bảng điều phối."
         icon="📋"
         selectedRestaurant={selectedRestaurantId}
         onRestaurantChange={(id) => {

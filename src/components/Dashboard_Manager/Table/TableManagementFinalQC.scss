@@ -722,3 +722,31 @@
     }
   }
 }
+
+@media (min-width: 1024px) {
+  .manager-layout--tables {
+    .tm-layout {
+      grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    .tm-sidebar {
+      position: static !important;
+      padding: 12px 16px !important;
+    }
+
+    .tm-filter-box {
+      display: grid !important;
+      grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)) auto;
+      align-items: end;
+      padding-top: 0 !important;
+    }
+
+    .tm-filter-field {
+      min-width: 0;
+    }
+
+    .tm-filter-field select {
+      text-overflow: ellipsis;
+    }
+  }
+}
