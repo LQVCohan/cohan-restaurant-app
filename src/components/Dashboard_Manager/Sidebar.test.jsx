@@ -145,3 +145,9 @@ describe("Manager Sidebar", () => {
     HTMLElement.prototype.scrollIntoView = originalScrollIntoView;
   });
 });
+
+it("opens reservation review when the manager layout allows it", () => {
+  const { onPageChange } = renderSidebar({ canReviewReservations: true });
+  fireEvent.click(screen.getByRole("button", { name: "Duyệt đặt bàn" }));
+  expect(onPageChange).toHaveBeenCalledWith("reservation-changes");
+});

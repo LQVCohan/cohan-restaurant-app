@@ -513,7 +513,7 @@ const ManagerLayout = () => {
   return (
     <div className={`manager-layout manager-layout--${currentPage} ${sidebarOpen ? "sidebar-open" : ""}`}>
       {sidebarOpen && <div className={`sidebar-overlay ${sidebarOpen ? "active" : ""}`} onClick={closeSidebar} aria-hidden="true" />}
-      <Sidebar isOpen={sidebarOpen} onClose={closeSidebar} onToggle={toggleSidebar} onPageChange={handlePageChange} activeItem={currentPage} activeBrand={brandSelection.selectedBrand} />
+      <Sidebar canReviewReservations={allowedPages.has("reservation-changes")} isOpen={sidebarOpen} onClose={closeSidebar} onToggle={toggleSidebar} onPageChange={handlePageChange} activeItem={currentPage} activeBrand={brandSelection.selectedBrand} />
       <div className="manager-layout__main">
         <div className="manager-layout__header">
           {IS_TEST_ENV ? (

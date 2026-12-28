@@ -183,22 +183,22 @@ const Header = ({
             <div className="page-info"><h1 className="page-title">{pageTitle}</h1><span className="page-subtitle">{formatDate()}</span></div>
           </div>
 
-          <div className="header__center"><SearchBox items={searchItems} onSelectItem={onSelectSearchResult} placeholder="Tìm kiếm trang quản lý..." /></div>
+          <div className="header__center"><SearchBox items={searchItems} onSelectItem={onSelectSearchResult} placeholder="Tìm chức năng…" /></div>
           {scopeSelector && <div className="header__scope">{scopeSelector}</div>}
-          {showMenuCatalogAction ? (
-            <button
-              type="button"
-              className="manager-menu-catalog-trigger"
-              onClick={() => setShowMenuCatalog(true)}
-              disabled={!selectedRestaurantId}
-              title={selectedRestaurantId ? "Xem menu và món theo khung giờ" : "Chọn chi nhánh trước"}
-            >
-              <FiPackage aria-hidden="true" />
-              <span>Xem &amp; quản lý thực đơn</span>
-            </button>
-          ) : null}
-
           <div className="header__right">
+            {showMenuCatalogAction ? (
+              <button
+                type="button"
+                className="manager-menu-catalog-trigger"
+                aria-label="Xem & quản lý thực đơn"
+                onClick={() => setShowMenuCatalog(true)}
+                disabled={!selectedRestaurantId}
+                title={selectedRestaurantId ? "Xem menu và món theo khung giờ" : "Chọn chi nhánh trước"}
+              >
+                <FiPackage aria-hidden="true" />
+                <span>Thực đơn</span>
+              </button>
+            ) : null}
             <div className="time-display hide-mobile"><div className="current-time">{formatTime()}</div><div className="current-status"><span className="status-dot" />Đang hoạt động</div></div>
 
             <div className="notification-container" ref={notificationRef}>

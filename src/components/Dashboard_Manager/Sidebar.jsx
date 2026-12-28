@@ -34,6 +34,7 @@ const NAVIGATION_SECTIONS = [
       { id: "modifiers", permissions: ["menu.read"], icon: "🧩", label: "Tùy chọn món", page: "Tùy chọn món" },
       { id: "combos", permissions: ["menu.read"], icon: "🍱", label: "Combo món", page: "Combo món" },
       { id: "inventory", permissions: ["inventory.read", "stock.read"], icon: "📦", label: "Kho hàng", page: "Kho hàng" },
+      { id: "reservation-changes", icon: "📅", label: "Duyệt đặt bàn", page: "Duyệt thay đổi đặt bàn", permissions: ["reservation.read"] },
       { id: "tables", permissions: ["table.read"], icon: "🪑", label: "Bàn ăn", page: "Bàn ăn" },
       { id: "table-qr", permissions: ["table.read"], icon: "📱", label: "Mã QR tại bàn", page: "Mã QR tại bàn" },
       { id: "restaurant-info-management", permissions: ["restaurant.read"], icon: "🏪", label: "Thông tin nhà hàng", page: "Thông tin nhà hàng" },
@@ -102,7 +103,7 @@ export const persistManagerPageDestination = (pageId) => {
   return true;
 };
 
-const Sidebar = ({ isOpen, onClose, onToggle, onPageChange, activeItem, activeBrand = null }) => {
+const Sidebar = ({ canReviewReservations = false, isOpen, onClose, onToggle, onPageChange, activeItem, activeBrand = null }) => {
   const { user } = useContext(AuthContext);
   const [avatarImageFailed, setAvatarImageFailed] = useState(false);
   const activeItemRef = useRef(null);
@@ -123,14 +124,17 @@ const Sidebar = ({ isOpen, onClose, onToggle, onPageChange, activeItem, activeBr
 
   const visibleSections = useMemo(() => {
     const sections = filterNavigationByPermissionAccess(NAVIGATION_SECTIONS, user);
-    if (canManageActiveBrand) return sections;
+
     return sections
       .map((section) => ({
         ...section,
-        items: section.items.filter((item) => item.id !== "brands"),
+        items: section.items.filter((item) =>
+          (item.id !== "brands" || canManageActiveBrand) &&
+          (item.id !== "reservation-changes" || canReviewReservations)
+        ),
       }))
       .filter((section) => section.items.length > 0);
-  }, [canManageActiveBrand, user]);
+  }, [canManageActiveBrand, canReviewReservations, user]);
 
   const handleItemClick = useCallback((item) => {
     persistManagerPageDestination(item.id);

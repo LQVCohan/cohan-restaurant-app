@@ -405,3 +405,33 @@
     }
   }
 }
+
+.manager-layout__header {
+  .header__right:has(.manager-menu-catalog-trigger) .time-display {
+    display: none;
+  }
+
+  @media (max-width: 1199px) {
+    .manager-menu-catalog-trigger span {
+      display: none;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .header__center .search-shortcut {
+      display: flex;
+    }
+
+    .search-result-title {
+      display: block;
+      overflow-wrap: anywhere;
+    }
+
+    .search-result-description {
+      display: -webkit-box;
+      white-space: normal;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+    }
+  }
+}
