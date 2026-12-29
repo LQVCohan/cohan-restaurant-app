@@ -274,6 +274,9 @@ export const RevenueChart = ({
         <span className="income">Doanh thu</span>
         <span className="expense">Chi phí</span>
         <span className="profit">Lợi nhuận</span>
+        {trend.some((point) => Number(point.profit) < 0) && (
+          <span className="loss">Lỗ</span>
+        )}
       </div>
       <div className="chart-placeholder-ui">
         {trend.length === 0 ? (
@@ -319,7 +322,7 @@ export const RevenueChart = ({
                     }}
                   />
                 </div>
-                <div className="label">{point.key}</div>
+                <div className="label" title={point.key}>{point.key}</div>
               </div>
             );
           })

@@ -39,6 +39,7 @@ describe("finance presentation components", () => {
       />,
     );
 
+    expect(container.querySelector(".finance-chart-legend .loss")).toHaveTextContent("Lỗ");
     expect(container.querySelector(".bar.profit.loss")).toBeInTheDocument();
     expect(container.querySelector(".bar.profit.loss")).toHaveAttribute(
       "title",

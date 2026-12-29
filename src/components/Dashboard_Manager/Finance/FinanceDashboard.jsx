@@ -312,12 +312,7 @@ const FinanceDashboard = () => {
     <main className="finance-dashboard finance-dashboard--polished">
       <header className="page-header finance-hero">
         <div className="header-left">
-          <span className="eyebrow">Tài chính & dòng tiền</span>
           <h1>Tổng quan tài chính</h1>
-          <p>
-            Theo dõi doanh thu, chi phí, lợi nhuận, công nợ và đối soát theo
-            đúng nhà hàng, kỳ báo cáo và đơn vị hiển thị.
-          </p>
           <div className="finance-context-pills" aria-label="Ngữ cảnh tài chính">
             <span>{selectedRestaurant?.name || "Chưa chọn nhà hàng"}</span>
             <span>{RANGE_LABELS[range] || "Kỳ hiện tại"}</span>
@@ -330,6 +325,7 @@ const FinanceDashboard = () => {
             <span>Nhà hàng</span>
             <select
               className="btn-secondary"
+              title={selectedRestaurant?.name}
               value={restaurantId || ""}
               onChange={(event) => setRestaurantId(event.target.value)}
             >
@@ -494,10 +490,7 @@ const FinanceDashboard = () => {
               <div className="card-header">
                 <div>
                   <h2>Thu, chi và lợi nhuận theo thời gian</h2>
-                  <p>
-                    Dữ liệu lấy từ dòng tiền đã ghi nhận, không tính giao dịch
-                    đã hủy.
-                  </p>
+                  <p>Không tính giao dịch đã hủy.</p>
                 </div>
                 <Calendar size={18} aria-hidden="true" />
               </div>

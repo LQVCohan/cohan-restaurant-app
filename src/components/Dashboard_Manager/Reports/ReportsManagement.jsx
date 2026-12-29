@@ -193,17 +193,13 @@ export default function ReportsManagement() {
     <div className="manager-reports-page">
       <section className="manager-reports-page__header">
         <div className="manager-reports-page__intro">
-          <span className="manager-reports-page__eyebrow">Báo cáo vận hành</span>
-          <h2>Báo cáo tổng hợp vận hành</h2>
-          <p>
-            Theo dõi đơn hàng, doanh thu ghi nhận, trạng thái phục vụ và món bán nổi bật theo từng khoảng thời gian.
-          </p>
+          <h2>Báo cáo vận hành</h2>
           <div className="manager-reports-page__period-pill">
             {formatDate(dateRange.start)} → {formatDate(dateRange.end)}
           </div>
         </div>
         <div className="manager-reports-page__filters">
-          <select aria-label="Chọn nhà hàng" value={restaurantId} onChange={(e) => setRestaurantId(e.target.value)} disabled={restaurants.length === 0}>
+          <select title={selectedRestaurant?.name || selectedRestaurant?.restaurantName} aria-label="Chọn nhà hàng" value={restaurantId} onChange={(e) => setRestaurantId(e.target.value)} disabled={restaurants.length === 0}>
             {restaurants.length === 0 ? <option value="">Chưa có nhà hàng</option> : restaurants.map((r) => {
               const id = r.id || r._id;
               return <option key={id} value={id}>{r.name || r.restaurantName || id}</option>;
@@ -211,7 +207,7 @@ export default function ReportsManagement() {
           </select>
           <div className="quick-range" role="group" aria-label="Chọn nhanh khoảng thời gian">
             {QUICK_RANGES.map((range) => (
-              <button key={range.key} type="button" className={quickRange === range.key ? "is-active" : ""} onClick={() => applyQuickRange(range.key)}>
+              <button key={range.key} type="button" aria-pressed={quickRange === range.key} className={quickRange === range.key ? "is-active" : ""} onClick={() => applyQuickRange(range.key)}>
                 {range.label}
               </button>
             ))}

@@ -448,9 +448,7 @@ const ManagerAnalyst = () => {
       <div className="manager-analyst-page">
         <header className="analyst-header">
           <div className="header-titles">
-            <span className="status-chip"><Sparkles size={13} /> Cập nhật theo kỳ đã chọn</span>
-            <h1>Quản lý kinh doanh</h1>
-            <p>Theo dõi doanh thu, nhu cầu, nhân sự, thực đơn và cảnh báo vận hành trong một màn hình gọn.</p>
+            <h1>Phân tích kinh doanh</h1>
           </div>
           <div className="header-actions">
             <button
@@ -483,9 +481,7 @@ const ManagerAnalyst = () => {
     <div className="manager-analyst-page">
       <header className="analyst-header">
         <div className="header-titles">
-          <span className="status-chip"><Sparkles size={13} /> Cập nhật theo kỳ đã chọn</span>
-          <h1>Quản lý kinh doanh</h1>
-          <p>Theo dõi doanh thu, nhu cầu, nhân sự, thực đơn và cảnh báo vận hành trong một màn hình gọn.</p>
+          <h1>Phân tích kinh doanh</h1>
         </div>
 
         <div className="header-actions">
@@ -559,9 +555,7 @@ const ManagerAnalyst = () => {
 
           <section className="analytics-section analytics-section--kpis">
             <div className="analytics-section__header">
-              <span className="analytics-section__eyebrow">Chỉ số điều hành</span>
               <h3 className="analytics-section__title">Tổng quan điều hành</h3>
-              <p className="analytics-section__subtitle">Các chỉ số chính theo nhà hàng và khoảng thời gian đã chọn.</p>
             </div>
             <div className="analytics-section__body kpi-section">
               {displayKpis.map((kpi, idx) => (
@@ -582,9 +576,7 @@ const ManagerAnalyst = () => {
 
           <section className="analytics-section analytics-section--action-center">
             <div className="analytics-section__header">
-              <span className="analytics-section__eyebrow">Vận hành trong ngày</span>
               <h3 className="analytics-section__title">Vận hành hôm nay</h3>
-              <p className="analytics-section__subtitle">Ưu tiên ca, hàng đợi khách, đơn gần đây và tồn kho thấp trong một cockpit gọn.</p>
             </div>
             <ActionCenter
               actions={actionItems}
@@ -599,11 +591,7 @@ const ManagerAnalyst = () => {
 
           <section className="analytics-section analytics-section--revenue">
             <div className="analytics-section__header">
-              <span className="analytics-section__eyebrow">Theo dõi doanh thu</span>
               <h3 className="analytics-section__title">Nhịp doanh thu</h3>
-              <p className="analytics-section__subtitle">
-                Đường xu hướng doanh thu theo khoảng thời gian đã chọn.
-              </p>
             </div>
             <div className="analytics-section__body revenue-focus-grid">
               <div className="grid-item revenue-chart">
@@ -614,11 +602,7 @@ const ManagerAnalyst = () => {
 
           <section className="analytics-section" id="demand-forecast-section">
             <div className="analytics-section__header">
-              <span className="analytics-section__eyebrow">Dự báo và phân ca</span>
               <h3 className="analytics-section__title">Dự báo nhu cầu và phân ca</h3>
-              <p className="analytics-section__subtitle">
-                Dự báo nhu cầu và gợi ý phân ca theo khung giờ.
-              </p>
             </div>
             <div className="analytics-section__body operations-intel-grid">
               <div className="grid-item demand-forecast">
@@ -640,11 +624,7 @@ const ManagerAnalyst = () => {
 
           <section className="analytics-section" id="smart-growth-section">
             <div className="analytics-section__header">
-              <span className="analytics-section__eyebrow">Tăng trưởng doanh thu</span>
-              <h3 className="analytics-section__title">Khuyến mãi và tối ưu menu</h3>
-              <p className="analytics-section__subtitle">
-                Gợi ý chiến dịch và điều chỉnh thực đơn để tăng doanh thu.
-              </p>
+              <h3 className="analytics-section__title">Khuyến mãi và thực đơn</h3>
             </div>
             <div className="analytics-section__body growth-grid">
               <div className="grid-item smart-promotion-engine">
@@ -666,11 +646,7 @@ const ManagerAnalyst = () => {
 
           <section className="analytics-section">
             <div className="analytics-section__header">
-              <span className="analytics-section__eyebrow">Trải nghiệm và hiệu suất</span>
               <h3 className="analytics-section__title">Chất lượng vận hành</h3>
-              <p className="analytics-section__subtitle">
-                Theo dõi phản hồi, mật độ vận hành và hiệu suất nhân sự.
-              </p>
             </div>
             <div className="analytics-section__body product-customer-grid">
               <div className="grid-item menu-matrix">

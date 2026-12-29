@@ -446,3 +446,49 @@ body.manager-dark-mode .manager-layout--finance .finance-dashboard--polished {
     background: var(--manager-warning-soft);
   }
 }
+
+.finance-dashboard.finance-dashboard--polished {
+  .finance-chart-legend .loss::before {
+    background: #7f5160;
+  }
+
+  .chart-bar-group .label {
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (min-width: 1024px) {
+    .page-header.finance-hero {
+      padding: 16px 20px;
+      grid-template-columns: minmax(0, 1fr) minmax(430px, 1.7fr);
+      align-items: center;
+      min-height: 0;
+    }
+
+    .finance-context-pills span {
+      max-width: 100%;
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
+
+    .page-header.finance-hero .header-actions.finance-toolbar {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 12px;
+      padding: 12px;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .page-header.finance-hero .header-actions.finance-toolbar {
+      grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr));
+
+      .finance-control--wide {
+        grid-column: auto;
+      }
+
+      .finance-toolbar-actions {
+        grid-column: 1 / -1;
+      }
+    }
+  }
+}
