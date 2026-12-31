@@ -393,9 +393,7 @@ export default function StaffAttendancePage() {
     <div className="staff-attendance-page staff-page" aria-labelledby="staff-attendance-title">
       <section className="staff-attendance-hero">
         <div>
-          <span className="staff-attendance-badge">Chỉnh công & tăng ca</span>
           <h1 id="staff-attendance-title">Theo dõi công trong ngày</h1>
-          <p>Kiểm tra ca, gửi chỉnh công, tạo hoặc xác nhận yêu cầu tăng ca.</p>
         </div>
         <label className="staff-attendance-date-picker">
           <span>Ngày làm việc</span>

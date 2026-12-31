@@ -1084,7 +1084,9 @@ export default function StaffSchedulePage() {
       setShiftAckFeedback({ type: "success", message: "Bạn đã gửi từ chối ca. Chờ quản lý xem xét." });
       try {
         await refetchShiftAcks();
-      } catch (_refetchError) {}
+      } catch {
+        // Keep the acknowledged response visible if the follow-up read fails.
+      }
     } catch (submitError) {
       if (import.meta.env.DEV) {
         console.info("[StaffSchedulePage] submit shift decline error", { shiftId: shift.id, error: submitError });
@@ -1100,21 +1102,11 @@ export default function StaffSchedulePage() {
         <div className="staff-schedule-hero__glow" />
 
         <div className="staff-schedule-hero__content">
-          <div className="staff-schedule-eyebrow">
-            <Clock3 size={16} />
-            <span>Lịch làm việc cá nhân</span>
-          </div>
-
           <h1>Lịch làm việc của tôi</h1>
-
-          <p>
-            Xem ca hôm nay, xác nhận ca, chấm công và gửi đăng ký lịch trong cùng một nơi.
-          </p>
 
           <div className="staff-schedule-hero__meta">
             <span>{employmentTypeLabel}</span>
-            <span>Tuần xem lịch: {getWeekRangeLabel(weekStart, weekEnd)}</span>
-            <span>Tuần đăng ký availability: {availabilityTargetRangeLabel}</span>
+            <span>Tuần đăng ký lịch khả dụng: {availabilityTargetRangeLabel}</span>
             <span>{shiftCountText}</span>
           </div>
         </div>

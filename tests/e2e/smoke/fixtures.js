@@ -18,6 +18,15 @@ export const TEST_USERS = {
       updatedAt: "2026-06-01T00:00:00.000Z",
     },
   },
+  server: {
+    id: "test-server-1",
+    fullName: "Cohan Test Server",
+    roleName: "server",
+    restaurantForStaff: "test-restaurant-active",
+    status: "active",
+    emailVerified: true,
+    phoneVerified: true,
+  },
   manager: {
     id: "test-manager-1",
     fullName: "Cohan Test Manager",

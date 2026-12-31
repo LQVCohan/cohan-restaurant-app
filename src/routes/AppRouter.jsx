@@ -4,48 +4,8 @@ import { AuthContext } from "../context/AuthContext";
 
 import Home from "../components/Customer/Homepage_Client/Home";
 import Login from "../components/Login";
-import VerifyEmailPending from "../pages/VerifyEmailPending";
-import BusinessOwnerRegisterPage from "../pages/BusinessOwnerRegisterPage.jsx";
-import VerifyEmailConfirm from "../pages/VerifyEmailConfirm";
-import VerifyAccountConfirm from "../pages/VerifyAccountConfirm";
+
 import ForbiddenPage from "../pages/ForbiddenPage";
-
-import RestaurantsList from "../components/Customer/RestaurantList/RestaurantList";
-import CombosPage from "@/components/Customer/Combos/CombosPage";
-import RestaurantDetail from "../components/Customer/RestaurantDetail/RestaurantDetail";
-import TableBooking from "../components/Customer/TableBooking/TableBooking";
-import OrdersPage from "../components/Customer/OrdersManagement/OrdersPage";
-import ProfilePage from "../components/Customer/Profile/ProfilePage";
-import OrderTrackingPage from "../components/Customer/OrderTracking/OrderTrackingPage";
-import PublicOrderTrackingPage from "../components/Customer/OrderTracking/PublicOrderTrackingPage";
-import RestaurantMenu from "@/components/Customer/RestaurantMenu/RestaurantMenu";
-import OwnerProfilePage from "../components/Customer/OwnerProfilePage/OwnerProfilePage.jsx";
-import ForYou from "@/components/Customer/ForYou/ForYou";
-import SearchPage from "../pages/SearchPage.jsx";
-import ContactPage from "@/pages/ContactPage.jsx";
-import CheckoutPage from "@/pages/CheckoutPage.jsx";
-import CartPage from "@/pages/CartPage.jsx";
-import WalletPage from "@/pages/WalletPage.jsx";
-import TableCurrentSessionPage from "@/components/Customer/TableCurrentSession/TableCurrentSessionPage";
-import ReservationChangeReviewPage from "@/components/Dashboard_Manager/Reservations/ReservationChangeReviewPage";
-
-import Dashboard from "../components/Dashboard_Manager/Dashboard/Dashboard";
-import ManagerLayout from "../layouts/ManagerLayout";
-import StaffLayout from "../layouts/StaffLayout";
-import FloorPlanDesigner from "@/components/Dashboard_Manager/Table/FloorPlanDesigner";
-
-import StaffOrdering from "../components/Staff/StaffOrderingScoped";
-import StaffKitchenPage from "@/components/Staff/StaffKitchenPage";
-import StaffPerformancePage from "@/components/Staff/StaffPerformance/StaffPerformancePage";
-import StaffSchedulePage from "@/components/Staff/components/StaffSchedulePage";
-import StaffLeavePage from "@/components/Staff/StaffLeavePage";
-import StaffAttendancePage from "@/components/Staff/StaffAttendancePage";
-import StaffDashboardPage from "@/components/Staff/StaffDashboardPage";
-import StaffPayslipsPage from "@/components/Staff/StaffPayslipsPage";
-import StaffProfilePage from "@/components/Staff/StaffProfilePage";
-import StaffNotificationsPage from "@/components/Staff/StaffNotificationsPage";
-import StaffCommunicationPage from "@/components/Staff/StaffCommunicationPage";
-import StaffSettingsPage from "@/components/Staff/StaffSettingsPage";
 
 import MainLayout from "../layouts/MainLayout";
 import { hasAllowedRole, resolveRoleName } from "@/routes/routeGuard";
@@ -58,15 +18,53 @@ import {
   STAFF_SHARED_ROLES,
 } from "@/utils/frontendRoleAccess";
 
-import CouponPage from "@/components/Customer/CouponManagement/CouponPage";
-import FavoritePage from "@/components/Customer/FavoritePage/FavoritePage";
-import AddressPage from "@/components/Customer/AddressPage/AddressPage";
-import HelpPage from "@/components/Customer/HelpPage/HelpPage";
-import VRViewer from "@/components/Customer/VRViewer/VRViewer";
-import NotificationsPage from "@/components/Customer/NotifyModal/NotificationsPage";
-import AiHandoffInbox from "@/components/communication/AiHandoffInbox";
 import { isAccountVerified } from "@/utils/accountVerification";
 
+const VerifyEmailPending = lazy(() => import("../pages/VerifyEmailPending"));
+const BusinessOwnerRegisterPage = lazy(() => import("../pages/BusinessOwnerRegisterPage.jsx"));
+const VerifyEmailConfirm = lazy(() => import("../pages/VerifyEmailConfirm"));
+const VerifyAccountConfirm = lazy(() => import("../pages/VerifyAccountConfirm"));
+const RestaurantsList = lazy(() => import("../components/Customer/RestaurantList/RestaurantList"));
+const CombosPage = lazy(() => import("@/components/Customer/Combos/CombosPage"));
+const RestaurantDetail = lazy(() => import("../components/Customer/RestaurantDetail/RestaurantDetail"));
+const TableBooking = lazy(() => import("../components/Customer/TableBooking/TableBooking"));
+const OrdersPage = lazy(() => import("../components/Customer/OrdersManagement/OrdersPage"));
+const ProfilePage = lazy(() => import("../components/Customer/Profile/ProfilePage"));
+const OrderTrackingPage = lazy(() => import("../components/Customer/OrderTracking/OrderTrackingPage"));
+const PublicOrderTrackingPage = lazy(() => import("../components/Customer/OrderTracking/PublicOrderTrackingPage"));
+const RestaurantMenu = lazy(() => import("@/components/Customer/RestaurantMenu/RestaurantMenu"));
+const OwnerProfilePage = lazy(() => import("../components/Customer/OwnerProfilePage/OwnerProfilePage.jsx"));
+const ForYou = lazy(() => import("@/components/Customer/ForYou/ForYou"));
+const SearchPage = lazy(() => import("../pages/SearchPage.jsx"));
+const ContactPage = lazy(() => import("@/pages/ContactPage.jsx"));
+const CheckoutPage = lazy(() => import("@/pages/CheckoutPage.jsx"));
+const CartPage = lazy(() => import("@/pages/CartPage.jsx"));
+const WalletPage = lazy(() => import("@/pages/WalletPage.jsx"));
+const TableCurrentSessionPage = lazy(() => import("@/components/Customer/TableCurrentSession/TableCurrentSessionPage"));
+const ReservationChangeReviewPage = lazy(() => import("@/components/Dashboard_Manager/Reservations/ReservationChangeReviewPage"));
+const Dashboard = lazy(() => import("../components/Dashboard_Manager/Dashboard/Dashboard"));
+const ManagerLayout = lazy(() => import("../layouts/ManagerLayout"));
+const StaffLayout = lazy(() => import("../layouts/StaffLayout"));
+const FloorPlanDesigner = lazy(() => import("@/components/Dashboard_Manager/Table/FloorPlanDesigner"));
+const StaffOrdering = lazy(() => import("../components/Staff/StaffOrderingScoped"));
+const StaffKitchenPage = lazy(() => import("@/components/Staff/StaffKitchenPage"));
+const StaffPerformancePage = lazy(() => import("@/components/Staff/StaffPerformance/StaffPerformancePage"));
+const StaffSchedulePage = lazy(() => import("@/components/Staff/components/StaffSchedulePage"));
+const StaffLeavePage = lazy(() => import("@/components/Staff/StaffLeavePage"));
+const StaffAttendancePage = lazy(() => import("@/components/Staff/StaffAttendancePage"));
+const StaffDashboardPage = lazy(() => import("@/components/Staff/StaffDashboardPage"));
+const StaffPayslipsPage = lazy(() => import("@/components/Staff/StaffPayslipsPage"));
+const StaffProfilePage = lazy(() => import("@/components/Staff/StaffProfilePage"));
+const StaffNotificationsPage = lazy(() => import("@/components/Staff/StaffNotificationsPage"));
+const StaffCommunicationPage = lazy(() => import("@/components/Staff/StaffCommunicationPage"));
+const StaffSettingsPage = lazy(() => import("@/components/Staff/StaffSettingsPage"));
+const CouponPage = lazy(() => import("@/components/Customer/CouponManagement/CouponPage"));
+const FavoritePage = lazy(() => import("@/components/Customer/FavoritePage/FavoritePage"));
+const AddressPage = lazy(() => import("@/components/Customer/AddressPage/AddressPage"));
+const HelpPage = lazy(() => import("@/components/Customer/HelpPage/HelpPage"));
+const VRViewer = lazy(() => import("@/components/Customer/VRViewer/VRViewer"));
+const NotificationsPage = lazy(() => import("@/components/Customer/NotifyModal/NotificationsPage"));
+const AiHandoffInbox = lazy(() => import("@/components/communication/AiHandoffInbox"));
 const POSLayout = lazy(() =>
   import("@/components/Dashboard_Manager/POS/components/pos/POSLayout"),
 );
@@ -217,7 +215,7 @@ const withPrivateRoute = (
 );
 
 const withLazyRoute = (children) => (
-  <Suspense fallback={null}>{children}</Suspense>
+  <Suspense fallback={<p role="status" className="route-loading">Đang tải trang…</p>}>{children}</Suspense>
 );
 const withStaffLayout = (children) => <StaffLayout>{children}</StaffLayout>;
 
@@ -226,7 +224,7 @@ const StaffEntryRedirect = () => {
   return <Navigate to={getDefaultPathForRole(user)} replace />;
 };
 
-const AppRouter = () => (
+const AppRouter = () => withLazyRoute(
   <Routes>
     <Route path="/login" element={<Login />} />
     <Route path="/business/register" element={<BusinessOwnerRegisterPage />} />

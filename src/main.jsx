@@ -116,6 +116,7 @@ import "./styles/BackupChecklistClarity.css";
 import "./styles/BackupConflictFriendly.css";
 import "./styles/StaffReservationQrScannerEntry.css";
 import "./styles/PosPaymentModalUpgrade.css";
+import "./styles/ServiceWorkspace.css";
 
 const normalizeLegacyManagerHash = () => {
   if (

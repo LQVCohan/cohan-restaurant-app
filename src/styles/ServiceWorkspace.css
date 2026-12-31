@@ -1,0 +1,145 @@
+.route-loading {
+  padding: 2rem 1rem;
+  text-align: center;
+}
+
+:is(.manager-layout, .staff-shell, .customer-experience-main, .mobile-customer-shell, .remote-order-modal) {
+  --workspace-focus: #1466bc;
+  --workspace-target: 2.25rem;
+}
+
+:is(.manager-layout, .staff-shell, .customer-experience-main, .mobile-customer-shell, .remote-order-modal) :is(button, input, select, textarea, a):focus-visible {
+  outline: 3px solid var(--workspace-focus);
+  outline-offset: 2px;
+}
+
+:is(.manager-layout, .staff-shell, .customer-experience-main, .mobile-customer-shell, .remote-order-modal) :where(button, input, select, textarea) {
+  font-family: inherit;
+}
+
+:is(.manager-layout, .staff-shell, .customer-experience-main, .mobile-customer-shell) :is(h1, h2, h3, [role="dialog"]) {
+  overflow-wrap: anywhere;
+}
+
+:is(.manager-layout, .staff-shell) :is(th, td) {
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+}
+
+:is(.manager-layout, .staff-shell) td {
+  overflow-wrap: anywhere;
+}
+
+:is(.manager-layout, .staff-shell) :is(td, [role="dialog"]) button,
+.remote-order-modal__panel button {
+  min-height: var(--workspace-target);
+}
+
+.remote-order-modal .remote-order-modal__panel,
+:is(.staff-shell, .manager-layout) [role="dialog"]:not([aria-modal="true"]) {
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.restaurant-app .menu-discovery-heading {
+  width: min(100% - 2rem, 1320px);
+  margin: 0 auto 1rem;
+  padding-top: 1.25rem;
+}
+
+.menu-discovery-heading h1,
+.staff-shell :is(.staff-attendance-hero, .staff-schedule-hero) h1 {
+  margin: 0;
+  font-size: clamp(1.375rem, 2.2vw, 2rem);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.menu-discovery-heading p {
+  margin: .375rem 0 0;
+}
+
+body.manager-dark-mode .manager-layout {
+  --workspace-focus: #85ceff;
+  color-scheme: dark;
+}
+
+body.manager-dark-mode .manager-layout thead th {
+  color: #e1ebf5;
+  background-color: #223248;
+}
+
+@media (prefers-color-scheme: dark) {
+  :is(.staff-shell, .customer-experience-main, .mobile-customer-shell) {
+    --workspace-focus: #4297ec;
+  }
+
+  .checkout-empty-state.checkout-empty-state,
+  main.checkout-empty-state .checkout-empty-state__card {
+    color: #eff6ff;
+    background: #152236;
+    border-color: #40526b;
+  }
+
+  main.checkout-empty-state .checkout-empty-state__card :is(h2, #checkout-blocked-message) {
+    color: inherit;
+  }
+}
+
+@media (max-width: 640px) {
+  :is(.manager-layout, .staff-shell, .remote-order-modal) {
+    --workspace-target: 2.75rem;
+  }
+
+  .staff-shell .staff-shell__eyebrow,
+  .mobile-customer-shell .cart-page__back {
+    display: none;
+  }
+
+  .staff-shell .staff-attendance-page .staff-attendance-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .5rem;
+  }
+
+  .staff-shell .staff-attendance-stats article {
+    min-height: 0;
+    padding: .75rem;
+    overflow-wrap: anywhere;
+  }
+
+  .mobile-customer-shell .cart-page {
+    padding-top: 1rem;
+  }
+
+  .mobile-customer-shell .cart-page .cart-page__hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .5rem;
+    padding: 1rem;
+  }
+
+  .mobile-customer-shell .cart-page__hero-copy h1 {
+    max-width: none;
+    font-size: 1.5rem;
+  }
+
+  .checkout-empty-state.checkout-empty-state {
+    min-height: 55dvh;
+  }
+
+  main.checkout-empty-state .checkout-empty-state__card h2 {
+    font-size: 1.5rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .staff-shell .staff-shell__account-actions .staff-shell__identity {
+    padding: .375rem;
+  }
+
+  .staff-shell .staff-shell__identity .staff-shell__identity-avatar {
+    display: none;
+  }
+}

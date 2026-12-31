@@ -139,7 +139,7 @@ describe("StaffKitchenPage", () => {
     expect(
       screen.getByRole("heading", { name: "Một hàng chờ cho toàn bộ khu chế biến" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Cập nhật theo order mới")).toBeInTheDocument();
+    expect(screen.getByText("Cập nhật theo đơn mới")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Chế độ bếp chính" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Chế độ quầy bar" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Tổng hợp" })).toBeInTheDocument();

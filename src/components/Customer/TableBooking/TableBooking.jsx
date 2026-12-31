@@ -474,12 +474,11 @@ const TableBooking = () => {
           </button>
 
           <div className="header-center">
-            <span className="sub-heading">Chọn vị trí phù hợp</span>
             <h1 className="main-heading" id="table-booking-title">
               Chọn bàn tại {publicRestaurant.name}
             </h1>
             <p className="header-description">
-              Xem từng khu vực, chọn bàn trống và giữ chỗ trước khi hoàn tất thông tin đặt bàn.
+              Chọn khu vực, rồi chọn bàn trống trên sơ đồ.
             </p>
           </div>
 
@@ -493,7 +492,7 @@ const TableBooking = () => {
             type="button"
             className="btn-help"
             aria-label="Xem hướng dẫn đặt bàn"
-            onClick={() => setBookingNotice({ type: "info", message: "Chọn tầng, chọn bàn trống trên sơ đồ rồi kiểm tra thông tin ở khung bên phải để tiếp tục đặt bàn." })}
+            onClick={() => setBookingNotice({ type: "info", message: "Chọn tầng và bàn trống, sau đó kiểm tra ngày giờ và số khách trước khi đặt." })}
           >
             <Info size={20} aria-hidden="true" />
           </button>

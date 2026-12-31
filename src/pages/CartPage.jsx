@@ -122,13 +122,8 @@ export default function CartPage() {
           <ArrowLeft size={18} aria-hidden="true" /> Quay lại
         </button>
         <div className="cart-page__hero-copy">
-          <p className="cart-page__eyebrow">{bookingAddonMode ? "Order kèm đặt bàn" : "Giỏ hàng chính thức"}</p>
-          <h1 id="cart-page-title">{bookingAddonMode ? "Kiểm tra món đi kèm đặt bàn" : "Kiểm tra món trước khi đặt"}</h1>
-          <p>
-            {bookingAddonMode
-              ? "Chỉ món thuộc đúng nhà hàng đang đặt bàn mới được đưa vào order kèm. Kiểm tra nhanh trước khi quay lại bước đặt bàn."
-              : "Rà lại món, số lượng và thời gian giữ món trước khi thanh toán để đơn hàng đi đúng nhịp bếp."}
-          </p>
+          <h1 id="cart-page-title">{bookingAddonMode ? "Món kèm đặt bàn" : "Giỏ hàng"}</h1>
+          {bookingAddonMode && <p>Chỉ chọn món của nhà hàng đang đặt bàn.</p>}
         </div>
         <div className="cart-page__summary-pill" aria-label={`${totalItems} món trong giỏ`}>
           <ShoppingBag size={18} aria-hidden="true" />
@@ -237,7 +232,7 @@ export default function CartPage() {
             <div className="cart-page__checkout-head">
               <ReceiptText size={20} aria-hidden="true" />
               <div>
-                <p className="cart-page__eyebrow">{bookingAddonMode ? "Tóm tắt order kèm" : "Tóm tắt thanh toán"}</p>
+                <p className="cart-page__eyebrow">{bookingAddonMode ? "Món kèm đặt bàn" : "Tóm tắt thanh toán"}</p>
                 <h2>{formatVND(totalPrice)}</h2>
               </div>
             </div>

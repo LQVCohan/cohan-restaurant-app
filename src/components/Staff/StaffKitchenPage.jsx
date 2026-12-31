@@ -62,28 +62,28 @@ const STATION_MODE_OPTIONS = [
 
 const STATION_MODE_META = {
   kitchen: {
-    eyebrow: "Kitchen dispatch",
+    eyebrow: "Bếp chính",
     title: "Ưu tiên món đang chờ bếp",
     description:
-      "Theo dõi món mới, nhận chế biến và báo sẵn sàng mà không phải rời khỏi bảng điều phối.",
+      "Nhận món và báo khi nấu xong.",
     shortLabel: "Bếp chính",
     emptyTitle: "Bếp chính đang thông thoáng",
     emptyCopy: "Chưa có món nào phù hợp với bộ lọc hiện tại.",
   },
   bar: {
-    eyebrow: "Bar dispatch",
+    eyebrow: "Quầy bar",
     title: "Điều phối quầy bar theo thời gian thực",
     description:
-      "Tập trung vào đồ uống cần nhận, món đang pha chế và các yêu cầu đã quá thời gian.",
+      "Theo dõi đồ uống đang pha và đơn quá giờ.",
     shortLabel: "Quầy bar",
     emptyTitle: "Quầy bar chưa có món chờ",
     emptyCopy: "Chưa có đồ uống hoặc món bar nào phù hợp với bộ lọc hiện tại.",
   },
   all: {
-    eyebrow: "Kitchen / bar dispatch",
+    eyebrow: "Bếp và quầy bar",
     title: "Một hàng chờ cho toàn bộ khu chế biến",
     description:
-      "Xem nhanh tải công việc của bếp chính và quầy bar, sau đó chuyển đúng khu vực chỉ với một thao tác.",
+      "Chọn khu vực để xem món cần làm.",
     shortLabel: "Bếp / bar",
     emptyTitle: "Chưa có món cần xử lý",
     emptyCopy: "Hệ thống sẽ tự cập nhật khi có order mới đi vào khu chế biến.",
@@ -488,7 +488,7 @@ const StaffKitchenPage = () => {
           <span className="staff-kitchen-page__venue-label">Cơ sở</span>
           <strong title={restaurantName || restaurantId}>{restaurantName || restaurantId}</strong>
           <span className="staff-kitchen-page__live" role="status">
-            Cập nhật theo order mới
+            Cập nhật theo đơn mới
           </span>
         </aside>
       </header>
@@ -528,7 +528,7 @@ const StaffKitchenPage = () => {
             <div className="staff-kitchen-page__priority-value">{summary.totalActive}</div>
           </div>
           <p className="staff-kitchen-page__priority-copy">
-            Số dòng món đang chờ nhận hoặc đang được chuẩn bị.
+            Món chờ nhận và đang làm.
           </p>
         </div>
 

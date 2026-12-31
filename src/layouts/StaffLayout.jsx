@@ -120,15 +120,11 @@ const staffPageMeta = [
     path: "/staff/schedule",
     eyebrow: "Lịch cá nhân",
     title: "Vận hành ca làm",
-    description:
-      "Xem ca được phân, phản hồi lịch và thực hiện check-in/check-out đúng thời điểm.",
   },
   {
     path: "/staff/attendance",
     eyebrow: "Chỉnh công & tăng ca",
     title: "Yêu cầu công cá nhân",
-    description:
-      "Xem công trong ngày, gửi chỉnh công hoặc yêu cầu tăng ca cho quản lý duyệt.",
   },
   {
     path: "/staff/leave",
@@ -148,8 +144,6 @@ const staffPageMeta = [
     path: "/staff/orders",
     eyebrow: "Vận hành đơn",
     title: "Order nội bộ",
-    description:
-      "Tiếp nhận đơn, cập nhật trạng thái phục vụ và phối hợp với bếp theo quyền được cấp.",
   },
   {
     path: "/staff/reservation-changes",
@@ -162,8 +156,6 @@ const staffPageMeta = [
     path: "/staff/kitchen",
     eyebrow: "Bếp / Quầy bar",
     title: "Điều phối khu chế biến",
-    description:
-      "Theo dõi món mới, món đang làm và món đã hoàn tất tại bếp chính hoặc quầy bar.",
   },
   {
     path: "/staff/profile",
@@ -360,7 +352,7 @@ export default function StaffLayout({ children }) {
             <div className="staff-shell__heading">
               <p className="staff-shell__eyebrow">{pageMeta.eyebrow}</p>
               <h1 className="staff-shell__title">{pageMeta.title}</h1>
-              <p className="staff-shell__subtitle">{pageMeta.description}</p>
+              {pageMeta.description && <p className="staff-shell__subtitle">{pageMeta.description}</p>}
             </div>
 
             <div className="staff-shell__account-actions">

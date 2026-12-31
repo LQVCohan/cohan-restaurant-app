@@ -32,9 +32,8 @@ const CheckoutBlockedState = ({
       role="status"
     >
       <div className="checkout-empty-state__icon" aria-hidden="true">
-        <Icon size={30} aria-hidden="true" />
+        {React.createElement(Icon, { size: 30, "aria-hidden": true })}
       </div>
-      <p className="checkout-empty-state__eyebrow">Checkout tạm dừng</p>
       <h2 id="checkout-blocked-title">{title}</h2>
       <p id="checkout-blocked-message">{message}</p>
       <div className="checkout-empty-state__actions">
@@ -109,9 +108,9 @@ const CheckoutPage = () => {
     return (
       <CheckoutBlockedState
         icon={LogIn}
-        title="Không thể checkout"
-        message="Vui lòng đăng nhập bằng tài khoản khách hàng để giữ món và đặt món."
-        actionLabel="Đăng nhập tài khoản khách hàng"
+        title="Đăng nhập để thanh toán"
+        message="Dùng tài khoản khách hàng để giữ món và đặt hàng."
+        actionLabel="Đăng nhập"
         onAction={() =>
           navigate("/login", { replace: true, state: { from: location } })
         }
@@ -130,7 +129,7 @@ const CheckoutPage = () => {
       <CheckoutBlockedState
         icon={AlertTriangle}
         title="Giỏ hàng chưa đồng bộ"
-        message="Vui lòng thêm lại món vào giỏ để hệ thống giữ món trước khi thanh toán."
+        message="Thêm lại món vào giỏ để tiếp tục thanh toán."
         actionLabel="Quay lại thực đơn"
         onAction={handleClose}
         secondaryLabel="Về giỏ hàng"
@@ -144,7 +143,7 @@ const CheckoutPage = () => {
       <CheckoutBlockedState
         icon={AlertTriangle}
         title="Giữ món đã hết hạn"
-        message="Một số món đã hết thời gian giữ. Hãy quay lại menu để thêm lại món trước khi thanh toán."
+        message="Hãy chọn lại các món hết hạn trong thực đơn."
         actionLabel="Quay lại thực đơn"
         onAction={handleClose}
         secondaryLabel="Về giỏ hàng"

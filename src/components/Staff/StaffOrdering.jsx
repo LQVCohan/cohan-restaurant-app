@@ -416,7 +416,7 @@ const RemoteOrderModal = ({ open, value, onChange, onClose, onCreate, selectedCu
         <div className="remote-order-modal__header">
           <div>
             <h2 id="remote-order-title">Lên đơn hộ khách</h2>
-            <p>Dùng khi khách đặt qua điện thoại, tin nhắn hoặc cần nhân viên tạo đơn giao đi/mang đi.</p>
+            <p>Tạo đơn giao hàng hoặc mang đi.</p>
           </div>
           <button type="button" className="remote-order-modal__close" onClick={onClose} aria-label="Đóng form lên đơn từ xa">
             <X size={18} />
@@ -1700,7 +1700,11 @@ export default function StaffOrdering() {
             <Search size={20} className="icon-search" />
             <input
               type="text"
-              placeholder="Tìm khách quen (Tên/SĐT)..."
+              aria-label="Tìm khách quen theo tên hoặc số điện thoại"
+              placeholder="Tên hoặc SĐT khách"
+              onKeyDown={(event) => {
+                if (event.key === "Escape") setShowSearchResults(false);
+              }}
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
@@ -1765,7 +1769,7 @@ export default function StaffOrdering() {
               className={`nav-item ${activeTab === key ? "active" : ""}`}
               onClick={() => setActiveTab(key)}
             >
-              <Icon size={17} />
+              {React.createElement(Icon, { size: 17, "aria-hidden": true })}
               <span>{label}</span>
             </button>
           ))}
@@ -1975,7 +1979,7 @@ export default function StaffOrdering() {
             onClick={() => setActiveTab(key)}
           >
             <div className="nav-icon-wrap">
-              <Icon size={22} />
+              {React.createElement(Icon, { size: 22, "aria-hidden": true })}
             </div>
             <span>{label}</span>
           </button>

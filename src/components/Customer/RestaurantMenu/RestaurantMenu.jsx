@@ -177,7 +177,7 @@ const normalizeRestaurant = (restaurant) => ({
 const RestaurantMenu = () => {
   const navigate = useNavigate();
   const { search, state: locationState } = useLocation();
-  const [selectedRes, setSelectedRes] = useState(null);
+  const [pickedRestaurant, setPickedRestaurant] = useState(null);
   const [restaurantSearch, setRestaurantSearch] = useState("");
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [syncingReorder, setSyncingReorder] = useState(false);
@@ -208,10 +208,28 @@ const RestaurantMenu = () => {
   const { showNotification } = useNotification();
   const [addCartItemMutation] = useMutation(ADD_CART_ITEM);
 
+  const { data: restaurantByIdData, loading: restaurantByIdLoading } = useQuery(
+    GET_CUSTOMER_RESTAURANT_BY_ID,
+    {
+      variables: { id: restaurantParam, at: serviceAt || null },
+      skip: !restaurantParam,
+      fetchPolicy: "network-only",
+    },
+  );
+
+  const linkedRestaurant = restaurantByIdData?.publicRestaurant;
+  const selectedRes = useMemo(() => {
+    if (!restaurantParam) return pickedRestaurant;
+    return linkedRestaurant && String(linkedRestaurant.id) === restaurantParam
+      ? normalizeRestaurant(linkedRestaurant)
+      : null;
+  }, [linkedRestaurant, pickedRestaurant, restaurantParam]);
+  const skipDiscovery = Boolean(restaurantParam && (restaurantByIdLoading || selectedRes));
+
   const { data: favoriteData, refetch: refetchRestaurantFavorites } = useQuery(
     MY_RESTAURANT_FAVORITES,
     {
-      skip: !isAuthenticated || !user?.id,
+      skip: skipDiscovery || !isAuthenticated || !user?.id,
       fetchPolicy: "cache-and-network",
     },
   );
@@ -255,18 +273,10 @@ const RestaurantMenu = () => {
     error: restaurantsError,
     refetch: refetchRestaurants,
   } = useQuery(GET_CUSTOMER_RESTAURANTS, {
+    skip: skipDiscovery,
     variables: { limit: 100 },
     fetchPolicy: "cache-and-network",
   });
-
-  const { data: restaurantByIdData, loading: restaurantByIdLoading } = useQuery(
-    GET_CUSTOMER_RESTAURANT_BY_ID,
-    {
-      variables: { id: restaurantParam, at: serviceAt || null },
-      skip: !restaurantParam,
-      fetchPolicy: "network-only",
-    },
-  );
 
   const normalizedRestaurants = useMemo(
     () =>
@@ -345,41 +355,6 @@ const RestaurantMenu = () => {
   );
   const displayCartTotal = bookingAddonMode ? bookingCartTotal : totalPrice;
   const displayCartCount = bookingAddonMode ? bookingCartCount : totalCount;
-
-  useEffect(() => {
-    if (!restaurantParam) return;
-    const found = normalizedRestaurants.find(
-      (restaurant) => String(restaurant.id) === String(restaurantParam),
-    );
-    const detailRestaurant = restaurantByIdData?.publicRestaurant;
-    if (
-      serviceAt &&
-      detailRestaurant?.id &&
-      String(detailRestaurant.id) === String(restaurantParam)
-    ) {
-      setSelectedRes(normalizeRestaurant(detailRestaurant));
-      return;
-    }
-    if (serviceAt) return;
-
-    if (found) {
-      setSelectedRes(found);
-      return;
-    }
-
-
-    if (
-      detailRestaurant?.id &&
-      String(detailRestaurant.id) === String(restaurantParam)
-    ) {
-      setSelectedRes(normalizeRestaurant(detailRestaurant));
-    }
-  }, [
-    normalizedRestaurants,
-    restaurantByIdData?.publicRestaurant,
-    restaurantParam,
-    serviceAt,
-  ]);
 
   useEffect(() => {
     if (
@@ -552,11 +527,12 @@ const RestaurantMenu = () => {
   const handleMenuBack = () => {
     if (bookingAddonMode && restaurantParam) {
       navigate(`/restaurant/${restaurantParam}/layout?fromMenu=1`, {
-      state: { bookingDraft: locationState?.bookingDraft || null },
-    });
+        state: { bookingDraft: locationState?.bookingDraft || null },
+      });
       return;
     }
-    setSelectedRes(null);
+    setPickedRestaurant(null);
+    if (restaurantParam) navigate("/cus-menu", { replace: true });
   };
 
   const renderRestaurantSkeletons = () => (
@@ -574,46 +550,18 @@ const RestaurantMenu = () => {
     </>
   );
 
+  if (restaurantByIdLoading && !selectedRes) {
+    return <p className="route-loading" role="status">Đang tải thực đơn…</p>;
+  }
+
   return (
-    <main className="restaurant-app" aria-labelledby="restaurant-menu-title">
-      {!selectedRes ? (
-        <section
-          className="hero-section fade-in"
-          aria-labelledby="restaurant-menu-title"
-        >
-          <div className="hero-copy">
-            <p className="hero-eyebrow">Cohan marketplace</p>
-            <h1 id="restaurant-menu-title">
-              Chọn nhà hàng hợp gu, đặt món đúng thời điểm.
-            </h1>
-            <p>
-              Xem thực đơn, giá, tùy chọn, dị ứng và tình trạng món trước khi
-              đăng nhập để đặt hàng.
-            </p>
-            <div
-              className="hero-chips"
-              aria-label="Điểm nổi bật của trang đặt món"
-            >
-              <span>Giá rõ ràng</span>
-              <span>Theo khẩu vị</span>
-              <span>Tồn kho cập nhật</span>
-            </div>
-          </div>
-          <aside className="hero-visual" aria-label="Trải nghiệm đặt món nổi bật">
-            <span className="hero-visual__label">Thông tin trước khi đặt</span>
-            <strong>Đủ và rõ</strong>
-            <p>
-              So sánh món theo khung giờ, xem chi tiết ngay cả khi nhà hàng tạm
-              đóng cửa.
-            </p>
-            <div className="hero-visual__stack">
-              <span>• Giá theo khẩu phần</span>
-              <span>• Cảnh báo dị ứng</span>
-              <span>• Tùy chọn món và tồn kho</span>
-            </div>
-          </aside>
-        </section>
-      ) : null}
+    <main className="restaurant-app" aria-label={selectedRes?.name || "Thực đơn"}>
+      {!selectedRes && (
+        <header className="menu-discovery-heading">
+          <h1 id="restaurant-menu-title">Chọn nhà hàng</h1>
+          <p>Xem giá, thành phần gây dị ứng và món còn bán theo giờ.</p>
+        </header>
+      )}
 
       {bookingAddonMode && selectedRes ? (
         <div className="booking-alert" role="status">
@@ -743,7 +691,10 @@ const RestaurantMenu = () => {
                 data={restaurant}
                 isFavorite={favoriteRestaurantIds.has(String(restaurant.id))}
                 onToggleFavorite={handleToggleRestaurantFavorite}
-                onClick={() => setSelectedRes(restaurant)}
+                onClick={() => {
+                  setPickedRestaurant(restaurant);
+                  if (restaurantParam) navigate("/cus-menu", { replace: true });
+                }}
               />
             ))
           )}

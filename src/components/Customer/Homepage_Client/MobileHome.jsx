@@ -51,7 +51,6 @@ export default function MobileHome() {
     <div className="mobile-home">
       <section className="mobile-home__intro" aria-labelledby="mobile-home-title">
         <h1 id="mobile-home-title">Món ngon quanh bạn</h1>
-        <p>Tìm món ăn hoặc nhà hàng bạn muốn thử.</p>
 
         <form className="mobile-home__search" role="search" onSubmit={handleSearch}>
           <Search aria-hidden="true" />
@@ -61,7 +60,7 @@ export default function MobileHome() {
             placeholder="Tìm món, nhà hàng..."
             aria-label="Tìm món hoặc nhà hàng"
           />
-          <button type="submit">Tìm</button>
+          <button type="submit" disabled={!query.trim()}>Tìm</button>
         </form>
 
         <div className="mobile-home__discover">
@@ -79,7 +78,7 @@ export default function MobileHome() {
         <div className="mobile-home__quick-grid">
           {QUICK_ACTIONS.map(({ label, caption, path, icon: Icon }) => (
             <button key={path} type="button" onClick={() => navigate(path)}>
-              <Icon aria-hidden="true" />
+              {React.createElement(Icon, { "aria-hidden": true })}
               <strong>{label}</strong>
               <small>{caption}</small>
             </button>
